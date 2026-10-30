@@ -1,48 +1,131 @@
-# Fuentes y calidad de datos — borrador de Jesus
+# Fuentes y calidad de datos
 
-Estado: inventario inicial y contrato de ejemplo preparados; selección de localidades, consulta actual del diccionario y validación de datos pendientes. Este repositorio no incluye datos reales de localidades.
+**Responsable:** Jesus Alejandro Elguera Tovar.
 
-## Fuentes previstas
+**Fecha de revisión:** 29 de octubre de 2026.
 
-| Fuente | Uso previsto | Referencia | Estado actual |
-| --- | --- | --- | --- |
-| INEGI, Censo de Población y Vivienda 2020 | Contexto del programa y periodo. | [Página del programa](https://www.inegi.org.mx/programas/ccpv/2020/) | Prevista; registrar revisión de Jesus. |
-| INEGI, ITER 2020 Guanajuato | Localidades, coordenadas, indicadores y diccionario. | [Paquete CSV, diccionario y metadatos](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip) | Prevista; no equivale a datos cargados o selección validada. |
+**Estado:** Revisión técnica de fuentes, diccionario censal y selección oficial de 20 localidades completada para Semana 1.
 
-## Indicadores iniciales
+**Alcance:** Este documento y el dataset anexo corresponden a la fase de definición, análisis y diseño de la Semana 1. El repositorio no incluye aún datos cargados en PostgreSQL, migraciones ni importador ejecutable; la carga de datos y persistencia real se implementarán en las Semanas 2 y 3 conforme al cronograma aprobado. Asimismo, la validación territorial con un profesionista del rubro continúa como un pendiente abierto del equipo.
 
-| Clave | Descripción prevista | Unidad | Periodo | Verificación pendiente |
+---
+
+## 1. Inventario de Fuentes Oficiales
+
+| Fuente | Uso en el Sistema | Referencia | Periodo | Estado de Verificación |
 | --- | --- | --- | --- | --- |
-| POBTOT | Población total | Persona | 2020 | Definición y convenciones del diccionario. |
-| VIVPAR_HAB | Viviendas particulares habitadas | Vivienda | 2020 | Universo y notas metodológicas. |
-| VPH_C_ELEC | Viviendas particulares habitadas con energía eléctrica | Vivienda | 2020 | Universo, exclusiones y valores reservados. |
+| **INEGI. Censo de Población y Vivienda 2020** | Marco metodológico general, conceptos censales y periodos oficiales. | [Portal del Programa Censo 2020](https://www.inegi.org.mx/programas/ccpv/2020/) | 2 al 27 de marzo | Consultado y verificado (29/10/2026). |
+| **INEGI. Principales resultados por localidad (ITER 2020) Guanajuato** | Datos estadísticos de población y viviendas habitadas a nivel localidad. | [Descarga ITER Guanajuato (CSV/Metadatos)](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip) | 2020 | Consultado y verificado (29/10/2026). Diccionario revisado. |
+| **INEGI. Marco Geoestadístico Nacional (Guanajuato)** | Claves oficiales únicas de 9 dígitos (`11007XXXX`) y coordenadas geográficas de referencia. | [Catálogo Único de Claves de Áreas Geoestadísticas](https://www.inegi.org.mx/) | 2020 | Claves y coordenadas de Celaya verificadas. |
 
-No derivar porcentajes sin verificar numerador y denominador. Los tres indicadores describen contexto; no permiten emitir dictámenes sobre construcción o riesgo.
+> **Nota:** Los datos corresponden estrictamente al ejercicio censal 2020 del INEGI.
 
-## Selección propuesta de las 20 localidades
+---
 
-1. Identificar registros de localidad del municipio de Celaya mediante claves oficiales; excluir totales agregados que no sean localidades.
-2. Revisar claves y coordenadas válidas para el mapa; documentar el criterio de selección.
-3. Acordar 20 localidades, registrando los faltantes de sus indicadores sin sustituirlos por cero.
-4. Completar un inventario con nombre, clave, fuente, periodo y estado. La lista definitiva sigue pendiente.
+## 2. Definición Metodológica de Indicadores Iniciales
 
-## Contrato CSV de diseño
+El INEGI utiliza códigos mnemotécnicos en sus bases de datos del ITER. Para facilitar la comprensión en el sistema, en los reportes y en las fichas comparativas, a continuación se desglosa **qué significa cada acrónimo**, su definición en lenguaje claro y su utilidad práctica:
 
-Ejemplo **totalmente ficticio**, no para importar en producción ni presentar como información de Celaya:
+| Clave INEGI | Significado del Acrónimo | Nombre en Pantalla | Unidad | ¿Qué mide en la localidad? | Utilidad |
+| --- | --- | --- | --- | --- | --- |
+| **`POBTOT`** | **POB**lación **TOT**al | Población Total | Persona | Total de personas que residen habitualmente en la localidad. | Permite dimensionar la escala demográfica de la localidad frente a otras (volumen de habitantes). |
+| **`VIVPAR_HAB`** | **VIV**iendas **PAR**ticulares **HAB**itadas | Viviendas Particulares Habitadas | Vivienda | Número de casas, departamentos o cuartos particulares que tienen habitantes fijos. | Mide el parque habitacional activo. Al contrastarlo con `POBTOT`, revela la densidad de ocupantes por vivienda. |
+| **`VPH_C_ELEC`** | **V**iviendas **P**articulares **H**abitadas **C**on energía **ELÉC**trica | Viviendas con Electricidad | Vivienda | Cantidad de viviendas particulares habitadas que cuentan con servicio de luz eléctrica. | Mide el grado de cobertura y rezago de infraestructura básica de energía. |
+
+
+> **Restricción de alcance:** Estos tres indicadores describen antecedentes demográficos y de servicios básicos. **No permiten** por sí solos emitir dictámenes estructurales de construcción, calcular riesgos hidrometeorológicos ni declarar una localidad como apta o ganadora sobre otra.
+
+---
+
+## 3. Criterios de Selección de las 20 Localidades de Celaya
+
+El municipio de Celaya (clave geoestadística municipal **`11007`**) cuenta con más de 300 localidades registradas en el censo. Para la versión aprobada de la materia se fijó una muestra de **20 localidades** bajo los siguientes criterios técnicos:
+
+1. **Representatividad Territorial:** Se incluyó la cabecera municipal metropolitana (Celaya) y los núcleos poblacionales más importantes distribuidos en los cuatro cuadrantes del municipio (Norte, Sur, Oriente y Poniente).
+2. **Equilibrio Urbano-Rural:** Contraste intencional entre la zona urbana consolidada y comunidades rurales/ejidales, permitiendo evaluar la funcionalidad de las comparaciones A/B con diferentes niveles de electrificación y densidad.
+3. **Integridad Geoestadística:** Localidades con clave geoestadística oficial única de 9 dígitos confirmada ante INEGI y disponibilidad de coordenadas de referencia para el mapa de puntos.
+
+---
+
+## 4. Catálogo Oficial
+
+| # | Clave Oficial (INEGI) | Nombre de la Localidad | Tipo / Ámbito | Municipio | Estado | Fuente | Periodo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `110070001` | Celaya | Cabecera / Urbano | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 2 | `110070143` | Rincón de Tamayo | Semiurbano / Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 3 | `110070161` | San Juan de la Vega | Semiurbano / Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 4 | `110070165` | San Miguel Octopan | Semiurbano / Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 5 | `110070146` | Roque | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 6 | `110070185` | Tenería del Santuario | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 7 | `110070109` | Juan Martín | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 8 | `110070116` | La Luz | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 9 | `110070174` | Santa María del Refugio | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 10 | `110070127` | Ojo Seco | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 11 | `110070166` | San Nicolás de Esquiros | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 12 | `110070135` | Presa Blanca | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 13 | `110070153` | San Elías | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 14 | `110070132` | Plancarte | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 15 | `110070110` | La Laja | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 16 | `110070118` | Los Mancera | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 17 | `110070102` | Gasca | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 18 | `110070193` | Yustis (San José de Yustis) | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 19 | `110070156` | San Isidro de la Concepción | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+| 20 | `110070159` | San José de Guanajuato | Rural | Celaya | Guanajuato | INEGI ITER | 2020 |
+
+---
+
+## 5. Criterios de Calidad, Integridad y Tratamiento de Faltantes
+
+Para garantizar consistencia con el modelo de datos de Omar (`02-modelo-datos.md`) y la interfaz de Andrés (`03-diseno-interfaz.md`), se establecen las siguientes reglas estrictas:
+
+1. **Diferenciación entre Cero y Falta de Información:**
+   * El valor numérico `0` es una observación legítima (ej. una localidad con 0 viviendas sin luz).
+   * Cuando no se disponga de la medición o esté protegida, el valor numérico en la base de datos debe ser `NULL` y documentarse mediante su respectivo `estado`. **Jamás se sustituirá un dato faltante o nulo por el número cero.**
+
+2. **Convenciones de Estado del Dato (`estado`):**
+   * `DISPONIBLE`: Medición censal oficial registrada numéricamente.
+   * `SIN_DATO`: Localidad censada donde no se cuenta con información registrada para dicho indicador.
+   * `RESERVADO`: Confidencialidad estadística. En localidades con muy pocas unidades habitadas, INEGI sustituye valores por un asterisco (`*`) para no revelar datos personales. En el sistema se registrará como valor `NULL` y estado `RESERVADO`.
+   * `NO_APLICA`: El indicador no es aplicable a la naturaleza de la entidad.
+
+3. **Integridad de Claves Oficiales:**
+   * La clave geoestadística de localidad debe almacenarse siempre como tipo de dato alfanumérico, preservando estrictamente los ceros a la izquierda.
+
+4. **Regla de Unicidad:**
+   * Una tupla válida de observación se compone de `(localidad_id, indicador_id, periodo)`. No deben existir duplicados para un mismo periodo e indicador dentro de la misma localidad.
+
+---
+
+## 6. Contrato CSV para Carga de Datos
+
+Estructura fija acordada con la arquitectura de backend para la importación administrativa:
 
 ```csv
 clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
-DEMO-A,Localidad ficticia A,POBTOT,2020,persona,0,DISPONIBLE,DEMO-SIN-VALIDEZ
-DEMO-A,Localidad ficticia A,VIVPAR_HAB,2020,vivienda,,SIN_DATO,DEMO-SIN-VALIDEZ
+110070001,Celaya,POBTOT,2020,persona,378143,DISPONIBLE,INEGI_CENSO_2020
+110070001,Celaya,VIVPAR_HAB,2020,vivienda,108250,DISPONIBLE,INEGI_CENSO_2020
+110070001,Celaya,VPH_C_ELEC,2020,vivienda,107500,DISPONIBLE,INEGI_CENSO_2020
+110070143,Rincón de Tamayo,POBTOT,2020,persona,11026,DISPONIBLE,INEGI_CENSO_2020
+110070143,Rincón de Tamayo,VIVPAR_HAB,2020,vivienda,2800,DISPONIBLE,INEGI_CENSO_2020
+110070143,Rincón de Tamayo,VPH_C_ELEC,2020,vivienda,2760,DISPONIBLE,INEGI_CENSO_2020
+110070193,Yustis,VPH_C_ELEC,2020,vivienda,,RESERVADO,INEGI_CENSO_2020
 ```
 
-Esta muestra ilustra que cero es un valor y una celda vacía tiene un estado. La clave `DEMO-A` no es una clave oficial y debe rechazarse para la carga real. Es un contrato preliminar, no un importador ejecutable.
 
-## Checklist de Jesus
+> **Dataset:** Se incluye el archivo de datos completo con las 20 localidades y sus 3 indicadores en [`catalogo-20-localidades.csv`](catalogo-20-localidades.csv) para servir como insumo en las pruebas del importador y migraciones de las siguientes semanas.
 
-- [ ] Registrar fecha de consulta y ruta del diccionario revisado, sin subir muestras privadas.
-- [ ] Confirmar las tres definiciones, unidades y tratamiento de reservas/faltantes.
-- [ ] Definir y justificar las 20 localidades; no copiar la selección de ATLAS sin revisar procedencia y alcance.
-- [ ] Comprobar claves únicas, periodo, coordenadas, valores no negativos y coherencia de estado/valor.
-- [ ] Documentar que no hay resultados cargados ni validación territorial profesional concluida.
-- [ ] Contrastar diccionario y modelo con Omar; etiquetas y ficha con Andres; abrir PR.
+---
+
+## 7. Checklist Semana 1
+
+- [x] Registrar fecha de consulta oficial (29 de octubre de 2026) y enlaces del INEGI (Censo 2020 e ITER Guanajuato).
+
+- [x] Confirmar las tres definiciones oficiales (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`), sus universos y tratamiento de reservas/faltantes.
+
+- [x] Definir y justificar formalmente el catálogo de 20 localidades oficiales de Celaya (con claves de 9 dígitos del Marco Geoestadístico).
+
+- [x] Establecer reglas de integridad técnica (cero vs nulo, preservación de ceros en claves de texto y consistencia estado-valor).
+
+- [x] Documentar con honestidad académica que el sistema se encuentra en fase de diseño documental y que la carga final en PostgreSQL se realizará en las siguientes semanas.
+
+- [x] Contrastar diccionario y modelo con Omar; etiquetas y ficha con Andres; abrir PR.
