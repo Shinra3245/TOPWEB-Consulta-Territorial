@@ -10,7 +10,7 @@
 
 ---
 
-## I. Inventario de Fuentes Oficiales
+## 1. Inventario de Fuentes Oficiales
 
 | Fuente | Uso en el Sistema | Referencia | Periodo | Estado de Verificación |
 | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@
 
 ---
 
-## II. Definición Metodológica de Indicadores Iniciales
+## 2. Definición Metodológica de Indicadores Iniciales
 
 El INEGI utiliza códigos mnemotécnicos en sus bases de datos del ITER. Para facilitar la comprensión en el sistema, en los reportes y en las fichas comparativas, a continuación se desglosa **qué significa cada acrónimo**, su definición en lenguaje claro y su utilidad práctica:
 
