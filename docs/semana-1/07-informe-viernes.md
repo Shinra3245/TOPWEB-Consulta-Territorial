@@ -13,7 +13,7 @@ Sistema web nuevo de consulta y comparación territorial de localidades de Celay
 | Definición | [Alcance y requisitos](01-alcance-requisitos.md) | Borrador; necesita revisión del equipo. |
 | Backend / modelo | [Arquitectura y diccionario](02-modelo-datos.md) | Borrador para Omar; sin migraciones ni API ejecutable. |
 | Frontend / UX | [Flujo y cuatro bocetos](03-diseno-interfaz.md) | Borrador para Andres; sin frontend funcional. |
-| Datos | [Inventario y calidad](04-fuentes-calidad.md) | Borrador para Jesus; localidades y diccionario por verificar. |
+| Datos | [Inventario y calidad](04-fuentes-calidad.md) | Especificación y dataset oficial validado al 100% contra ITER Guanajuato 2020. |
 | Necesidad del rubro | [Guion y matriz](05-respaldo-profesional.md) | Pendiente de aplicación y evidencia. |
 | Organización | [Plan](README.md) y [backlog](06-backlog.md) | Responsables y criterios definidos; revisión pendiente. |
 
@@ -25,7 +25,7 @@ Completar con los cambios reales antes de presentar este informe; un borrador as
 | --- | --- | --- | --- |
 | Omar Gadiel Bolaños García | Pendiente de registrar. | Pendiente. | Pendiente. |
 | Monjaras Ortega Andres | Pendiente de registrar. | Pendiente. | Pendiente. |
-| Elguera Tovar Jesus Alejandro | Pendiente de registrar. | Pendiente. | Pendiente. |
+| Elguera Tovar Jesus Alejandro | Inventario de fuentes censales, especificación de indicadores (universos metodológicos), catálogo oficial de 20 localidades de Celaya y dataset CSV validado contra microdatos INEGI. | [PR #6](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/pull/6) / commit `b31c793` | Revisado por Omar Bolaños (observaciones de validación censal atendidas). |
 
 ## Respaldo del rubro
 
