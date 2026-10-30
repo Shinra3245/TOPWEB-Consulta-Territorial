@@ -1,0 +1,21 @@
+# Configuración privada y dependencias
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+node_modules/
+vendor/
+.agy-staff/
+.DS_Store
+Thumbs.db
+~$*
+.~*
+# Datos de trabajo y evidencias personales: documentar antes de compartir
+datos/raw/
+datos/processed/
+evidencias/privadas/
+*.sqlite
+*.log

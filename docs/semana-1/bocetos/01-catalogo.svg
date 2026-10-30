@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570">
+<rect width="1000" height="570" fill="#f5f6f7"/>
+<g font-family="Arial, sans-serif" fill="#263445">
+<text x="30" y="45" font-size="25" font-weight="bold">Catálogo y mapa</text>
+<text x="30" y="75" font-size="16">Boceto de semana 1 · Marcadores ilustrativos, sin datos reales</text>
+<rect x="28" y="100" width="944" height="90" rx="5" fill="white" stroke="#9aa4ae"/>
+<text x="45" y="128" font-size="18" font-weight="bold">Buscar localidad</text>
+<text x="45" y="160" font-size="18">[Nombre de localidad]   [Buscar]</text>
+<rect x="28" y="205" width="944" height="90" rx="5" fill="white" stroke="#9aa4ae"/>
+<text x="45" y="233" font-size="18" font-weight="bold">Lista</text>
+<text x="45" y="265" font-size="18">Localidad A / Localidad B / [Ver detalle]</text>
+<rect x="28" y="310" width="944" height="90" rx="5" fill="white" stroke="#9aa4ae"/>
+<text x="45" y="338" font-size="18" font-weight="bold">Mapa esquemático</text>
+<text x="45" y="370" font-size="18">Puntos de localidades; no representa predios</text>
+<rect x="28" y="415" width="944" height="90" rx="5" fill="white" stroke="#9aa4ae"/>
+<text x="45" y="443" font-size="18" font-weight="bold">Navegación</text>
+<text x="45" y="475" font-size="18">Seleccionar localidad → detalle</text>
+</g></svg>
