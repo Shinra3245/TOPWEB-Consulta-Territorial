@@ -19,3 +19,24 @@ datos/processed/
 evidencias/privadas/
 *.sqlite
 *.log
+
+# Artefactos de aplicación
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/dist/
+.coverage
+htmlcov/
+
+# Checkouts auxiliares locales
+.worktrees/
+
+# Coordinación distribuida por separado; nunca versionar
+/docs/ejecucion/
+/docs/historial/
+**/PLAN_EQUIPO.md
+**/PLAN_TRABAJO*.md
+/docs/semana-1/06-backlog.md
+/docs/semana-1/07-informe-viernes.md
+/docs/semana-1/08-entregable-omar.md

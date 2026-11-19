@@ -1,3 +1,5 @@
+> Antecedente documental de octubre de 2026. Para stack, autenticación, alcance y reglas vigentes prevalece [DEFINICION.md](../DEFINICION.md). Este archivo no acredita implementación ni aceptación del dataset.
+
 # Fuentes y calidad de datos
 
 **Responsable:** Jesus Alejandro Elguera Tovar.
@@ -76,7 +78,7 @@ El municipio de Celaya (clave geoestadística municipal **`11007`**) cuenta con 
 
 ## 5. Criterios de Calidad, Integridad y Tratamiento de Faltantes
 
-Para garantizar consistencia con el modelo de datos de Omar (`02-modelo-datos.md`) y la interfaz de Andrés (`03-diseno-interfaz.md`), se establecen las siguientes reglas estrictas:
+Para garantizar consistencia con el modelo de datos (`02-modelo-datos.md`) y la interfaz (`03-diseno-interfaz.md`), se establecen las siguientes reglas estrictas:
 
 1. **Diferenciación entre Cero y Falta de Información:**
    * El valor numérico `0` es una observación legítima (ej. una localidad con 0 viviendas sin luz).
@@ -115,17 +117,3 @@ clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
 > **Dataset:** Se incluye el archivo de datos completo con las 20 localidades y sus 3 indicadores en [`catalogo-20-localidades.csv`](catalogo-20-localidades.csv) para servir como insumo en las pruebas del importador y migraciones de las siguientes semanas.
 
 ---
-
-## 7. Checklist Semana 1
-
-- [x] Registrar fecha de consulta oficial (29 de octubre de 2026) y enlaces del INEGI (Censo 2020 e ITER Guanajuato).
-
-- [x] Confirmar las tres definiciones oficiales (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`), sus universos y tratamiento de reservas/faltantes.
-
-- [x] Definir y justificar formalmente el catálogo de 20 localidades oficiales de Celaya (con claves de 9 dígitos del Marco Geoestadístico).
-
-- [x] Establecer reglas de integridad técnica (cero vs nulo, preservación de ceros en claves de texto y consistencia estado-valor).
-
-- [x] Documentar con honestidad académica que el sistema se encuentra en fase de diseño documental y que la carga final en PostgreSQL se realizará en las siguientes semanas.
-
-- [x] Contrastar diccionario y modelo con Omar; etiquetas y ficha con Andres; abrir PR.

@@ -1,8 +1,10 @@
+> Antecedente documental de octubre de 2026. Para stack, autenticación, alcance y reglas vigentes prevalece [DEFINICION.md](../DEFINICION.md). Este archivo no acredita implementación ni aceptación del dataset.
+
 # Alcance y requisitos técnicos
 
 Responsable: Omar Gadiel Bolaños García. Fecha: 30 de octubre de 2026.
 
-**Estado: diseño técnico preparado para revisión de semana 1.** La revisión cruzada con Andres y Jesus y el respaldo del rubro siguen pendientes. Este documento especifica el sistema futuro; no acredita funcionamiento, mediciones ni validación profesional.
+**Estado: diseño técnico preparado para revisión de semana 1.** El respaldo del rubro sigue pendiente. Este documento especifica el sistema futuro; no acredita funcionamiento, mediciones ni validación profesional.
 
 ## 1. Problema, usuario y utilidad
 
@@ -12,7 +14,7 @@ Ejemplo: el usuario seleccionará dos localidades, consultará sus cantidades de
 
 ## 2. Alcance y límites
 
-- Primera versión: 20 localidades de Celaya, Guanajuato; clave municipal `11007`. La selección y aceptación de los datos se coordinarán con Jesus.
+- Primera versión: 20 localidades de Celaya, Guanajuato; clave municipal `11007`. La selección y aceptación de los datos requieren revisión documental.
 - Tres indicadores iniciales de ITER 2020: `POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`.
 - Catálogo/mapa de puntos, detalle, comparación A/B, ficha PDF, administración y carga CSV de estructura fija.
 - Dos perfiles: `consulta` y `administrador`. Laravel + Blade + PostgreSQL como arquitectura prevista.
@@ -79,11 +81,3 @@ Se conserva la numeración de la propuesta entregada. Todas son metas por compro
 | RNF-03 · Usabilidad | Interfaz legible y operable a 360 px, sin desbordamiento horizontal de página; etiquetas y errores comprensibles. | Revisión del navegador y recorrido posterior con al menos dos usuarios. |
 | RNF-04 · Integridad | Fuentes/periodos trazables, unicidad de observaciones y diferenciación entre cero y faltantes. | Casos de validación y restricciones de base de datos. |
 | RNF-05 · Operación | Configuración reproducible, registros de errores, comprobación de salud y respaldo restaurable. | Restauración en pruebas y registro de disponibilidad; sin afirmar resultados actuales. |
-
-## 7. Revisión documental y dependencias
-
-Hoy se revisan correspondencias entre RF, permisos, campos y contratos del [modelo de datos](02-modelo-datos.md). La [matriz del entregable](08-entregable-omar.md) define casos de aceptación para la implementación posterior.
-
-- **Jesus:** corrección/aceptación de cifras, estados y procedencia; definición de universos; selección y coordenadas de las 20 localidades. Se conserva como dependencia abierta sin modificar su documento o CSV.
-- **Andres:** consistencia de pantallas, ficha, mensajes de error, periodos y localidades sin coordenadas.
-- **Equipo/profesor:** evidencia del rubro y decisión sobre la utilidad específica. No se atribuye revisión cruzada ni respaldo profesional concluido.

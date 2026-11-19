@@ -1,3 +1,5 @@
+> Antecedente documental de octubre de 2026. Para stack, autenticación, alcance y reglas vigentes prevalece [DEFINICION.md](../DEFINICION.md). Este archivo no acredita implementación ni aceptación del dataset.
+
 # Arquitectura, modelo y diccionario de datos
 
 Responsable: Omar Gadiel Bolaños García. Fecha: 30 de octubre de 2026.
@@ -101,7 +103,7 @@ Los tamaños son una propuesta de diseño. “Nulo” significa ausencia de valo
 | latitud | decimal(10,7) | Sí | Grados decimales, rango -90 a 90. |
 | longitud | decimal(10,7) | Sí | Grados decimales, rango -180 a 180. |
 
-Latitud/longitud deben estar ambas presentes o ambas nulas. Su formato de origen y conversión se confirmarán con Jesus; los rangos globales no prueban ubicación en Celaya. Una localidad sin coordenadas se muestra en lista/detalle con advertencia y no se pinta en el mapa. No se asignan puntos ficticios ni se afirma que INEGI no tenga coordenadas por no haberlas cargado todavía.
+Latitud/longitud deben estar ambas presentes o ambas nulas. Su formato de origen y conversión requieren confirmación documental; los rangos globales no prueban ubicación en Celaya. Una localidad sin coordenadas se muestra en lista/detalle con advertencia y no se pinta en el mapa. No se asignan puntos ficticios ni se afirma que INEGI no tenga coordenadas por no haberlas cargado todavía.
 
 ### INDICADOR
 
@@ -111,7 +113,7 @@ Latitud/longitud deben estar ambas presentes o ambas nulas. Su formato de origen
 | clave | varchar(30) | No | UK; inicialmente `POBTOT`, `VIVPAR_HAB` o `VPH_C_ELEC`. |
 | descripcion | text | No | Definición documentada en el diccionario de la fuente; no presentar una interpretación propia como definición oficial. |
 | unidad | varchar(20) | No | `persona` para POBTOT; `vivienda` para las otras dos variables. |
-| universo | text | No | Población/unidades incluidas y excluidas según la fuente; validación cruzada con Jesus pendiente. |
+| universo | text | No | Población/unidades incluidas y excluidas según la fuente; validación documental pendiente. |
 
 No se añaden indicadores derivados. `VIVPAR_HAB` y `VPH_C_ELEC` no deben suponerse universos idénticos; el primero excluye viviendas sin información de ocupantes y el segundo puede incluirlas según su definición censal. No imponer una desigualdad entre sus conteos ni derivar cobertura/ocupación mediante división directa.
 
@@ -164,7 +166,7 @@ clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
 | valor / estado | Entero no negativo o celda vacía según estado; una reserva requiere evidencia de la fuente. |
 | fuente | Resolver el código contra FUENTE.codigo; rechazar desconocidos. |
 
-Las coordenadas se gestionan en el catálogo de localidades, no añadiendo columnas al CSV de observaciones. Jesus debe confirmar la procedencia y el formato de ese catálogo; esta entrega no crea datos alternativos ni corrige su archivo.
+Las coordenadas se gestionan en el catálogo de localidades, no añadiendo columnas al CSV de observaciones. Debe confirmarse la procedencia y el formato de ese catálogo; esta entrega no crea datos alternativos ni corrige su archivo.
 
 Proceso futuro: comprobar archivo y referencias → detectar duplicados internos y existentes → devolver errores con fila/campo, o persistir todo el lote en una transacción. Cualquier fallo al guardar revierte el lote completo. Ante dos importaciones simultáneas, la unicidad en BD es la última garantía y el conflicto debe manejarse sin dejar filas parciales. No se ha ejecutado este proceso.
 
@@ -209,10 +211,3 @@ Este JSON usa una localidad inventada y un cero ilustrativo. No es un dato censa
 ```
 
 La respuesta real de detalle incluirá el conjunto de observaciones y los metadatos de fuente: institución, título, enlace y fecha. Si falta una observación para un indicador/periodo, se presenta una fila `SIN_DATO` con referencia a la fuente prevista identificada como tal, sin atribuirle un dato observado. En comparación se solicita un periodo común; la defensa ante registros de periodos distintos debe advertirlos y no sustituir silenciosamente el año pedido.
-
-## 6. Límites y revisiones pendientes
-
-- Jesus: valores/estados del CSV, metadatos oficiales, definición de universos y coordenadas. No se modifica su aporte.
-- Andres: mensajes, tabla a 360 px, ficha y localidades sin coordenadas.
-- Equipo/profesor: respaldo del rubro, aún pendiente.
-- Implementación posterior: migraciones, seguridad efectiva, importación, API, renderizado PDF y pruebas. El diseño no demuestra esas capacidades.
