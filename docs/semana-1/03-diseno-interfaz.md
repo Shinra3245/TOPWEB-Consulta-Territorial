@@ -1,6 +1,8 @@
-# Flujo y bocetos — borrador de Andres
+> Antecedente documental de octubre de 2026. Para stack, autenticación, alcance y reglas vigentes prevalece [DEFINICION.md](../DEFINICION.md). Este archivo no acredita implementación ni aceptación del dataset.
 
-Estado: esquemas iniciales preparados; revisión y ajustes de Andres pendientes. No es frontend implementado, un prototipo funcional ni una captura del ATLAS original. Las etiquetas `[dato]` son marcadores, no resultados.
+# Flujo y bocetos iniciales
+
+Estado: esquemas iniciales preparados; revisión de diseño pendiente. No es frontend implementado, un prototipo funcional ni una captura del ATLAS original. Las etiquetas `[dato]` son marcadores, no resultados.
 
 ## Flujo principal
 
@@ -40,10 +42,3 @@ Dos localidades distintas; filas equivalentes; periodos visibles y advertencias 
 ![Administración](bocetos/04-administracion.svg)
 
 Catálogos, fuentes y carga de CSV. Mostrar validaciones y errores; el diseño del botón no sustituye la autorización en servidor.
-
-## Revisión de Andres
-
-- [ ] Confirmar el recorrido con Omar y Jesus usando un caso hipotético, sin atribuirlo a una entrevista real.
-- [ ] Señalar cómo mostrar fuentes, periodos y faltantes en computadora y a 360 px.
-- [ ] Definir el contenido de la ficha con Jesus y Omar.
-- [ ] Registrar observaciones de diseño y PR. La prueba con dos usuarios reales corresponde a una etapa posterior, todavía pendiente.

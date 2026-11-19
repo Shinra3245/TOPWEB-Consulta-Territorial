@@ -1,6 +1,8 @@
+> Antecedente documental de octubre de 2026. Para stack, autenticación, alcance y reglas vigentes prevalece [DEFINICION.md](../DEFINICION.md). Este archivo no acredita implementación ni aceptación del dataset.
+
 # Respaldo profesional o necesidades del rubro
 
-Responsables: equipo completo; Jesus organiza las referencias y Omar consolida decisiones. **Estado: PENDIENTE. No se ha registrado entrevista, contacto ni respaldo profesional.**
+**Estado: PENDIENTE. No se ha registrado entrevista, contacto ni respaldo profesional.**
 
 ## Objetivo
 
@@ -32,9 +34,3 @@ Profesionista con experiencia pertinente en planeación territorial, urbanismo, 
 | RP-03 | Revisión de indicadores y ficha | Pendiente | Por aplicar. |
 | RP-04 | Síntesis y decisiones del equipo | Pendiente | Sin recomendaciones recibidas. |
 | RP-05 | Evidencia suficiente según criterio del profesor | Pendiente | Confirmar con docente. |
-
-## Entregable de semana 1
-
-Guion, perfil propuesto, referencias por revisar y matriz de pendientes. Si se obtiene evidencia antes del viernes, añadir una síntesis fiel con fecha, alcance y referencia autorizada. Si no, informar el pendiente y el siguiente paso; no marcarlo cumplido.
-
-Los datos de contacto, firmas y documentos identificativos no se subirán por defecto a Git. El equipo conservará la evidencia privada por un medio autorizado y compartirá únicamente una síntesis permitida.

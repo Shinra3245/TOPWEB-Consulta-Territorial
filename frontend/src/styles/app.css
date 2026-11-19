@@ -1,0 +1,40 @@
+/* Estilos propios de Consulta Territorial; usa los tokens de base.css. */
+.page { padding-block: 32px 64px; }
+.lead { max-width: 70ch; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.muted { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-text { display: flex; flex-direction: column; font-weight: 800; color: #fff; line-height: 1.15; }
+.brand-text small { font-weight: 600; color: #b9d3e6; font-size: 12px; }
+/* Encabezado oscuro: altura automática para que la navegación apilada no se salga. */
+.site-header.system-header { height: auto; min-height: 68px; }
+.system-header .header-inner { height: auto; min-height: 68px; padding-block: 10px; flex-wrap: wrap; row-gap: 8px; }
+.system-header .navigation { flex-wrap: wrap; gap: 6px 22px; }
+.system-header .navigation > a { color: #fff; padding-block: 6px; border-bottom: 2px solid transparent; }
+.system-header .navigation > a:not(.button):hover { color: #7fe0ea; }
+.system-header .navigation > a.is-active { color: #fff; font-weight: 800; border-bottom-color: #3ec4d2; }
+.status-list { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 10px; }
+.status-list li { display: flex; justify-content: space-between; align-items: center; gap: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.status-list small { display: block; color: var(--muted); }
+.search-field { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 0 12px; max-width: 480px; margin-bottom: 16px; }
+.search-field input { border: 0; outline: 0; flex: 1; min-height: 42px; background: transparent; }
+.locality-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.locality-list button { width: 100%; text-align: left; display: grid; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; color: inherit; }
+.locality-list button[aria-pressed="true"] { border-color: var(--teal); box-shadow: 0 0 0 2px #079baa33; }
+.locality-list span { color: var(--muted); font-size: 13px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); gap: 16px; align-items: start; }
+.map-frame { height: 60vh; min-height: 320px; border: 1px solid #d7e4ec; border-radius: 12px; overflow: hidden; background: #eaf1f5; }
+.map-side { display: grid; gap: 16px; }
+.map-side .locality-list { grid-template-columns: 1fr; max-height: 40vh; overflow-y: auto; }
+.map-pin:after { content: ""; }
+.access-pending { max-width: 640px; }
+.access-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #e4f6f7; color: #0a647b; margin-bottom: 12px; }
+@media (max-width: 800px) {
+  .map-layout { grid-template-columns: 1fr; }
+  .map-frame { height: 50vh; }
+  .system-header .header-inner { width: calc(100% - 32px); }
+  .system-header .navigation { margin-left: 0; width: 100%; gap: 4px 18px; }
+}
