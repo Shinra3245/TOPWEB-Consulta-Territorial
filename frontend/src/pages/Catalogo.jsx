@@ -2,7 +2,8 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { ErrorNotice, Notice } from "../components/UI";
 import { GeoPulse } from "../components/GeoPulse";
-import { filtrarLocalidades, formatearCoordenada } from "../utils/localidades.mjs";
+import { filtrarLocalidades, formatearCoordenada, tieneCoordenadas } from "../utils/localidades.mjs";
+import { urlDeComparacion } from "../utils/seleccion.mjs";
 
 export function AvisoCatalogo({ consulta }) {
   const c = consulta.localidades;
@@ -22,7 +23,8 @@ export function Catalogo({ consulta, seleccionada, onSelect }) {
   const items = consulta.localidades?.items ?? [];
   const visibles = useMemo(() => filtrarLocalidades(items, q), [items, q]);
   return (
-    <main className="container page" id="contenido">
+    <main className="container page" id="contenido" tabIndex={-1}>
+      <div className="page-index"><span>02</span> ÍNDICE DE LOCALIDADES <i /> CELAYA, GUANAJUATO</div>
       <h1>Catálogo de localidades</h1>
       <AvisoCatalogo consulta={consulta} />
       {items.length > 0 && (
@@ -34,6 +36,7 @@ export function Catalogo({ consulta, seleccionada, onSelect }) {
           </label>
           <ListaLocalidades items={visibles} seleccionada={seleccionada} onSelect={onSelect} />
           {visibles.length === 0 && <p>Sin coincidencias.</p>}
+          {seleccionada && <DetalleLocalidad localidad={seleccionada} />}
         </>
       )}
     </main>
@@ -66,8 +69,13 @@ export function DetalleLocalidad({ localidad }) {
         <dt>Latitud</dt><dd>{formatearCoordenada(localidad.latitud)}</dd>
         <dt>Longitud</dt><dd>{formatearCoordenada(localidad.longitud)}</dd>
       </dl>
-      {localidad.latitud === null && <Notice>Esta localidad no tiene coordenadas; aparece en el listado pero no en el mapa.</Notice>}
+      {!tieneCoordenadas(localidad) && <Notice>Esta localidad no tiene coordenadas; aparece en el listado pero no en el mapa.</Notice>}
       <Notice>Los indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC) aún no están disponibles en la API.</Notice>
+      <p className="detail-actions">
+        <a className="button button-outline" href={urlDeComparacion(localidad, null)}>
+          Usar como localidad A en comparación
+        </a>
+      </p>
     </section>
   );
 }

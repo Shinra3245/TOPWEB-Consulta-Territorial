@@ -1,18 +1,20 @@
 /* Derivado de ATLAS frontend/src/styles.css @9047da8 (lineas 1-295, 513-540, 925-1148, 1701-1760, 2019-2043). Ver docs/base/FRONTEND.md */
 :root {
   font-family: "Manrope", sans-serif;
-  color: #102f4f;
-  background: #f5f8fb;
+  color: #1d2d35;
+  background: #f1eee6;
   font-synthesis: none;
-  --navy: #092a49;
-  --navy-soft: #17476a;
-  --teal: #079baa;
-  --teal-dark: #067b8a;
-  --muted: #60758c;
-  --line: #dce7ef;
-  --paper: #fff;
-  --shadow: 0 16px 45px #163d6410;
-  --radius: 14px;
+  --navy: #1d2d35;
+  --navy-soft: #344a51;
+  --teal: #28786d;
+  --teal-dark: #1d625b;
+  --rust: #ad573d;
+  --muted: #536068;
+  --line: #d2cbbd;
+  --paper: #fffdf8;
+  --sand: #e8e1d3;
+  --shadow: 0 12px 30px #332a1c0b;
+  --radius: 3px;
 }
 * {
   box-sizing: border-box;
@@ -49,10 +51,21 @@ button:disabled {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
 summary:focus-visible,
 div[tabindex]:focus-visible {
-  outline: 3px solid #15a7be;
+  outline: 3px solid #067b8a;
   outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 img {
   max-width: 100%;
@@ -66,16 +79,17 @@ p {
 h1,
 h2,
 h3 {
-  letter-spacing: -0.035em;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+  font-weight: 500;
 }
 h1 {
-  font-size: clamp(30px, 3.2vw, 48px);
-  line-height: 1.18;
-  font-weight: 800;
+  font-size: clamp(38px, 5vw, 68px);
+  line-height: 1.02;
 }
 h2 {
-  font-size: 28px;
-  line-height: 1.25;
+  font-size: clamp(25px, 2.5vw, 34px);
+  line-height: 1.12;
 }
 h3 {
   font-size: 16px;
@@ -102,7 +116,7 @@ li {
   color: #4e657d;
 }
 .container {
-  width: min(1370px, calc(100% - 96px));
+  width: min(1280px, calc(100% - 96px));
   margin-inline: auto;
 }
 .section {
@@ -210,8 +224,8 @@ li {
 }
 .site-header {
   height: 78px;
-  background: #fff;
-  border-bottom: 1px solid #e1eaf1;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 1100;
 }
@@ -260,9 +274,10 @@ li {
 }
 .system-header {
   height: 68px;
-  background: linear-gradient(110deg, #082945, #133c5c);
-  color: white;
+  background: var(--paper);
+  color: var(--navy);
   border: 0;
+  border-top: 4px solid var(--rust);
 }
 .system-header .brand-wordmark {
   width: 170px;

@@ -6,7 +6,7 @@ import {
 } from "../../src/utils/localidades.mjs";
 
 // Fixtures explícitamente ficticias: solo para pruebas, nunca en la app.
-const FICTICIA = { id: 1, clave_oficial: "TEST-001", nombre: "Localidad Ficticia", municipio: "Municipio Ficticio", latitud: 1.5, longitud: -2.5 };
+const FICTICIA = { id: 1, clave_oficial: "110079999", nombre: "Localidad Ficticia", municipio: "Municipio Ficticio", latitud: 1.5, longitud: -2.5 };
 
 test("normaliza una localidad válida", () => {
   assert.deepEqual(normalizarLocalidad(FICTICIA), FICTICIA);
@@ -31,19 +31,39 @@ test("rechaza id no entero o sin nombre", () => {
   assert.equal(normalizarLocalidad({ ...FICTICIA, nombre: "  " }), null);
   assert.equal(normalizarLocalidad(null), null);
 });
-test("normalizarLista descarta inválidos y duplicados; id 0 se conserva", () => {
-  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, { ...FICTICIA, id: 0, nombre: "Otro" }, { id: "x" }, FICTICIA]);
-  assert.deepEqual(lista.map((l) => l.id), [0, 1]);
-  assert.equal(lista[0].nombre, "Localidad Ficticia");
+test("rechaza CVEGEO que no sea texto de nueve dígitos", () => {
+  assert.equal(normalizarLocalidad({ ...FICTICIA, clave_oficial: "1107" }), null);
+  assert.equal(normalizarLocalidad({ ...FICTICIA, clave_oficial: 110079999 }), null);
+});
+test("normalizarLista descarta IDs no positivos e inválidos, y elimina duplicados", () => {
+  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, { ...FICTICIA, id: -1 }, { ...FICTICIA, id: 1, nombre: "Otro" }, { id: "x" }, FICTICIA]);
+  assert.deepEqual(lista.map((l) => l.id), [1]);
+  assert.equal(lista[0].nombre, "Otro");
   assert.deepEqual(normalizarLista(undefined), []);
 });
-test("buscarPorId acepta número o texto y respeta id 0", () => {
-  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, FICTICIA]);
-  assert.equal(buscarPorId(lista, 0).id, 0);
+test("normalizarLista descarta CVEGEO repetido aunque el id sea distinto", () => {
+  const lista = normalizarLista([
+    FICTICIA,
+    { ...FICTICIA, id: 2, nombre: "Otra con la misma clave" },
+    { ...FICTICIA, id: 3, clave_oficial: "110079998", nombre: "Distinta" },
+  ]);
+  assert.deepEqual(lista.map((l) => l.id), [1, 3]);
+  assert.equal(new Set(lista.map((l) => l.clave_oficial)).size, lista.length);
+});
+test("buscarPorId acepta número o texto y rechaza IDs no positivos", () => {
+  const lista = normalizarLista([FICTICIA]);
+  assert.equal(buscarPorId(lista, 0), null);
+  assert.equal(buscarPorId(lista, -1), null);
   assert.equal(buscarPorId(lista, "1").id, 1);
   assert.equal(buscarPorId(lista, ""), null);
   assert.equal(buscarPorId(lista, "abc"), null);
   assert.equal(buscarPorId(lista, 99), null);
+});
+test("buscarPorId rechaza texto que no sea exactamente un entero positivo", () => {
+  const lista = normalizarLista([FICTICIA]);
+  for (const id of [" 1", "1 ", "1.0", "1e0", "01", "0x1", "+1"]) {
+    assert.equal(buscarPorId(lista, id), null, `debe rechazar ${JSON.stringify(id)}`);
+  }
 });
 test("formatearValor distingue null, cero y números", () => {
   assert.equal(formatearValor(null), SIN_DATO);
@@ -52,6 +72,10 @@ test("formatearValor distingue null, cero y números", () => {
   assert.equal(formatearValor("5"), SIN_DATO);
   assert.equal(formatearValor(0), "0");
   assert.equal(formatearValor(1234, { unidad: "personas" }), "1,234 personas");
+});
+test("formatearValor rechaza decimales: los conteos son enteros", () => {
+  assert.equal(formatearValor(1.5), SIN_DATO);
+  assert.equal(formatearValor(Infinity), SIN_DATO);
 });
 test("formatearCoordenada", () => {
   assert.equal(formatearCoordenada(null), SIN_DATO);
