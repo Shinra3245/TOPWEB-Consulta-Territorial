@@ -41,6 +41,15 @@ test("normalizarLista descarta IDs no positivos e inválidos, y elimina duplicad
   assert.equal(lista[0].nombre, "Otro");
   assert.deepEqual(normalizarLista(undefined), []);
 });
+test("normalizarLista descarta CVEGEO repetido aunque el id sea distinto", () => {
+  const lista = normalizarLista([
+    FICTICIA,
+    { ...FICTICIA, id: 2, nombre: "Otra con la misma clave" },
+    { ...FICTICIA, id: 3, clave_oficial: "110079998", nombre: "Distinta" },
+  ]);
+  assert.deepEqual(lista.map((l) => l.id), [1, 3]);
+  assert.equal(new Set(lista.map((l) => l.clave_oficial)).size, lista.length);
+});
 test("buscarPorId acepta número o texto y rechaza IDs no positivos", () => {
   const lista = normalizarLista([FICTICIA]);
   assert.equal(buscarPorId(lista, 0), null);
@@ -50,6 +59,12 @@ test("buscarPorId acepta número o texto y rechaza IDs no positivos", () => {
   assert.equal(buscarPorId(lista, "abc"), null);
   assert.equal(buscarPorId(lista, 99), null);
 });
+test("buscarPorId rechaza texto que no sea exactamente un entero positivo", () => {
+  const lista = normalizarLista([FICTICIA]);
+  for (const id of [" 1", "1 ", "1.0", "1e0", "01", "0x1", "+1"]) {
+    assert.equal(buscarPorId(lista, id), null, `debe rechazar ${JSON.stringify(id)}`);
+  }
+});
 test("formatearValor distingue null, cero y números", () => {
   assert.equal(formatearValor(null), SIN_DATO);
   assert.equal(formatearValor(undefined), SIN_DATO);
@@ -57,6 +72,10 @@ test("formatearValor distingue null, cero y números", () => {
   assert.equal(formatearValor("5"), SIN_DATO);
   assert.equal(formatearValor(0), "0");
   assert.equal(formatearValor(1234, { unidad: "personas" }), "1,234 personas");
+});
+test("formatearValor rechaza decimales: los conteos son enteros", () => {
+  assert.equal(formatearValor(1.5), SIN_DATO);
+  assert.equal(formatearValor(Infinity), SIN_DATO);
 });
 test("formatearCoordenada", () => {
   assert.equal(formatearCoordenada(null), SIN_DATO);

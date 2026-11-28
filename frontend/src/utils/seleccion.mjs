@@ -1,3 +1,5 @@
+import { SIN_DATO, formatearValor } from "./localidades.mjs";
+
 const CVEGEO = /^\d{9}$/;
 
 // La URL conserva la selección por CVEGEO, que es la clave pública estable.
@@ -33,11 +35,21 @@ export function urlDeComparacion(a, b) {
   return `#/comparar${query ? `?${query}` : ""}`;
 }
 
+const ETIQUETA_ESTADO = new Map([
+  ["SIN_DATO", SIN_DATO],
+  ["RESERVADO", "Reservado"],
+  ["NO_APLICA", "No aplica"],
+]);
+
+// Solo un estado DISPONIBLE con entero muestra número (0 incluido). Cualquier
+// otro estado muestra su etiqueta y nunca convierte la ausencia en cero.
+// Unidad, universo, periodo, fuente y estado se conservan en cada fila.
 export function observacionesParaTabla(observaciones) {
-  const formato = new Intl.NumberFormat("es-MX");
   return observaciones.map(({ valor, ...metadatos }) => ({
     ...metadatos,
-    conteo: valor === null ? "Sin dato" : formato.format(valor),
+    conteo: metadatos.estado === "DISPONIBLE"
+      ? formatearValor(valor)
+      : (ETIQUETA_ESTADO.get(metadatos.estado) ?? SIN_DATO),
   }));
 }
 

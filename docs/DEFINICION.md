@@ -160,7 +160,7 @@ Se mantienen RF-01 a RF-08 y RNF-01 a RNF-05. Lo siguiente expresa aceptación f
 
 ## 8. Contrato común antes de integrar
 
-Los esquemas de lectura/escritura y errores deben documentarse con ejemplos ficticios y revisarse antes de conectar consumidores. La [propuesta de contrato `/api/v1`](contratos/API-v1-propuesta.md) y su [OpenAPI](contratos/openapi-v1.yaml) concretan T01; distinguen rutas implementadas de futuras y siguen pendientes de revisión del equipo. Variables y proyecto Firebase: [ENTORNOS](base/ENTORNOS.md). Prefijo propuesto `/api/v1`; conservarlo o cambiarlo requiere actualizar a todos los consumidores en el mismo acuerdo.
+Los esquemas de lectura/escritura y errores deben documentarse con ejemplos ficticios y revisarse antes de conectar consumidores. La [propuesta de contrato `/api/v1`](contratos/API-v1-propuesta.md) y su [OpenAPI](contratos/openapi-v1.yaml) distinguen rutas implementadas de futuras y siguen pendientes de revisión del equipo. Variables y proyecto Firebase: [ENTORNOS](base/ENTORNOS.md). Prefijo propuesto `/api/v1`; conservarlo o cambiarlo requiere actualizar a todos los consumidores en el mismo acuerdo.
 
 - Catálogo y detalle devolverán identidades, coordenadas válidas o null y observaciones con metadatos.
 - Comparación recibirá A, B y año; no sustituirá silenciosamente el año por el “último disponible”.

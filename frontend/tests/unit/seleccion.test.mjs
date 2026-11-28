@@ -44,10 +44,28 @@ test("la URL comparativa conserva CVEGEO como texto, incluidos ceros", () => {
 
 test("formatea observaciones sin convertir cero en faltante y conserva metadatos", () => {
   assert.deepEqual(observacionesParaTabla([
-    { indicador: "POBTOT", periodo: 2020, valor: 0, fuente: "INEGI" },
-    { indicador: "VIVPAR_HAB", periodo: 2020, valor: null, fuente: "INEGI" },
+    { indicador: "POBTOT", periodo: 2020, unidad: "personas", universo: "Población total", valor: 0, estado: "DISPONIBLE", fuente: "INEGI" },
+    { indicador: "VIVPAR_HAB", periodo: 2020, unidad: "viviendas", universo: "Viviendas", valor: null, estado: "DISPONIBLE", fuente: "INEGI" },
   ]), [
-    { indicador: "POBTOT", periodo: 2020, fuente: "INEGI", conteo: "0" },
-    { indicador: "VIVPAR_HAB", periodo: 2020, fuente: "INEGI", conteo: "Sin dato" },
+    { indicador: "POBTOT", periodo: 2020, unidad: "personas", universo: "Población total", estado: "DISPONIBLE", fuente: "INEGI", conteo: "0" },
+    { indicador: "VIVPAR_HAB", periodo: 2020, unidad: "viviendas", universo: "Viviendas", estado: "DISPONIBLE", fuente: "INEGI", conteo: "Sin dato" },
   ]);
+});
+
+test("los estados no disponibles muestran su etiqueta, nunca un cero", () => {
+  const [sinDato, reservado, noAplica, conCero] = observacionesParaTabla([
+    { indicador: "POBTOT", periodo: 2020, valor: null, estado: "SIN_DATO", fuente: "INEGI" },
+    { indicador: "VIVPAR_HAB", periodo: 2020, valor: null, estado: "RESERVADO", fuente: "INEGI" },
+    { indicador: "VPH_C_ELEC", periodo: 2020, valor: null, estado: "NO_APLICA", fuente: "INEGI" },
+    { indicador: "POBTOT", periodo: 2021, valor: 0, estado: "SIN_DATO", fuente: "INEGI" },
+  ]);
+  assert.equal(sinDato.conteo, "Sin dato");
+  assert.equal(reservado.conteo, "Reservado");
+  assert.equal(noAplica.conteo, "No aplica");
+  assert.equal(conCero.conteo, "Sin dato");
+});
+
+test("una observación sin estado válido no muestra número", () => {
+  const [fila] = observacionesParaTabla([{ indicador: "POBTOT", periodo: 2020, valor: 5, fuente: "INEGI" }]);
+  assert.equal(fila.conteo, "Sin dato");
 });

@@ -11,10 +11,12 @@ export function Mapa({ consulta, seleccionada, onSelect }) {
       <AvisoCatalogo consulta={consulta} />
       <div className="map-layout">
         <div className="map-frame"><TerritoryMap localidades={items} seleccionada={seleccionada} onSelect={onSelect} /></div>
-        <aside className="map-side">
-          <DetalleLocalidad localidad={seleccionada} />
-          {items.length > 0 && <ListaLocalidades items={items} seleccionada={seleccionada} onSelect={onSelect} />}
-        </aside>
+        {items.length > 0 && (
+          <aside className="map-side">
+            <DetalleLocalidad localidad={seleccionada} />
+            <ListaLocalidades items={items} seleccionada={seleccionada} onSelect={onSelect} />
+          </aside>
+        )}
       </div>
     </main>
   );

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { ErrorNotice, Notice } from "../components/UI";
 import { GeoPulse } from "../components/GeoPulse";
-import { filtrarLocalidades, formatearCoordenada } from "../utils/localidades.mjs";
+import { filtrarLocalidades, formatearCoordenada, tieneCoordenadas } from "../utils/localidades.mjs";
 import { urlDeComparacion } from "../utils/seleccion.mjs";
 
 export function AvisoCatalogo({ consulta }) {
@@ -69,7 +69,7 @@ export function DetalleLocalidad({ localidad }) {
         <dt>Latitud</dt><dd>{formatearCoordenada(localidad.latitud)}</dd>
         <dt>Longitud</dt><dd>{formatearCoordenada(localidad.longitud)}</dd>
       </dl>
-      {localidad.latitud === null && <Notice>Esta localidad no tiene coordenadas; aparece en el listado pero no en el mapa.</Notice>}
+      {!tieneCoordenadas(localidad) && <Notice>Esta localidad no tiene coordenadas; aparece en el listado pero no en el mapa.</Notice>}
       <Notice>Los indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC) aún no están disponibles en la API.</Notice>
       <p className="detail-actions">
         <a className="button button-outline" href={urlDeComparacion(localidad, null)}>

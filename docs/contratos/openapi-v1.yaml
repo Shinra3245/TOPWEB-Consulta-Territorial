@@ -1,13 +1,12 @@
 openapi: 3.1.0
 info:
-  title: Consulta Territorial API v1 (contrato T01)
+  title: Consulta Territorial API v1 (propuesta)
   version: 0.2.0-propuesta
   description: |
     Contrato HTTP de Consulta Territorial: 20 localidades de Celaya (clave municipal 11007)
     y tres conteos ITER 2020 (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`).
 
-    **Estado.** Documento de trabajo de T01; **no está aceptado**: Andres y Jesus aún no lo han
-    revisado y el criterio de aceptación humano sigue abierto. Cada operación lleva
+    **Estado.** Propuesta de contrato; **no está aceptada**. La revisión y aceptación del equipo siguen pendientes. Cada operación lleva
     `x-implementacion` con uno de tres valores:
 
     - `implementada`: existe y es funcional (solo `GET /health`).
@@ -72,7 +71,7 @@ paths:
       responses:
         "503": {$ref: "#/components/responses/NoConfigurado"}
       x-contrato-futuro:
-        descripcion: "T05: 200 solo si PostgreSQL responde y la identidad está configurada; 503 DEPENDENCY_UNAVAILABLE si una dependencia falla. No expone configuración."
+        descripcion: "200 solo si PostgreSQL y la identidad están configurados; 503 DEPENDENCY_UNAVAILABLE si una dependencia falla. No expone configuración."
         responses:
           "200":
             description: Dependencias disponibles.
@@ -86,6 +85,7 @@ paths:
       summary: Catálogo de localidades (scaffold)
       operationId: listLocalidades
       x-implementacion: scaffold
+      security: []
       description: |
         **Comportamiento actual:** no acepta parámetros, no evalúa `Authorization` y responde siempre
         `503 NOT_CONFIGURED`. No hay catálogo. El contrato funcional futuro está en `x-contrato-futuro`.
@@ -96,7 +96,9 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/NotConfiguredResponse"}
       x-contrato-futuro:
-        estado: propuesta, depende de T05/T07 y de la decisión de formato de listas
+        security:
+          - firebaseBearer: []
+        estado: propuesta; requiere persistencia, API de consulta y decisión de formato de listas
         descripcion: |
           Rol `consulta` o `administrador`. Ordenado por `nombre` y `clave_oficial`, sin paginar (20 localidades).
           Respuesta `{"localidades": [...]}`: la clave que ya consume `extraerLocalidades` del cliente
@@ -179,6 +181,7 @@ paths:
       summary: Catálogo de fuentes (scaffold)
       operationId: listFuentes
       x-implementacion: scaffold
+      security: []
       description: |
         **Comportamiento actual:** sin parámetros ni evaluación de `Authorization`; siempre `503 NOT_CONFIGURED`.
       responses:
@@ -188,7 +191,9 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/NotConfiguredResponse"}
       x-contrato-futuro:
-        estado: propuesta, depende de T05/T07
+        security:
+          - firebaseBearer: []
+        estado: propuesta; requiere persistencia y API de consulta
         descripcion: "Rol `consulta` o `administrador`. Respuesta `{\"fuentes\": [...]}`, la clave que ya consume `extraerFuentes` del cliente."
         responses:
           "200":
@@ -251,7 +256,7 @@ paths:
       summary: Crear localidad
       operationId: createLocalidad
       x-implementacion: propuesta
-      description: "Rol: `administrador`. La CVEGEO solo se valida hoy como nueve dígitos; exigir el prefijo municipal `11007` es una decisión abierta que depende de la revisión de datos (T02)."
+      description: "Rol: `administrador`. La CVEGEO solo se valida hoy como nueve dígitos; exigir el prefijo municipal `11007` es una decisión abierta que depende de la revisión de datos (revisión de los datos oficiales)."
       requestBody:
         required: true
         content:
@@ -641,7 +646,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        Token de ID de un proyecto Firebase independiente, verificado en servidor (T05; hoy no
+        Token de ID de un proyecto Firebase independiente, verificado en servidor (hoy no
         implementado). El rol sale de PostgreSQL, nunca del cliente ni de los claims.
         Roles: `consulta`, `administrador`.
   parameters:
@@ -726,7 +731,7 @@ components:
     NoDisponible:
       description: |
         Función o dependencia no disponible. `NOT_CONFIGURED` es lo que hoy devuelve la base;
-        `DEPENDENCY_UNAVAILABLE` (propuesta T05) si falla la BD o la identidad;
+        `DEPENDENCY_UNAVAILABLE` (propuesta, pendiente de persistencia e identidad) si falla la BD o la identidad;
         `AUTH_UNAVAILABLE` ya existe cuando llega un token y no hay verificación.
       content:
         application/json:
@@ -772,7 +777,7 @@ components:
         message: {type: string}
     ReadyResponse:
       type: object
-      description: (propuesta T05)
+      description: (propuesta, pendiente de persistencia e identidad)
       required: [status, checks]
       properties:
         status: {type: string, enum: [ready]}
@@ -811,7 +816,7 @@ components:
       additionalProperties: false
       required: [id, clave_oficial, nombre, municipio, latitud, longitud]
       properties:
-        id: {type: integer, minimum: 1, description: "Identificador interno ≥ 1 (`gt=0` en `LocalidadRead`); la API nunca emite 0. No es la CVEGEO ni se usa en rutas. El cliente tolera `id` 0 por robustez; no es parte del contrato."}
+        id: {type: integer, minimum: 1, description: "Identificador interno ≥ 1 (`gt=0` en `LocalidadRead`); la API nunca emite 0. No es la CVEGEO ni se usa en rutas. El cliente rechaza `id` no positivos o con formato ambiguo."}
         clave_oficial: {$ref: "#/components/schemas/Cvegeo"}
         nombre: {type: string, minLength: 1, maxLength: 255}
         municipio: {type: string, minLength: 1, maxLength: 100}
@@ -906,7 +911,7 @@ components:
       description: |
         Observación de lectura. Conserva los seis campos de `ObservacionRead` (`indicador`, `unidad`,
         `periodo`, `valor`, `estado`, `fuente`) y **añade** `universo` y `nota` (`x-adiciones-propuestas`;
-        el esquema Pydantic actual no los tiene y debe ampliarse en T07). `unidad` y `universo` son
+        el esquema Pydantic actual no los tiene y debe ampliarse antes de activar el detalle). `unidad` y `universo` son
         siempre los del indicador; no se editan por observación. Regla: `DISPONIBLE` ⇔ `valor` entero ≥ 0; los demás estados exigen `valor` null.
       x-adiciones-propuestas: [universo, nota]
       properties:
@@ -918,6 +923,17 @@ components:
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100, description: "`codigo` de una fuente incluida en `fuentes`."}
         nota: {type: [string, "null"], description: "Fundamento de la fuente para estados no disponibles. No viaja en el CSV de ocho columnas (se captura por administración) y su obligatoriedad está por decidir."}
+      allOf:
+        - if:
+            properties: {estado: {const: DISPONIBLE}}
+            required: [estado]
+          then:
+            properties: {valor: {type: integer, minimum: 0}}
+        - if:
+            properties: {estado: {enum: [SIN_DATO, RESERVADO, NO_APLICA]}}
+            required: [estado]
+          then:
+            properties: {valor: {type: "null"}}
     LocalidadDetalle:
       type: object
       additionalProperties: false
@@ -972,6 +988,17 @@ components:
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100}
         nota: {type: [string, "null"]}
+      allOf:
+        - if:
+            properties: {estado: {const: DISPONIBLE}}
+            required: [estado]
+          then:
+            properties: {valor: {type: integer, minimum: 0}}
+        - if:
+            properties: {estado: {enum: [SIN_DATO, RESERVADO, NO_APLICA]}}
+            required: [estado]
+          then:
+            properties: {valor: {type: "null"}}
     ObservacionCambio:
       type: object
       additionalProperties: false
@@ -981,6 +1008,20 @@ components:
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100}
         nota: {type: [string, "null"]}
+      description: Si se modifica `estado`, el valor del mismo cambio debe cumplir la regla estado/valor. Si `estado` no viene, el servidor valida `valor` contra el estado persistido.
+      allOf:
+        - if:
+            properties: {estado: {const: DISPONIBLE}}
+            required: [estado]
+          then:
+            required: [valor]
+            properties: {valor: {type: integer, minimum: 0}}
+        - if:
+            properties: {estado: {enum: [SIN_DATO, RESERVADO, NO_APLICA]}}
+            required: [estado]
+          then:
+            required: [valor]
+            properties: {valor: {type: "null"}}
     ObservacionAdmin:
       description: Observación guardada, con la CVEGEO de su localidad.
       allOf:

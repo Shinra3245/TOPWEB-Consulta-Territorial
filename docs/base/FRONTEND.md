@@ -6,7 +6,7 @@ Base derivada **selectivamente** del frontend de ATLAS (origen de solo lectura, 
 ```
 cd frontend && npm ci
 npm run dev      # http://127.0.0.1:5188 ; proxy /api -> http://127.0.0.1:8018
-npm test         # node --test (17 pruebas)
+npm test         # node --test tests/unit/*.test.mjs
 npm run build
 ```
 Variables opcionales (ver `frontend/.env.example`): `VITE_DEV_PORT`, `VITE_API_TARGET`. Sin secretos; Firebase no está instalado ni se inicializa.
@@ -39,14 +39,17 @@ No se llevaron: login/registro, planes, cuotas, asistente, guía/tour, mascota, 
 - `#/comparar?a=<CVEGEO>&b=<CVEGEO>` conserva dos localidades reales y distintas; catálogo y mapa comparten la ficha de localidad y su entrada a comparación A/B. Las observaciones siguen pendientes de API. `services/clienteAutenticado.mjs` exporta `crearCliente(getToken)` para Bearer, JSON, multipart y PDF; mantiene errores HTTP, representa fallos de red/JSON inválido y propaga cancelación/timeout. No se conecta a Firebase hasta configurar el proveedor independiente. `services/archivos.mjs` usa rutas y campos multipart recibidos como argumentos; no fija endpoints.
 - Consulta `GET /api/v1/{health,ready,localidades,fuentes}` en paralelo, con timeout, abort al desmontar y botón Reintentar/Actualizar.
 - `503 NOT_CONFIGURED` → aviso honesto; error de red → `ErrorNotice`; 401/403 → "requiere acceso". Nunca se muestran localidades ficticias.
-- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; `id` debe ser positivo, CVEGEO es texto de nueve dígitos, registros inválidos o IDs repetidos se descartan; las coordenadas `0` son válidas.
+- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; `id` es entero positivo (en texto, solo dígitos sin ceros a la izquierda); CVEGEO es texto de nueve dígitos. Registros inválidos, `id` repetido o CVEGEO repetido se descartan y se conserva el primero. Las coordenadas `0` son válidas.
 - Mapa: puntos y pin seleccionado solo con lat/lon reales; localidad sin coordenadas se lista y se avisa; atribución OSM; si falla el mapa base el listado sigue.
+- Conteos (helpers sin vista que los consuma todavía): `formatearValor` solo acepta enteros; `observacionesParaTabla` muestra número únicamente con estado `DISPONIBLE` (0 incluido). `SIN_DATO`, `RESERVADO` y `NO_APLICA` muestran su etiqueta y nunca un cero; sin estado válido, `Sin dato`.
 - Indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC), PDF/CSV y administración: sin lecturas ni acciones de producción; las maquetas en `#/prototipos` mantienen deshabilitadas las operaciones pendientes.
 
-## Comprobaciones reales (2026-11-18)
-- `npm ci`/`npm install --package-lock-only`: ok. `npm test`: 17/17. `npm run build`: ok (JS 356 kB, CSS 31 kB).
-- Vite dev en 127.0.0.1:5188 sirve `/` (200); `/api/v1/health` sin backend devuelve 500 del proxy, que la UI trata como error de API.
-- **No verificado:** render visual en navegador ni mapa con datos reales (no hay backend). `dist/` se eliminó; `node_modules` ignorado, `dist` no está en el `.gitignore` raíz.
+## Comprobaciones (2026-11-28)
+- `npm test`: 60 pruebas pasan en el árbol de trabajo de esa fecha. `localidades` y `seleccion`: 22/22; cinco pruebas nuevas fallan contra la versión anterior, por lo que detectan las correcciones de CVEGEO e ID repetidos, IDs de texto, conteos decimales y estados no disponibles.
+- `npm run build`: ok (JS 372.41 kB, gzip 114.74 kB; CSS 42.88 kB, gzip 13.04 kB. `frontend/dist/` está ignorado por el `.gitignore` raíz y no se versiona.
+- Chromium headless a 360 px, con API de prueba fuera del repositorio (fixtures ficticias): 11 rutas de catálogo, mapa, comparación, prototipos, acceso e inicio sin desbordamiento horizontal y sin errores de consola. El mapa dibuja 2 de las 3 localidades listadas; la localidad sin coordenadas aparece en la lista y se avisa. Con catálogo `503 NOT_CONFIGURED` no aparece ninguna localidad.
+- **No verificado:** mapa base real (sin salida a teselas OSM), datos oficiales aceptados, API de observaciones (comparación y detalle siguen sin valores), foco y teclado completos, PostgreSQL e identidad. El 360 px se comprobó en pantallas de consulta, no en un recorrido completo con datos aceptados.
+- Capturas actualizadas de comparación y prototipos: `docs/prototipos/evidencias/comparacion-escritorio-api-desconectada.png`, `comparacion-movil-prototipo.png`, `admin-y-fichas-escritorio-prototipo.png` y `admin-y-fichas-movil-prototipo.png`.
 
 ## Revisión de integración del coordinador
 

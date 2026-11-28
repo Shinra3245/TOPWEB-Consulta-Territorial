@@ -1,6 +1,6 @@
-# Contrato HTTP `/api/v1` (T01)
+# Contrato HTTP `/api/v1`
 
-Estado: **propuesta para revisión del equipo; no aceptada**. El criterio de aceptación humano sigue abierto: Andres y Jesus deben revisar y confirmar contrato e instalación. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
+Estado: **propuesta para revisión del equipo; no aceptada**. La aceptación del equipo y la instalación desde un clon limpio siguen pendientes. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
 
 Cada operación del YAML se clasifica en una de tres categorías, que no deben confundirse:
 
@@ -12,10 +12,10 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 
 ## Rutas
 
-| Operación | Rol (cuando exista T05) | Estado actual |
+| Operación | Rol (cuando exista verificación de identidad y persistencia) | Estado actual |
 |---|---|---|
 | `GET /health` (también `/health` sin prefijo) | público | **implementada**, `200` |
-| `GET /ready` (también `/ready`) | público | scaffold: siempre `503 NOT_CONFIGURED`; futuro 200/`DEPENDENCY_UNAVAILABLE` en T05 |
+| `GET /ready` (también `/ready`) | público | scaffold: siempre `503 NOT_CONFIGURED`; futuro 200/`DEPENDENCY_UNAVAILABLE` cuando las dependencias estén configuradas |
 | `GET /localidades` | consulta, administrador | scaffold: `503`, **sin `q` y sin verificar token**; futuro `?q=` y `{"localidades": [...]}` |
 | `GET /fuentes` | consulta, administrador | scaffold: `503`; futuro `{"fuentes": [...]}` |
 | `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | propuesta |
@@ -31,7 +31,7 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 
 **`/health` y `/ready` sin prefijo:** el backend monta ambos también en la raíz para sondas de infraestructura. En el YAML se documentan una sola vez bajo `/api/v1` con `x-alias-raiz`, y el verificador comprueba que el alias exista. La API de negocio solo vive bajo `/api/v1`.
 
-Los roles aplican cuando T05 verifique el token; el alta y el cambio de rol de usuarios **no** son rutas de la API (procedimiento administrativo controlado, sin autoasignación).
+Los roles aplican cuando el servidor verifique el token; el alta y el cambio de rol de usuarios **no** son rutas de la API (procedimiento administrativo controlado, sin autoasignación).
 
 ## Convenciones alineadas con el código
 
@@ -41,7 +41,7 @@ Los roles aplican cuando T05 verifique el token; el alta y el cambio de rol de u
 | Periodo | Entero 1900–2100 (ya validado en `ObservacionBase`), explícito y obligatorio en detalle, comparación y fichas. Sin «último disponible». Es el año de los datos; la fecha de consulta (`Fuente.fecha_consulta`) y la de emisión del PDF son otra cosa. |
 | Estados | `DISPONIBLE`, `SIN_DATO`, `RESERVADO`, `NO_APLICA`. Fila ausente ≠ `SIN_DATO`: en el detalle el indicador sin fila simplemente no aparece en `observaciones`; en la comparación `a`/`b` es `null`. |
 | Valor | Entero estricto (`True`, `"12"`, `12.0` se rechazan). `0` + `DISPONIBLE` es válido; el resto de estados exige `null`. |
-| CVEGEO e `id` | `clave_oficial`, texto `^[0-9]{9}$`; es el identificador en rutas. `id` es entero interno **≥ 1** (`gt=0` en `LocalidadRead`) y nunca vale 0; el cliente tolera `id 0` por robustez (`buscarPorId`), pero eso no forma parte del contrato. Los códigos de fuente e indicador (`codigo`, `clave`) también son identificadores de ruta. El prefijo municipal `11007` no se valida hoy (decisión abierta 7). |
+| CVEGEO e `id` | `clave_oficial`, texto `^[0-9]{9}$`; es el identificador en rutas. `id` es entero interno **≥ 1** (`gt=0` en `LocalidadRead`) y nunca vale 0; el cliente rechaza identificadores no positivos o con formato ambiguo. Los códigos de fuente e indicador (`codigo`, `clave`) también son identificadores de ruta. El prefijo municipal `11007` no se valida hoy (decisión abierta 7). |
 | Coordenadas | `latitud`/`longitud` WGS84 decimales: par de números o par de `null`; sin inventar puntos. Sin coordenadas, la localidad igual aparece en la lista. |
 | Fuentes | Toda observación cita `fuente` (código); detalle y comparación incluyen el arreglo `fuentes` con los códigos citados. `fecha_consulta`: propuesta de fecha ISO `AAAA-MM-DD` sin hora; el esquema actual es `str` libre (decisión abierta 8). |
 | Listas | Objeto con la clave del recurso: `{"localidades": [...]}`, `{"fuentes": [...]}`, `{"indicadores": [...]}`. Las dos primeras son exactamente las que ya leen `extraerLocalidades` y `extraerFuentes` del cliente (que también aceptan un arreglo), así que el cliente no cambia. Sin paginación (20 localidades), orden por nombre y luego CVEGEO. Usar `items` habría exigido modificar el cliente y no se propone. |
@@ -61,7 +61,7 @@ Una sola definición por campo; «—» significa que no existe en ese contrato.
 | `nota` | — | **nullable (nuevo)** | opcional | — (no viaja; se captura por administración) | — |
 | `periodo`, `valor`, `estado`, `fuente` | obligatorios | obligatorios | obligatorios | obligatorios (`valor` vacío si no es `DISPONIBLE`) | — |
 
-Consecuencias: `universo` y `nota` requieren ampliar `ObservacionRead` (T07) y el modelo (T05); los modelos de escritura se separan de los de lectura. Si el equipo quiere importar la `nota` por CSV habría que cambiar los ocho encabezados: **requiere aprobación de Andres y Jesus (y alinear T02/T09); no se propone.**
+Consecuencias: `universo` y `nota` requieren ampliar `ObservacionRead` y el modelo de persistencia; los modelos de escritura se separan de los de lectura. Si el equipo quiere importar la `nota` por CSV habría que cambiar los ocho encabezados: **requiere aprobación del equipo; no se propone.**
 
 ## CORS por método
 
@@ -72,10 +72,10 @@ Consecuencias: `universo` y `nota` requieren ampliar `ObservacionRead` (T07) y e
 | `GET` | consulta, fichas PDF | permitido | — |
 | `POST` | altas admin, importación CSV (multipart) | permitido | — |
 | `OPTIONS` | preflight | permitido | — |
-| `PATCH` | modificaciones admin | **no permitido** (preflight 400, comprobado) | T09, si se mantiene `PATCH` |
-| `DELETE` | bajas admin | **no permitido** | T09, si se mantiene `DELETE` |
+| `PATCH` | modificaciones admin | **no permitido** (preflight 400, comprobado) | al implementar modificaciones, si se mantiene `PATCH` |
+| `DELETE` | bajas admin | **no permitido** | al implementar bajas, si se mantiene `DELETE` |
 
-Descarga de PDF por `fetch` entre orígenes distintos: leer el nombre de archivo de `Content-Disposition` requiere `expose_headers=["Content-Disposition"]` (hoy no configurado); con el proxy de Vite en desarrollo no hace falta. Decisión por tomar en T10/T13.
+Descarga de PDF por `fetch` entre orígenes distintos: leer el nombre de archivo de `Content-Disposition` requiere `expose_headers=["Content-Disposition"]` (hoy no configurado); con el proxy de Vite en desarrollo no hace falta. Decisión por tomar antes de desplegar orígenes distintos.
 
 ## Errores
 
@@ -86,7 +86,7 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 400 | `BAD_REQUEST` | JSON sintácticamente inválido — **implementado** |
 | 400 | `INVALID_COMPARISON` | A y B iguales — propuesta |
 | 401 | `AUTH_REQUIRED` | Falta `Authorization` — código ya en `core/auth.py` |
-| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — formato ya en código; verificación criptográfica en T05 |
+| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — formato ya en código; verificación criptográfica pendiente en el servidor |
 | 403 | `FORBIDDEN` | Rol insuficiente — propuesta |
 | 404 | `NOT_FOUND` | Ruta o recurso inexistente — **implementado** (ruta); recursos, propuesta |
 | 404 | `PERIODO_NOT_FOUND` | Periodo sin ninguna observación en el sistema — propuesta |
@@ -97,7 +97,7 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 500 | `INTERNAL_ERROR` | **implementado** |
 | 503 | `NOT_CONFIGURED` | **implementado** (base) |
 | 503 | `AUTH_UNAVAILABLE` | **implementado**: llega un token y no hay verificación |
-| 503 | `DEPENDENCY_UNAVAILABLE` | BD o identidad caídas (T05) — propuesta |
+| 503 | `DEPENDENCY_UNAVAILABLE` | BD o identidad caídas — propuesta |
 
 El borrador anterior usaba `UNAUTHENTICATED`; se sustituye por los códigos que ya emite el backend.
 
@@ -105,20 +105,20 @@ El borrador anterior usaba `UNAUTHENTICATED`; se sustituye por los códigos que 
 
 Exactamente las ocho columnas, en orden: `clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente`. UTF-8, separador coma. Se valida todo el archivo antes de escribir; un solo error rechaza el lote (`422`) sin filas parciales; la colisión concurrente la resuelve la restricción de BD (`409`). `fila` es la línea del archivo (encabezado = 1). `valor` vacío ⇔ estado distinto de `DISPONIBLE`. `unidad` y `nombre_localidad` deben coincidir con el catálogo. `universo` y `nota` no son columnas: el universo sale del indicador. Una combinación localidad/indicador/periodo repetida en el archivo **o ya presente** se rechaza (no hay upsert; decisión abierta 7). Éxito: `201 {"insertadas": n}`.
 
-## Decisiones que requieren acuerdo humano (Andres, Jesus, Omar)
+## Decisiones que requieren acuerdo del equipo
 
-Nada de esto está aprobado; lo escrito arriba es la recomendación de T01.
+Nada de esto está aprobado; lo escrito arriba es una recomendación para revisión.
 
-1. **Forma de lectura**: observaciones planas con `unidad`, `universo` y `nota` (propuesto, compatible con `ObservacionRead`) frente a anidar el indicador. Afecta a T03/T08 y T10.
+1. **Forma de lectura**: observaciones planas con `unidad`, `universo` y `nota` (propuesto, compatible con `ObservacionRead`) frente a anidar el indicador. Afecta a las vistas de detalle, comparación y fichas.
 2. **Fila ausente**: omitirla en el detalle y `null` en `a`/`b` (propuesto) frente a materializar `SIN_DATO`; y `404 PERIODO_NOT_FOUND` frente a `200` vacío para un periodo inexistente.
-3. **Campo `nota`** (fundamento de estados no disponibles, regla 3 de DEFINICION): confirmar que existe, si es obligatoria fuera de `DISPONIBLE` y, si debe importarse por CSV, aprobar el cambio de los ocho encabezados. Depende de lo que entregue T02.
-4. **Métodos y CORS**: mantener `PATCH`/`DELETE` y ampliar CORS en T09, o usar solo `POST` (ver tabla CORS). Y `expose_headers` para `Content-Disposition` si front y API quedan en orígenes distintos.
+3. **Campo `nota`** (fundamento de estados no disponibles, regla 3 de DEFINICION): confirmar que existe, si es obligatoria fuera de `DISPONIBLE` y, si debe importarse por CSV, aprobar el cambio de los ocho encabezados. Depende de la revisión y aceptación de los datos.
+4. **Métodos y CORS**: mantener `PATCH`/`DELETE` y ampliar CORS al implementar la administración, o usar solo `POST` (ver tabla CORS). Y `expose_headers` para `Content-Disposition` si front y API quedan en orígenes distintos.
 5. **Formato de listas**: `{"localidades"}` / `{"fuentes"}` (propuesto, sin cambiar el cliente actual) frente a `{"items"}` o arreglo plano; cualquier cambio exige actualizar `extraerLocalidades`/`extraerFuentes` y el YAML en el mismo acuerdo.
 6. **Fichas por `GET`** con las mismas consultas que la lectura (propuesto) frente a `POST` con cuerpo; y rutas finales.
-7. **Importación y administración**: tamaño máximo, tolerancia a BOM, tope de errores devueltos, rechazo (no upsert) de duplicados ya existentes, códigos por fila; si `POST /admin/indicadores` debe existir (el alcance son tres indicadores); y si CVEGEO debe validar el prefijo municipal `11007`, que hoy no se valida y depende de que T02 confirme los datos.
+7. **Importación y administración**: tamaño máximo, tolerancia a BOM, tope de errores devueltos, rechazo (no upsert) de duplicados ya existentes, códigos por fila; si `POST /admin/indicadores` debe existir (el alcance son tres indicadores); y si CVEGEO debe validar el prefijo municipal `11007`, que hoy no se valida y depende de confirmar los datos oficiales.
 8. **`fecha_consulta`**: pasar de `str` libre a fecha ISO `AAAA-MM-DD` sin hora (propuesto) requiere cambiar el esquema; el modelo actual acepta cualquier cadena.
 9. **Documentación interactiva** (`/docs`, `/redoc`, `/openapi.json`) en producción: hoy siempre activa.
-10. **Aceptación formal**: el contrato sigue `propuesta` hasta que Andres y Jesus lo confirmen; ningún cliente debe integrarse antes. T01 no está aceptada.
+10. **Aceptación formal**: el contrato sigue `propuesta` hasta que el equipo lo confirme; ningún cliente debe tratar operaciones propuestas como activas.
 
 ## Ejemplos
 

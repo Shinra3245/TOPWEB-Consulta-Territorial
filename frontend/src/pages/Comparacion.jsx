@@ -61,7 +61,7 @@ export function Comparacion({ consulta, search, onSelect }) {
         </div>
         {!seleccion.comparable && (
           <p className="comparison-empty">
-            <span>Elige dos localidades para preparar la consulta. Los conteos, fuentes y estados aparecerán cuando la API esté conectada.</span>
+            <span>Elige dos localidades para preparar la consulta. Los conteos, fuentes y estados aparecerán cuando la API publique observaciones.</span>
             <strong>Falta seleccionar A y B</strong>
           </p>
         )}

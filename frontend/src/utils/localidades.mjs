@@ -28,15 +28,19 @@ export function normalizarLocalidad(raw) {
   };
 }
 
-// Descarta registros inválidos y IDs repetidos (conserva el primero).
+// Descarta registros inválidos, IDs repetidos y CVEGEO repetidos (conserva el
+// primero). CVEGEO es la clave de ruta y de las opciones de comparación: dos
+// localidades con la misma clave no pueden coexistir en el catálogo.
 export function normalizarLista(lista) {
   if (!Array.isArray(lista)) return [];
-  const vistos = new Set();
+  const ids = new Set();
+  const claves = new Set();
   const salida = [];
   for (const raw of lista) {
     const item = normalizarLocalidad(raw);
-    if (!item || vistos.has(item.id)) continue;
-    vistos.add(item.id);
+    if (!item || ids.has(item.id) || claves.has(item.clave_oficial)) continue;
+    ids.add(item.id);
+    claves.add(item.clave_oficial);
     salida.push(item);
   }
   return salida;
@@ -46,9 +50,12 @@ export function tieneCoordenadas(loc) {
   return Boolean(loc) && esNumero(loc.latitud) && esNumero(loc.longitud);
 }
 
-// Busca por id interno positivo exacto, comparando como número.
+const ENTERO_POSITIVO_TEXTO = /^[1-9]\d*$/;
+
+// Busca por id interno: número entero positivo, o texto que sea exactamente
+// un entero positivo (sin espacios, notación científica ni ceros a la izquierda).
 export function buscarPorId(lista, id) {
-  const n = typeof id === "string" && id.trim() !== "" ? Number(id) : id;
+  const n = typeof id === "string" && ENTERO_POSITIVO_TEXTO.test(id) ? Number(id) : id;
   if (!Number.isInteger(n) || n <= 0) return null;
   return lista.find((l) => l.id === n) ?? null;
 }
@@ -64,9 +71,10 @@ export function filtrarLocalidades(lista, consulta) {
   );
 }
 
-// null/undefined/NaN -> "Sin dato"; 0 se muestra como "0".
+// Los conteos del ITER son enteros (contrato de API). null, undefined, NaN,
+// texto o decimales -> "Sin dato"; 0 es un valor válido y se muestra como "0".
 export function formatearValor(valor, { unidad = "", locale = "es-MX" } = {}) {
-  if (!esNumero(valor)) return SIN_DATO;
+  if (!Number.isInteger(valor)) return SIN_DATO;
   const base = new Intl.NumberFormat(locale).format(valor);
   return unidad ? `${base} ${unidad}` : base;
 }

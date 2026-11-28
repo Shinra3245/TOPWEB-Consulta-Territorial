@@ -1,6 +1,7 @@
 /* Identidad editorial de consulta territorial: archivo, papel e instrumento. */
 .app-shell { display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; }
 .app-shell > main#contenido { flex: 1; }
+.app-shell--sin-pie { min-height: auto; }
 .app-shell--sin-pie > main#contenido { flex: 0 0 auto; }
 .container { width: calc(100% - 32px); }
 .page { padding-block: 16px 48px; }
