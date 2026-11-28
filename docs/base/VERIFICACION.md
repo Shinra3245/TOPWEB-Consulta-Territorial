@@ -18,7 +18,7 @@ El entorno Python temporal fue aislado en `/tmp/topweb-venv`; README explica có
 
 Cobertura: respuestas del scaffold, errores, coordenadas, CVEGEO, estado/valor, cliente HTTP y utilidades. Los fixtures se restringen a tests. La función provisional de autenticación rechaza todos los tokens; no acredita login real. El503 evita exponer datos mientras se implementa persistencia/identidad.
 
-No verificado aún: datos oficiales integrados, mapa con20 puntos reales, PostgreSQL, permisos reales por rol, comparación, CSV, PDF, E2E completo, carga, despliegue, restauración y respaldo profesional. El alcance técnico está descrito en [DEFINICION.md](../DEFINICION.md); la planificación se distribuye por separado. El aviso de deprecación de TestClient queda registrado para revisar al actualizar herramientas, sin fallos de prueba.
+No verificado aún: datos oficiales integrados, mapa con20 puntos reales, PostgreSQL, permisos reales por rol, comparación, CSV, PDF, E2E completo, carga, despliegue y restauración. El respaldo sectorial documental está en `docs/justificacion/`; no se obtuvo contacto profesional y la entrega no incluye entrevista ni encuesta. El alcance técnico está descrito en [DEFINICION.md](../DEFINICION.md); la planificación se distribuye por separado. El aviso de deprecación de TestClient queda registrado para revisar al actualizar herramientas, sin fallos de prueba.
 
 Las capturas de revisión se conservan como evidencia de la base; no contienen datos personales ni credenciales. La base no se ha publicado en GitHub ni desplegado como parte de este trabajo.
 

@@ -4,13 +4,13 @@
 
 Responsable: Omar Gadiel Bolaños García. Fecha: 30 de octubre de 2026.
 
-**Estado: diseño técnico preparado para revisión de semana 1.** El respaldo del rubro sigue pendiente. Este documento especifica el sistema futuro; no acredita funcionamiento, mediciones ni validación profesional.
+**Estado: antecedente de diseño técnico de la semana 1.** El respaldo del rubro para la entrega está documentado en el expediente sectorial. No se realizó entrevista profesional. Este documento especifica el sistema futuro; no acredita funcionamiento, mediciones ni validación de uso con profesionales.
 
 ## 1. Problema, usuario y utilidad
 
 Se propone reunir información demográfica y habitacional de localidades de Celaya para consultar sus fuentes, comparar dos localidades y obtener una ficha. El usuario previsto es un estudiante o persona que prepara un diagnóstico comparativo y necesita conservar la procedencia y el periodo de los datos.
 
-Ejemplo: el usuario seleccionará dos localidades, consultará sus cantidades de población y vivienda y descargará una ficha con fuentes y faltantes para documentar antecedentes de su estudio. La necesidad concreta y la pertinencia de los indicadores deben contrastarse con un profesionista o evidencia del rubro; no se presentan como necesidades ya verificadas. Véase [respaldo profesional](05-respaldo-profesional.md).
+Ejemplo: el usuario seleccionará dos localidades, consultará sus cantidades de población y vivienda y descargará una ficha con fuentes y faltantes para documentar antecedentes de su estudio. La documentación sectorial sustenta la relación temática de los indicadores con la planeación territorial; no demuestra una necesidad profesional específica ni una validación de uso. Véase [respaldo y justificación sectorial](05-respaldo-profesional.md).
 
 ## 2. Alcance y límites
 

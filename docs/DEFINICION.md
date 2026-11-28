@@ -8,7 +8,7 @@ El profesor aceptó la idea y **permite reutilizar el código de ATLAS**, según
 
 El proyecto será un sistema web de consulta y comparación demográfica y habitacional de localidades de Celaya. Partirá de ATLAS como base de código, estructura, vistas y diseño, y se desarrollará en el repositorio propio de TOPWEB.
 
-La observación docente sobre **respaldo profesional o necesidades verificadas del rubro permanece pendiente**. El permiso de reutilización no sustituye esa fundamentación.
+El equipo preparó un expediente técnico-documental de fuentes oficiales y análisis sectorial como respaldo del rubro. Sus integrantes buscaron contactar a un profesionista pertinente, pero no lograron establecer contacto; por el tiempo disponible, la entrega se cerrará sin entrevista ni encuesta. El expediente delimita sus conclusiones y no atribuye necesidades o recomendaciones a profesionales.
 
 ### Objetivo general
 
@@ -25,11 +25,11 @@ Adaptar la plataforma ATLAS para consultar y comparar información documentada d
 
 ## 2. Problema, usuario y valor
 
-El usuario previsto es un estudiante, analista o profesionista que necesita reunir antecedentes demográficos y habitacionales de localidades y compararlos conservando sus fuentes y periodos. La herramienta reducirá la dispersión del recorrido de consulta y permitirá documentarlo mediante una ficha.
+El usuario previsto es un estudiante, analista o profesionista que consulta antecedentes demográficos y habitacionales de localidades y puede compararlos conservando sus fuentes y periodos. La herramienta busca reunir ese recorrido de consulta y documentarlo mediante una ficha.
 
 Ejemplo: elegir dos localidades, consultar población y vivienda, reconocer información no disponible y descargar una comparación con referencias para un diagnóstico preliminar.
 
-La utilidad anterior es una hipótesis de uso a respaldar con un profesionista pertinente o evidencia sectorial aceptable para el docente. No se presentará como necesidad ya validada. Los indicadores permiten describir contexto; no decidir si un predio es seguro o apto para construir.
+La utilidad anterior es una hipótesis de uso. El expediente documental aporta sustento sobre la pertinencia temática y el contexto institucional, pero no demuestra una necesidad profesional específica ni sustituye una evaluación de uso. Los indicadores permiten describir contexto; no decidir si un predio es seguro o apto para construir.
 
 ## 3. Alcance cerrado de la primera versión
 
@@ -189,4 +189,4 @@ Los esquemas de lectura/escritura y errores deben documentarse con ejemplos fict
 | Implementación/configuración | Contenedor/BD/HTTPS/variables y publicación propia. | Revisión pública identificada y recorrido real comprobado. |
 | Manuales | Guía de instalación/desarrollador y uso/admin/datos. | Un integrante sigue instrucciones desde clon limpio; manual refleja versión final. |
 | Mantenimiento/monitoreo | Salud de BD/API, logs, backups y revisión de dependencias. | Comprobaciones operativas y responsables asignados. |
-| Respaldo del rubro | Instrumento y evidencia profesional/sectorial, pendiente. | Evidencia real y cambios o confirmaciones trazables; permisos de reutilizar no la sustituyen. |
+| Respaldo del rubro | Expediente documental sectorial elaborado con fuentes oficiales y análisis trazable. | Sustenta pertinencia temática y contexto institucional; no incluye entrevista/encuesta ni atribuye demanda a profesionales. |
