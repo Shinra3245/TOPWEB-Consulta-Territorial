@@ -35,7 +35,7 @@ No se llevaron: login/registro, planes, cuotas, asistente, guía/tour, mascota, 
 - Rutas hash: `#/` (estado de API), `#/catalogo`, `#/mapa`, `#/acceso` (pendiente, sin credenciales).
 - Consulta `GET /api/v1/{health,ready,localidades,fuentes}` en paralelo, con timeout, abort al desmontar y botón Reintentar/Actualizar.
 - `503 NOT_CONFIGURED` → aviso honesto; error de red → `ErrorNotice`; 401/403 → "requiere acceso". Nunca se muestran localidades ficticias.
-- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; registros inválidos o IDs repetidos se descartan; `id 0` y coordenadas `0` son válidos.
+- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; registros inválidos o IDs repetidos se descartan; coordenadas `0` son válidas y el cliente tolera `id 0` por robustez, aunque el contrato de la API exige `id` ≥ 1.
 - Mapa: puntos y pin seleccionado solo con lat/lon reales; localidad sin coordenadas se lista y se avisa; atribución OSM; si falla el mapa base el listado sigue.
 - Indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC), PDF/CSV y administración: no hay botones; ficha indica "aún no disponibles".
 

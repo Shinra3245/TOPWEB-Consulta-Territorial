@@ -1,0 +1,996 @@
+openapi: 3.1.0
+info:
+  title: Consulta Territorial API v1 (contrato T01)
+  version: 0.2.0-propuesta
+  description: |
+    Contrato HTTP de Consulta Territorial: 20 localidades de Celaya (clave municipal 11007)
+    y tres conteos ITER 2020 (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`).
+
+    **Estado.** Documento de trabajo de T01; **no está aceptado**: Andres y Jesus aún no lo han
+    revisado y el criterio de aceptación humano sigue abierto. Cada operación lleva
+    `x-implementacion` con uno de tres valores:
+
+    - `implementada`: existe y es funcional (solo `GET /health`).
+    - `scaffold`: la ruta existe en `backend/app`, pero **solo responde el estado actual** (`503
+      NOT_CONFIGURED`). Sus `parameters` y `responses` describen únicamente ese comportamiento
+      verificable; la operación funcional futura está en `x-contrato-futuro` y **no existe** todavía.
+    - `propuesta`: alcance de `docs/DEFINICION.md` sin ruta en el backend; su forma exacta está
+      sujeta a las decisiones de `docs/contratos/API-v1-propuesta.md`.
+
+    `scripts/verificar_contrato.py` comprueba que las operaciones `implementada` y `scaffold`
+    coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de
+    esquema; no certifica nada de lo propuesto.
+
+    **Reglas de dominio comunes.**
+    - `clave_oficial` (CVEGEO) es texto de nueve dígitos; el `id` entero es interno y ninguna ruta lo usa.
+    - `valor` es entero. `0` con estado `DISPONIBLE` es un dato válido. `SIN_DATO`, `RESERVADO` y
+      `NO_APLICA` exigen `valor: null`.
+    - `latitud` y `longitud` son ambas números (WGS84, grados decimales) o ambas `null`.
+    - `periodo` es el año de los datos (1900-2100) y siempre es explícito; nunca se sustituye por «el último».
+    - No hay porcentajes entre universos distintos, ganador, riesgo ni aptitud para construir.
+
+    Todos los ejemplos son **ficticios**: no son datos del INEGI ni acreditan que exista la localidad citada.
+  license:
+    name: Uso académico (TOPWEB)
+    identifier: LicenseRef-TOPWEB
+servers:
+  - url: http://127.0.0.1:8018/api/v1
+    description: Desarrollo local. `/health` y `/ready` también existen sin prefijo (implementado).
+security:
+  - firebaseBearer: []
+tags:
+  - name: infraestructura
+  - name: consulta
+  - name: administracion
+  - name: fichas
+paths:
+  /health:
+    get:
+      tags: [infraestructura]
+      summary: Salud del proceso
+      operationId: getHealth
+      x-implementacion: implementada
+      x-alias-raiz: /health
+      security: []
+      responses:
+        "200":
+          description: El proceso responde. No comprueba base de datos ni identidad.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HealthResponse"}
+              example: {status: ok, service: consulta-territorial, stage: base}
+  /ready:
+    get:
+      tags: [infraestructura]
+      summary: Preparación de dependencias
+      operationId: getReady
+      x-implementacion: scaffold
+      x-alias-raiz: /ready
+      description: |
+        Hoy responde siempre `503 NOT_CONFIGURED`; no comprueba nada. El 200 futuro está en `x-contrato-futuro`.
+      security: []
+      responses:
+        "503": {$ref: "#/components/responses/NoConfigurado"}
+      x-contrato-futuro:
+        descripcion: "T05: 200 solo si PostgreSQL responde y la identidad está configurada; 503 DEPENDENCY_UNAVAILABLE si una dependencia falla. No expone configuración."
+        responses:
+          "200":
+            description: Dependencias disponibles.
+            content:
+              application/json:
+                schema: {$ref: "#/components/schemas/ReadyResponse"}
+          "503": {$ref: "#/components/responses/NoDisponible"}
+  /localidades:
+    get:
+      tags: [consulta]
+      summary: Catálogo de localidades (scaffold)
+      operationId: listLocalidades
+      x-implementacion: scaffold
+      description: |
+        **Comportamiento actual:** no acepta parámetros, no evalúa `Authorization` y responde siempre
+        `503 NOT_CONFIGURED`. No hay catálogo. El contrato funcional futuro está en `x-contrato-futuro`.
+      responses:
+        "503":
+          description: Catálogo no configurado en la fase base.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotConfiguredResponse"}
+      x-contrato-futuro:
+        estado: propuesta, depende de T05/T07 y de la decisión de formato de listas
+        descripcion: |
+          Rol `consulta` o `administrador`. Ordenado por `nombre` y `clave_oficial`, sin paginar (20 localidades).
+          Respuesta `{"localidades": [...]}`: la clave que ya consume `extraerLocalidades` del cliente
+          (también acepta un arreglo). Localidad sin coordenadas aparece con `latitud` y `longitud` null.
+        parameters:
+          - name: q
+            in: query
+            required: false
+            description: Búsqueda parcial por nombre o CVEGEO, sin distinguir mayúsculas ni acentos. El cliente hoy filtra en local con `filtrarLocalidades`; el parámetro es opcional para el servidor.
+            schema: {type: string, minLength: 1, maxLength: 100}
+            example: ficticia
+        responses:
+          "200":
+            description: Catálogo; `localidades` vacío si `q` no coincide.
+            content:
+              application/json:
+                schema: {$ref: "#/components/schemas/LocalidadesResponse"}
+                example:
+                  localidades:
+                    - {id: 1, clave_oficial: "110079001", nombre: Localidad Ficticia Uno, municipio: Celaya, latitud: 20.5, longitud: -100.8}
+                    - {id: 2, clave_oficial: "110079002", nombre: Localidad Ficticia Dos, municipio: Celaya, latitud: null, longitud: null}
+          "401": {$ref: "#/components/responses/NoAutenticado"}
+          "403": {$ref: "#/components/responses/Prohibido"}
+          "422": {$ref: "#/components/responses/Validacion"}
+          "503": {$ref: "#/components/responses/NoDisponible"}
+  /localidades/{cvegeo}:
+    get:
+      tags: [consulta]
+      summary: Detalle de una localidad en un periodo
+      operationId: getLocalidad
+      x-implementacion: propuesta
+      description: |
+        Rol: `consulta` o `administrador`. `observaciones` contiene **solo las filas que existen**
+        para esa localidad y periodo, con `unidad` y `universo` en cada una. Un indicador sin fila
+        no aparece (no se materializa como `SIN_DATO`); el cliente lo detecta contrastando con
+        `GET /indicadores`. Si el periodo no tiene ninguna observación en el sistema:
+        `404 PERIODO_NOT_FOUND`. Ambas decisiones siguen abiertas (ver API-v1-propuesta.md).
+      parameters:
+        - {$ref: "#/components/parameters/Cvegeo"}
+        - {$ref: "#/components/parameters/Periodo"}
+      responses:
+        "200":
+          description: Detalle trazable.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LocalidadDetalle"}
+              example:
+                periodo: 2020
+                localidad: {id: 1, clave_oficial: "110079001", nombre: Localidad Ficticia Uno, municipio: Celaya, latitud: 20.5, longitud: -100.8}
+                observaciones:
+                  - {indicador: POBTOT, unidad: Personas, universo: Población residente (ejemplo), periodo: 2020, valor: 1111, estado: DISPONIBLE, fuente: FUENTE_EJEMPLO, nota: null}
+                  - {indicador: VIVPAR_HAB, unidad: Viviendas, universo: Viviendas particulares habitadas (ejemplo), periodo: 2020, valor: 0, estado: DISPONIBLE, fuente: FUENTE_EJEMPLO, nota: null}
+                  - {indicador: VPH_C_ELEC, unidad: Viviendas, universo: Viviendas particulares habitadas (ejemplo), periodo: 2020, valor: null, estado: RESERVADO, fuente: FUENTE_EJEMPLO, nota: Dato reservado por la fuente (ejemplo)}
+                fuentes:
+                  - {codigo: FUENTE_EJEMPLO, institucion: Institución ficticia, titulo: Conjunto ficticio, enlace: null, edicion: "2020", fecha_consulta: "2026-01-01"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /indicadores:
+    get:
+      tags: [consulta]
+      summary: Catálogo de indicadores
+      operationId: listIndicadores
+      x-implementacion: propuesta
+      description: "Rol: `consulta` o `administrador`. Tres indicadores en la primera versión."
+      responses:
+        "200":
+          description: Indicadores con unidad y universo.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/IndicadoresResponse"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /fuentes:
+    get:
+      tags: [consulta]
+      summary: Catálogo de fuentes (scaffold)
+      operationId: listFuentes
+      x-implementacion: scaffold
+      description: |
+        **Comportamiento actual:** sin parámetros ni evaluación de `Authorization`; siempre `503 NOT_CONFIGURED`.
+      responses:
+        "503":
+          description: Catálogo de fuentes no configurado en la fase base.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotConfiguredResponse"}
+      x-contrato-futuro:
+        estado: propuesta, depende de T05/T07
+        descripcion: "Rol `consulta` o `administrador`. Respuesta `{\"fuentes\": [...]}`, la clave que ya consume `extraerFuentes` del cliente."
+        responses:
+          "200":
+            description: Fuentes documentales.
+            content:
+              application/json:
+                schema: {$ref: "#/components/schemas/FuentesResponse"}
+          "401": {$ref: "#/components/responses/NoAutenticado"}
+          "403": {$ref: "#/components/responses/Prohibido"}
+          "503": {$ref: "#/components/responses/NoDisponible"}
+  /comparaciones:
+    get:
+      tags: [consulta]
+      summary: Comparar dos localidades en un periodo
+      operationId: compareLocalidades
+      x-implementacion: propuesta
+      description: |
+        Rol: `consulta` o `administrador`. Los tres indicadores, con los valores de A y B lado
+        a lado. No calcula porcentajes, diferencias ponderadas ni ganador. `a` / `b` son `null`
+        cuando falta la fila de esa localidad. Misma localidad en A y B: `400 INVALID_COMPARISON`.
+        Si el periodo no existe en el sistema: `404 PERIODO_NOT_FOUND`.
+      parameters:
+        - name: localidad_a
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Cvegeo"}
+        - name: localidad_b
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Cvegeo"}
+        - name: periodo
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Periodo"}
+      responses:
+        "200":
+          description: Comparación.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Comparacion"}
+              example:
+                periodo: 2020
+                localidad_a: {id: 1, clave_oficial: "110079001", nombre: Localidad Ficticia Uno, municipio: Celaya, latitud: 20.5, longitud: -100.8}
+                localidad_b: {id: 2, clave_oficial: "110079002", nombre: Localidad Ficticia Dos, municipio: Celaya, latitud: null, longitud: null}
+                indicadores:
+                  - indicador: {clave: POBTOT, descripcion: Población total (ejemplo), unidad: Personas, universo: Población residente (ejemplo)}
+                    a: {indicador: POBTOT, unidad: Personas, universo: Población residente (ejemplo), periodo: 2020, valor: 1111, estado: DISPONIBLE, fuente: FUENTE_EJEMPLO, nota: null}
+                    b: {indicador: POBTOT, unidad: Personas, universo: Población residente (ejemplo), periodo: 2020, valor: 0, estado: DISPONIBLE, fuente: FUENTE_EJEMPLO, nota: null}
+                fuentes:
+                  - {codigo: FUENTE_EJEMPLO, institucion: Institución ficticia, titulo: Conjunto ficticio, enlace: null, edicion: "2020", fecha_consulta: "2026-01-01"}
+        "400": {$ref: "#/components/responses/ComparacionInvalida"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/localidades:
+    post:
+      tags: [administracion]
+      summary: Crear localidad
+      operationId: createLocalidad
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. La CVEGEO solo se valida hoy como nueve dígitos; exigir el prefijo municipal `11007` es una decisión abierta que depende de la revisión de datos (T02)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LocalidadEntrada"}
+            example: {clave_oficial: "110079003", nombre: Localidad Ficticia Tres, municipio: Celaya, latitud: null, longitud: null}
+      responses:
+        "201":
+          description: Creada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Localidad"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/localidades/{cvegeo}:
+    parameters:
+      - {$ref: "#/components/parameters/Cvegeo"}
+    patch:
+      tags: [administracion]
+      summary: Modificar localidad (no cambia la CVEGEO)
+      operationId: updateLocalidad
+      x-implementacion: propuesta
+      description: |
+        Rol: `administrador`. Campos permitidos: `nombre`, `municipio`, `latitud`, `longitud`;
+        coordenadas siempre como par. Enviar `clave_oficial` → `422`.
+        Requiere agregar `PATCH` a CORS (hoy solo GET, POST, OPTIONS; el preflight PATCH da 400).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LocalidadCambio"}
+      responses:
+        "200":
+          description: Actualizada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Localidad"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+    delete:
+      tags: [administracion]
+      summary: Eliminar localidad sin observaciones
+      operationId: deleteLocalidad
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. `409 CONFLICT` si tiene observaciones. Requiere `DELETE` en CORS."
+      responses:
+        "204": {description: Eliminada.}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/indicadores:
+    post:
+      tags: [administracion]
+      summary: Crear indicador
+      operationId: createIndicador
+      x-implementacion: propuesta
+      description: |
+        Rol: `administrador`. El alcance cerrado son tres indicadores: si se permite crear otros
+        es una decisión pendiente (el esquema actual `IndicadorClave` es una enumeración de tres).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Indicador"}
+      responses:
+        "201":
+          description: Creado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Indicador"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/indicadores/{clave}:
+    parameters:
+      - name: clave
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 50}
+    patch:
+      tags: [administracion]
+      summary: Modificar indicador (no cambia la clave)
+      operationId: updateIndicador
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. Campos: `descripcion`, `unidad`, `universo`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/IndicadorCambio"}
+      responses:
+        "200":
+          description: Actualizado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Indicador"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+    delete:
+      tags: [administracion]
+      summary: Eliminar indicador sin observaciones
+      operationId: deleteIndicador
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. `409 CONFLICT` si está referenciado."
+      responses:
+        "204": {description: Eliminado.}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/fuentes:
+    post:
+      tags: [administracion]
+      summary: Crear fuente
+      operationId: createFuente
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. `fecha_consulta` es la fecha real de consulta, no la de edición del dato."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Fuente"}
+      responses:
+        "201":
+          description: Creada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fuente"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/fuentes/{codigo}:
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 50}
+    patch:
+      tags: [administracion]
+      summary: Modificar fuente (no cambia el código)
+      operationId: updateFuente
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. Campos: `institucion`, `titulo`, `enlace`, `edicion`, `fecha_consulta`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FuenteCambio"}
+      responses:
+        "200":
+          description: Actualizada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fuente"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+    delete:
+      tags: [administracion]
+      summary: Eliminar fuente sin observaciones
+      operationId: deleteFuente
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. `409 CONFLICT` si está referenciada."
+      responses:
+        "204": {description: Eliminada.}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/observaciones:
+    post:
+      tags: [administracion]
+      summary: Crear observación
+      operationId: createObservacion
+      x-implementacion: propuesta
+      description: |
+        Rol: `administrador`. Una observación por localidad + indicador + periodo; la
+        duplicada devuelve `409`. `localidad`, `indicador` y `fuente` deben existir (`422`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ObservacionEntrada"}
+            example: {localidad: "110079001", indicador: POBTOT, periodo: 2020, valor: 0, estado: DISPONIBLE, fuente: FUENTE_EJEMPLO, nota: null}
+      responses:
+        "201":
+          description: Creada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ObservacionAdmin"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/observaciones/{cvegeo}/{indicador}/{periodo}:
+    parameters:
+      - {$ref: "#/components/parameters/Cvegeo"}
+      - name: indicador
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 50}
+      - {$ref: "#/components/parameters/PeriodoRuta"}
+    patch:
+      tags: [administracion]
+      summary: Modificar valor, estado, fuente o nota
+      operationId: updateObservacion
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. La clave natural (localidad, indicador, periodo) no cambia. Se valida la regla estado/valor con el resultado final."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ObservacionCambio"}
+      responses:
+        "200":
+          description: Actualizada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ObservacionAdmin"}
+        "400": {$ref: "#/components/responses/JsonMalformado"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+    delete:
+      tags: [administracion]
+      summary: Eliminar observación
+      operationId: deleteObservacion
+      x-implementacion: propuesta
+      description: "Rol: `administrador`. Las observaciones no son referenciadas por otras entidades."
+      responses:
+        "204": {description: Eliminada.}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /admin/importaciones/observaciones:
+    post:
+      tags: [administracion]
+      summary: Importar observaciones desde CSV
+      operationId: importObservaciones
+      x-implementacion: propuesta
+      description: |
+        Rol: `administrador`. Campo multipart `archivo` (`text/csv`), UTF-8, coma como separador,
+        primera línea con exactamente estas ocho columnas, en este orden:
+        `clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente`.
+
+        - `clave_localidad`: nueve dígitos, como texto (cuidado: Excel elimina ceros iniciales).
+        - `valor`: entero ≥ 0 sin separadores de miles; vacío si el estado no es `DISPONIBLE`; `0` es valor.
+        - `estado`: `DISPONIBLE`, `SIN_DATO`, `RESERVADO` o `NO_APLICA`.
+        - `unidad` y `nombre_localidad` deben coincidir con el catálogo; `fuente` es un `codigo` existente.
+        - Se valida el archivo completo antes de escribir; un error (incluida una combinación
+          localidad/indicador/periodo repetida en el archivo o ya existente) rechaza todo el lote
+          con `422` y no deja filas parciales. Una colisión concurrente detectada por la base: `409`.
+        - Numeración de `fila`: línea del archivo (el encabezado es la línea 1).
+
+        Los ocho encabezados son los definidos en `docs/DEFINICION.md`; añadir o quitar columnas (p. ej. `nota`) exige aprobación del equipo y no está propuesto aquí. `universo` y `nota` no viajan en el CSV: el universo sale del indicador y la nota se registra por administración.
+
+        Tamaño máximo, tolerancia a BOM y tope de errores reportados están pendientes de acuerdo.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: {type: string, format: binary}
+            encoding:
+              archivo: {contentType: text/csv}
+      responses:
+        "201":
+          description: Lote completo guardado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ImportacionResultado"}
+              example: {insertadas: 60}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "409": {$ref: "#/components/responses/Conflicto"}
+        "413":
+          description: Archivo mayor al límite (por acordar).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+              example: {error: FILE_TOO_LARGE, message: El archivo excede el tamaño permitido.}
+        "415":
+          description: Cuerpo que no es multipart o parte que no es CSV.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+              example: {error: UNSUPPORTED_MEDIA_TYPE, message: Se requiere multipart/form-data con un archivo CSV.}
+        "422":
+          description: Estructura o filas inválidas; no se escribió nada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorImportacion"}
+              example:
+                error: VALIDATION_ERROR
+                message: El archivo contiene errores; no se guardó ninguna fila.
+                details:
+                  - {fila: 3, columna: valor, codigo: ESTADO_VALOR_INCONSISTENTE, mensaje: "Estado RESERVADO exige valor vacío."}
+                  - {fila: 7, columna: clave_localidad, codigo: LOCALIDAD_INEXISTENTE, mensaje: "La clave 110070000 no existe en el catálogo."}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /fichas/localidades/{cvegeo}/pdf:
+    get:
+      tags: [fichas]
+      summary: Ficha PDF individual
+      operationId: getFichaLocalidad
+      x-implementacion: propuesta
+      description: |
+        Rol: `consulta` o `administrador`. Misma lectura que `GET /localidades/{cvegeo}`. El PDF
+        muestra por separado el periodo de los datos y la fecha de emisión. Los errores son JSON,
+        nunca HTML. Se descarga con `fetch` y `Authorization`, no con un enlace directo.
+      parameters:
+        - {$ref: "#/components/parameters/Cvegeo"}
+        - {$ref: "#/components/parameters/Periodo"}
+      responses:
+        "200": {$ref: "#/components/responses/Pdf"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "500": {$ref: "#/components/responses/ErrorInterno"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+  /fichas/comparacion/pdf:
+    get:
+      tags: [fichas]
+      summary: Ficha PDF comparativa A/B
+      operationId: getFichaComparacion
+      x-implementacion: propuesta
+      description: "Rol: `consulta` o `administrador`. Mismos parámetros y reglas que `GET /comparaciones`."
+      parameters:
+        - name: localidad_a
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Cvegeo"}
+        - name: localidad_b
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Cvegeo"}
+        - name: periodo
+          in: query
+          required: true
+          schema: {$ref: "#/components/schemas/Periodo"}
+      responses:
+        "200": {$ref: "#/components/responses/Pdf"}
+        "400": {$ref: "#/components/responses/ComparacionInvalida"}
+        "401": {$ref: "#/components/responses/NoAutenticado"}
+        "403": {$ref: "#/components/responses/Prohibido"}
+        "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
+        "500": {$ref: "#/components/responses/ErrorInterno"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
+components:
+  securitySchemes:
+    firebaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de ID de un proyecto Firebase independiente, verificado en servidor (T05; hoy no
+        implementado). El rol sale de PostgreSQL, nunca del cliente ni de los claims.
+        Roles: `consulta`, `administrador`.
+  parameters:
+    Cvegeo:
+      name: cvegeo
+      in: path
+      required: true
+      schema: {$ref: "#/components/schemas/Cvegeo"}
+    Periodo:
+      name: periodo
+      in: query
+      required: true
+      description: Año de los datos. Obligatorio; no existe valor por omisión.
+      schema: {$ref: "#/components/schemas/Periodo"}
+      example: 2020
+    PeriodoRuta:
+      name: periodo
+      in: path
+      required: true
+      schema: {$ref: "#/components/schemas/Periodo"}
+  responses:
+    NoAutenticado:
+      description: |
+        Sin credenciales válidas. `AUTH_REQUIRED` si falta `Authorization`; `AUTH_INVALID` si el
+        formato no es `Bearer <token>` o el token es inválido o vencido (códigos ya usados en
+        `backend/app/core/auth.py`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: AUTH_REQUIRED, message: Se requiere autenticación para acceder a este recurso.}
+    Prohibido:
+      description: Identidad válida sin el rol requerido.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: FORBIDDEN, message: El rol del usuario no permite esta operación.}
+    NoEncontrado:
+      description: Localidad, fuente, indicador u observación inexistente (`NOT_FOUND`), o periodo sin observaciones (`PERIODO_NOT_FOUND`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: NOT_FOUND, message: Ruta o recurso no encontrado.}
+    Validacion:
+      description: Parámetro, cuerpo o referencia inválidos. `details` replica la lista de errores de validación.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example:
+            error: VALIDATION_ERROR
+            message: La solicitud no cumple con el esquema establecido.
+            details: [{type: string_pattern_mismatch, loc: [path, cvegeo], msg: "String should match pattern '^[0-9]{9}$'"}]
+    JsonMalformado:
+      description: El cuerpo no es JSON sintácticamente válido (comportamiento ya implementado en el manejador de errores).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: BAD_REQUEST, message: El cuerpo de la solicitud no es JSON válido.}
+    ComparacionInvalida:
+      description: Las localidades A y B son la misma.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: INVALID_COMPARISON, message: Las localidades A y B deben ser distintas.}
+    Conflicto:
+      description: Clave o combinación única duplicada, o recurso referenciado que no puede eliminarse.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: CONFLICT, message: Ya existe una observación para esa localidad, indicador y periodo.}
+    ErrorInterno:
+      description: Fallo inesperado, sin trazas ni secretos.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: INTERNAL_ERROR, message: Error interno del servidor.}
+    NoConfigurado:
+      description: Función no configurada en la fase base (estado actual de las rutas scaffold).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/NotConfiguredResponse"}
+          example: {error: NOT_CONFIGURED, message: Persistencia de base de datos y autenticación no configuradas en la etapa base.}
+    NoDisponible:
+      description: |
+        Función o dependencia no disponible. `NOT_CONFIGURED` es lo que hoy devuelve la base;
+        `DEPENDENCY_UNAVAILABLE` (propuesta T05) si falla la BD o la identidad;
+        `AUTH_UNAVAILABLE` ya existe cuando llega un token y no hay verificación.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: NOT_CONFIGURED, message: El catálogo de localidades no está configurado en esta fase base. Requiere base de datos.}
+    Pdf:
+      description: PDF generado en el servidor.
+      headers:
+        Content-Disposition:
+          description: "`attachment; filename=\"ficha-<cvegeo>-<periodo>.pdf\"` o `ficha-comparacion-<a>-<b>-<periodo>.pdf`."
+          schema: {type: string}
+      content:
+        application/pdf:
+          schema: {type: string, format: binary}
+  schemas:
+    Cvegeo:
+      type: string
+      pattern: "^[0-9]{9}$"
+      description: Clave de localidad de nueve dígitos, conservando ceros a la izquierda.
+      example: "110079001"
+    Periodo:
+      type: integer
+      minimum: 1900
+      maximum: 2100
+      example: 2020
+    EstadoObservacion:
+      type: string
+      enum: [DISPONIBLE, SIN_DATO, RESERVADO, NO_APLICA]
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, stage]
+      properties:
+        status: {type: string}
+        service: {type: string}
+        stage: {type: string}
+    NotConfiguredResponse:
+      type: object
+      additionalProperties: false
+      required: [error, message]
+      properties:
+        error: {type: string, default: NOT_CONFIGURED}
+        message: {type: string}
+    ReadyResponse:
+      type: object
+      description: (propuesta T05)
+      required: [status, checks]
+      properties:
+        status: {type: string, enum: [ready]}
+        checks:
+          type: object
+          required: [database, identity]
+          properties:
+            database: {type: string, enum: [ok]}
+            identity: {type: string, enum: [ok]}
+    Error:
+      type: object
+      description: Cuerpo único de error. `details` solo aparece si aplica.
+      required: [error, message]
+      properties:
+        error: {type: string, description: Código estable en MAYÚSCULAS_CON_GUION_BAJO.}
+        message: {type: string}
+        details: {}
+    ErrorImportacion:
+      allOf:
+        - {$ref: "#/components/schemas/Error"}
+        - type: object
+          properties:
+            details:
+              type: array
+              items: {$ref: "#/components/schemas/ErrorFila"}
+    ErrorFila:
+      type: object
+      required: [fila, codigo, mensaje]
+      properties:
+        fila: {type: integer, minimum: 1, description: Línea del archivo; 1 es el encabezado.}
+        columna: {type: [string, "null"], description: Una de las ocho columnas, o null si el error es de la fila o del archivo.}
+        codigo: {type: string, examples: [ESTADO_VALOR_INCONSISTENTE, LOCALIDAD_INEXISTENTE, DUPLICADO_EN_ARCHIVO, DUPLICADO_EN_BD, ENCABEZADO_INVALIDO]}
+        mensaje: {type: string}
+    Localidad:
+      type: object
+      additionalProperties: false
+      required: [id, clave_oficial, nombre, municipio, latitud, longitud]
+      properties:
+        id: {type: integer, minimum: 1, description: "Identificador interno ≥ 1 (`gt=0` en `LocalidadRead`); la API nunca emite 0. No es la CVEGEO ni se usa en rutas. El cliente tolera `id` 0 por robustez; no es parte del contrato."}
+        clave_oficial: {$ref: "#/components/schemas/Cvegeo"}
+        nombre: {type: string, minLength: 1, maxLength: 255}
+        municipio: {type: string, minLength: 1, maxLength: 100}
+        latitud: {type: [number, "null"], minimum: -90, maximum: 90, description: WGS84. null junto con longitud si no hay respaldo.}
+        longitud: {type: [number, "null"], minimum: -180, maximum: 180}
+    LocalidadEntrada:
+      type: object
+      additionalProperties: false
+      required: [clave_oficial, nombre, municipio]
+      properties:
+        clave_oficial: {$ref: "#/components/schemas/Cvegeo"}
+        nombre: {type: string, minLength: 1, maxLength: 255}
+        municipio: {type: string, minLength: 1, maxLength: 100}
+        latitud: {type: [number, "null"], minimum: -90, maximum: 90}
+        longitud: {type: [number, "null"], minimum: -180, maximum: 180}
+    LocalidadCambio:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nombre: {type: string, minLength: 1, maxLength: 255}
+        municipio: {type: string, minLength: 1, maxLength: 100}
+        latitud: {type: [number, "null"], minimum: -90, maximum: 90}
+        longitud: {type: [number, "null"], minimum: -180, maximum: 180}
+    LocalidadesResponse:
+      type: object
+      required: [localidades]
+      properties:
+        localidades:
+          type: array
+          items: {$ref: "#/components/schemas/Localidad"}
+    Indicador:
+      type: object
+      additionalProperties: false
+      required: [clave, descripcion, unidad, universo]
+      properties:
+        clave: {type: string, minLength: 1, maxLength: 50, examples: [POBTOT]}
+        descripcion: {type: string, minLength: 1}
+        unidad: {type: string, minLength: 1, maxLength: 100}
+        universo: {type: string, minLength: 1, description: Universo estadístico del conteo. Dos indicadores solo son comparables entre sí con el mismo universo.}
+    IndicadorCambio:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        descripcion: {type: string, minLength: 1}
+        unidad: {type: string, minLength: 1, maxLength: 100}
+        universo: {type: string, minLength: 1}
+    IndicadoresResponse:
+      type: object
+      required: [indicadores]
+      properties:
+        indicadores:
+          type: array
+          items: {$ref: "#/components/schemas/Indicador"}
+    Fuente:
+      type: object
+      additionalProperties: false
+      required: [codigo, institucion, titulo, enlace, edicion, fecha_consulta]
+      properties:
+        codigo: {type: string, minLength: 1, maxLength: 50}
+        institucion: {type: string, minLength: 1, maxLength: 255}
+        titulo: {type: string, minLength: 1, maxLength: 255}
+        enlace: {type: [string, "null"]}
+        edicion: {type: [string, "null"]}
+        fecha_consulta:
+          type: [string, "null"]
+          format: date
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          description: "Propuesta: fecha real de consulta, solo fecha ISO AAAA-MM-DD (sin hora). El esquema Pydantic actual es `str` libre; la restricción requiere cambiarlo y es una decisión abierta."
+    FuenteCambio:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        institucion: {type: string, minLength: 1, maxLength: 255}
+        titulo: {type: string, minLength: 1, maxLength: 255}
+        enlace: {type: [string, "null"]}
+        edicion: {type: [string, "null"]}
+        fecha_consulta: {type: [string, "null"], format: date, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+    FuentesResponse:
+      type: object
+      required: [fuentes]
+      properties:
+        fuentes:
+          type: array
+          items: {$ref: "#/components/schemas/Fuente"}
+    Observacion:
+      type: object
+      additionalProperties: false
+      required: [indicador, unidad, universo, periodo, valor, estado, fuente, nota]
+      description: |
+        Observación de lectura. Conserva los seis campos de `ObservacionRead` (`indicador`, `unidad`,
+        `periodo`, `valor`, `estado`, `fuente`) y **añade** `universo` y `nota` (`x-adiciones-propuestas`;
+        el esquema Pydantic actual no los tiene y debe ampliarse en T07). `unidad` y `universo` son
+        siempre los del indicador; no se editan por observación. Regla: `DISPONIBLE` ⇔ `valor` entero ≥ 0; los demás estados exigen `valor` null.
+      x-adiciones-propuestas: [universo, nota]
+      properties:
+        indicador: {type: string, minLength: 1, maxLength: 50, description: Clave del indicador (p. ej. POBTOT).}
+        unidad: {type: string, minLength: 1, maxLength: 100}
+        universo: {type: string, minLength: 1}
+        periodo: {$ref: "#/components/schemas/Periodo"}
+        valor: {type: [integer, "null"], minimum: 0}
+        estado: {$ref: "#/components/schemas/EstadoObservacion"}
+        fuente: {type: string, minLength: 1, maxLength: 100, description: "`codigo` de una fuente incluida en `fuentes`."}
+        nota: {type: [string, "null"], description: "Fundamento de la fuente para estados no disponibles. No viaja en el CSV de ocho columnas (se captura por administración) y su obligatoriedad está por decidir."}
+    LocalidadDetalle:
+      type: object
+      additionalProperties: false
+      required: [periodo, localidad, observaciones, fuentes]
+      properties:
+        periodo: {$ref: "#/components/schemas/Periodo"}
+        localidad: {$ref: "#/components/schemas/Localidad"}
+        observaciones:
+          type: array
+          items: {$ref: "#/components/schemas/Observacion"}
+        fuentes:
+          type: array
+          items: {$ref: "#/components/schemas/Fuente"}
+    IndicadorComparado:
+      type: object
+      additionalProperties: false
+      required: [indicador, a, b]
+      properties:
+        indicador: {$ref: "#/components/schemas/Indicador"}
+        a:
+          oneOf: [{$ref: "#/components/schemas/Observacion"}, {type: "null"}]
+        b:
+          oneOf: [{$ref: "#/components/schemas/Observacion"}, {type: "null"}]
+    Comparacion:
+      type: object
+      additionalProperties: false
+      required: [periodo, localidad_a, localidad_b, indicadores, fuentes]
+      properties:
+        periodo: {$ref: "#/components/schemas/Periodo"}
+        localidad_a: {$ref: "#/components/schemas/Localidad"}
+        localidad_b: {$ref: "#/components/schemas/Localidad"}
+        indicadores:
+          type: array
+          items: {$ref: "#/components/schemas/IndicadorComparado"}
+        fuentes:
+          type: array
+          items: {$ref: "#/components/schemas/Fuente"}
+    ObservacionEntrada:
+      type: object
+      additionalProperties: false
+      required: [localidad, indicador, periodo, valor, estado, fuente]
+      description: |
+        Alta administrativa. `unidad` es opcional: si se envía debe coincidir con la del indicador
+        (en el CSV, `unidad` es columna obligatoria con la misma validación). `universo` nunca se
+        envía; sale del indicador.
+      properties:
+        localidad: {$ref: "#/components/schemas/Cvegeo"}
+        indicador: {type: string, minLength: 1, maxLength: 50}
+        unidad: {type: string, minLength: 1, maxLength: 100}
+        periodo: {$ref: "#/components/schemas/Periodo"}
+        valor: {type: [integer, "null"], minimum: 0, description: "Entero estricto (no texto ni decimal); null si el estado no es DISPONIBLE."}
+        estado: {$ref: "#/components/schemas/EstadoObservacion"}
+        fuente: {type: string, minLength: 1, maxLength: 100}
+        nota: {type: [string, "null"]}
+    ObservacionCambio:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        valor: {type: [integer, "null"], minimum: 0}
+        estado: {$ref: "#/components/schemas/EstadoObservacion"}
+        fuente: {type: string, minLength: 1, maxLength: 100}
+        nota: {type: [string, "null"]}
+    ObservacionAdmin:
+      description: Observación guardada, con la CVEGEO de su localidad.
+      allOf:
+        - {$ref: "#/components/schemas/Observacion"}
+        - type: object
+          required: [localidad]
+          properties:
+            localidad: {$ref: "#/components/schemas/Cvegeo"}
+    ImportacionResultado:
+      type: object
+      required: [insertadas]
+      properties:
+        insertadas: {type: integer, minimum: 0}
