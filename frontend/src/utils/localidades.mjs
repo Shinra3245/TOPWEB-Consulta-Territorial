@@ -11,14 +11,16 @@ const texto = (v) => (typeof v === "string" ? v.trim() : "");
 // Coordenadas fuera de rango o no numéricas pasan a null (0 es válido).
 export function normalizarLocalidad(raw) {
   if (!raw || typeof raw !== "object") return null;
-  if (!Number.isInteger(raw.id)) return null;
+  if (!Number.isInteger(raw.id) || raw.id <= 0) return null;
+  const claveOficial = texto(raw.clave_oficial);
+  if (!/^\d{9}$/.test(claveOficial)) return null;
   const nombre = texto(raw.nombre);
   if (!nombre) return null;
   const latitud = esNumero(raw.latitud) && Math.abs(raw.latitud) <= 90 ? raw.latitud : null;
   const longitud = esNumero(raw.longitud) && Math.abs(raw.longitud) <= 180 ? raw.longitud : null;
   return {
     id: raw.id,
-    clave_oficial: texto(raw.clave_oficial),
+    clave_oficial: claveOficial,
     nombre,
     municipio: texto(raw.municipio),
     latitud: latitud !== null && longitud !== null ? latitud : null,
@@ -44,10 +46,10 @@ export function tieneCoordenadas(loc) {
   return Boolean(loc) && esNumero(loc.latitud) && esNumero(loc.longitud);
 }
 
-// Busca por id numérico exacto (0 es un id válido) comparando como número.
+// Busca por id interno positivo exacto, comparando como número.
 export function buscarPorId(lista, id) {
   const n = typeof id === "string" && id.trim() !== "" ? Number(id) : id;
-  if (!Number.isInteger(n)) return null;
+  if (!Number.isInteger(n) || n <= 0) return null;
   return lista.find((l) => l.id === n) ?? null;
 }
 

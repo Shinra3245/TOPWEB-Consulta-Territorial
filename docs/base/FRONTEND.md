@@ -27,17 +27,21 @@ Variables opcionales (ver `frontend/.env.example`): `VITE_DEV_PORT`, `VITE_API_T
 | `package.json`, `vite.config.js` | idem | Dependencias mínimas; puerto 5188 y proxy 8018 |
 | `package-lock.json` | idem | Copiado y regenerado con `npm install --package-lock-only` (sin firebase/blobatar/playwright) |
 
-Propios (sin origen): `src/utils/localidades.mjs`, `src/utils/estado.mjs`, `src/services/api.mjs`, `src/hooks/useConsulta.js`, `src/pages/{Estado,Catalogo,Mapa}.jsx`, `src/components/EstadoRecurso.jsx`, `src/styles/app.css`, `public/mark.svg`, `tests/unit/*`.
+Propios (sin origen): `src/utils/localidades.mjs`, `src/utils/estado.mjs`, `src/utils/seleccion.mjs`, `src/services/{api,clienteAutenticado,archivos}.mjs`, `src/hooks/useConsulta.js`, `src/pages/{Estado,Catalogo,Mapa,Comparacion,Prototipos}.jsx`, `src/components/{EstadoRecurso,Footer}.jsx`, `src/styles/app.css`, `public/mark.svg`, `tests/unit/*`.
+
+La portada usa `public/images/celaya-alameda.webp`, versión optimizada de [Celaya - Vista a la Alameda](https://commons.wikimedia.org/wiki/File:Celaya_-_Vista_a_la_Alameda.jpg), de ViajanteVerde, bajo CC BY 4.0. El pie global conserva la atribución y el enlace a la licencia; el recorte se adapta al espacio de la interfaz.
 
 No se llevaron: login/registro, planes, cuotas, asistente, guía/tour, mascota, análisis/comparación/reportes, `engine_result`, firebase, blobatar, imágenes y logos de ATLAS, e2e playwright.
 
 ## Comportamiento
-- Rutas hash: `#/` (estado de API), `#/catalogo`, `#/mapa`, `#/acceso` (pendiente, sin credenciales).
+- Rutas hash: `#/` (estado de API), `#/catalogo`, `#/mapa`, `#/acceso` (pendiente, sin credenciales). Catálogo y mapa pueden conservar la selección como `?localidad=<CVEGEO>`; se resuelve únicamente contra el catálogo recibido de la API.
+- El pie global se muestra en las vistas de consulta; se omite en `#/comparar` y `#/prototipos` para mantener esas hojas de trabajo compactas.
+- `#/comparar?a=<CVEGEO>&b=<CVEGEO>` conserva dos localidades reales y distintas; catálogo y mapa comparten la ficha de localidad y su entrada a comparación A/B. Las observaciones siguen pendientes de API. `services/clienteAutenticado.mjs` exporta `crearCliente(getToken)` para Bearer, JSON, multipart y PDF; mantiene errores HTTP, representa fallos de red/JSON inválido y propaga cancelación/timeout. No se conecta a Firebase hasta configurar el proveedor independiente. `services/archivos.mjs` usa rutas y campos multipart recibidos como argumentos; no fija endpoints.
 - Consulta `GET /api/v1/{health,ready,localidades,fuentes}` en paralelo, con timeout, abort al desmontar y botón Reintentar/Actualizar.
 - `503 NOT_CONFIGURED` → aviso honesto; error de red → `ErrorNotice`; 401/403 → "requiere acceso". Nunca se muestran localidades ficticias.
-- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; registros inválidos o IDs repetidos se descartan; coordenadas `0` son válidas y el cliente tolera `id 0` por robustez, aunque el contrato de la API exige `id` ≥ 1.
+- Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; `id` debe ser positivo, CVEGEO es texto de nueve dígitos, registros inválidos o IDs repetidos se descartan; las coordenadas `0` son válidas.
 - Mapa: puntos y pin seleccionado solo con lat/lon reales; localidad sin coordenadas se lista y se avisa; atribución OSM; si falla el mapa base el listado sigue.
-- Indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC), PDF/CSV y administración: no hay botones; ficha indica "aún no disponibles".
+- Indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC), PDF/CSV y administración: sin lecturas ni acciones de producción; las maquetas en `#/prototipos` mantienen deshabilitadas las operaciones pendientes.
 
 ## Comprobaciones reales (2026-11-18)
 - `npm ci`/`npm install --package-lock-only`: ok. `npm test`: 17/17. `npm run build`: ok (JS 356 kB, CSS 31 kB).

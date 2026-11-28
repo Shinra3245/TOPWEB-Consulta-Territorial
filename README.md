@@ -6,7 +6,7 @@ Sistema académico para consultar y comparar tres indicadores demográficos y ha
 
 Base ejecutable en preparación sobre `base/adaptacion-atlas`: React/Vite/Leaflet y FastAPI separados, con configuración propia. Es una **derivación selectiva**, no un fork completo ni una aplicación terminada. Se conserva el historial documental de TOPWEB. No se modifica ATLAS.
 
-La base muestra estado, catálogo, mapa y acceso pendiente; sin datos oficiales cargados, PostgreSQL, autenticación, administración, comparación o PDF todavía. Los recursos pendientes responden 503; no se sustituyen por datos ficticios. El mapa no presenta polígonos calculados como límites oficiales.
+La base muestra estado, catálogo, mapa, acceso y comparación en prototipo, además de maquetas para administración y fichas. Sin datos oficiales cargados, PostgreSQL ni identidad real; las observaciones, la administración, la importación y el PDF no son funcionales. Los recursos pendientes responden 503; no se sustituyen por datos ficticios. El mapa no presenta polígonos calculados como límites oficiales.
 
 ## Arranque local
 
@@ -33,6 +33,7 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).
+- [Recorrido de interfaz propuesto por Andrés (borrador T03)](docs/prototipos/andres.md).
 - [Verificación de la base](docs/base/VERIFICACION.md).
 - [Antecedentes técnicos y bocetos](docs/semana-1/README.md).
 - [Propuesta original entregada](docs/referencia/propuesta-entregada.pdf) y [versión editable](docs/referencia/propuesta-editable.docx).

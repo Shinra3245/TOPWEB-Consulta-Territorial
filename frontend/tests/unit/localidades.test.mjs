@@ -6,7 +6,7 @@ import {
 } from "../../src/utils/localidades.mjs";
 
 // Fixtures explícitamente ficticias: solo para pruebas, nunca en la app.
-const FICTICIA = { id: 1, clave_oficial: "TEST-001", nombre: "Localidad Ficticia", municipio: "Municipio Ficticio", latitud: 1.5, longitud: -2.5 };
+const FICTICIA = { id: 1, clave_oficial: "110079999", nombre: "Localidad Ficticia", municipio: "Municipio Ficticio", latitud: 1.5, longitud: -2.5 };
 
 test("normaliza una localidad válida", () => {
   assert.deepEqual(normalizarLocalidad(FICTICIA), FICTICIA);
@@ -31,15 +31,20 @@ test("rechaza id no entero o sin nombre", () => {
   assert.equal(normalizarLocalidad({ ...FICTICIA, nombre: "  " }), null);
   assert.equal(normalizarLocalidad(null), null);
 });
-test("normalizarLista descarta inválidos y duplicados; id 0 se conserva", () => {
-  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, { ...FICTICIA, id: 0, nombre: "Otro" }, { id: "x" }, FICTICIA]);
-  assert.deepEqual(lista.map((l) => l.id), [0, 1]);
-  assert.equal(lista[0].nombre, "Localidad Ficticia");
+test("rechaza CVEGEO que no sea texto de nueve dígitos", () => {
+  assert.equal(normalizarLocalidad({ ...FICTICIA, clave_oficial: "1107" }), null);
+  assert.equal(normalizarLocalidad({ ...FICTICIA, clave_oficial: 110079999 }), null);
+});
+test("normalizarLista descarta IDs no positivos e inválidos, y elimina duplicados", () => {
+  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, { ...FICTICIA, id: -1 }, { ...FICTICIA, id: 1, nombre: "Otro" }, { id: "x" }, FICTICIA]);
+  assert.deepEqual(lista.map((l) => l.id), [1]);
+  assert.equal(lista[0].nombre, "Otro");
   assert.deepEqual(normalizarLista(undefined), []);
 });
-test("buscarPorId acepta número o texto y respeta id 0", () => {
-  const lista = normalizarLista([{ ...FICTICIA, id: 0 }, FICTICIA]);
-  assert.equal(buscarPorId(lista, 0).id, 0);
+test("buscarPorId acepta número o texto y rechaza IDs no positivos", () => {
+  const lista = normalizarLista([FICTICIA]);
+  assert.equal(buscarPorId(lista, 0), null);
+  assert.equal(buscarPorId(lista, -1), null);
   assert.equal(buscarPorId(lista, "1").id, 1);
   assert.equal(buscarPorId(lista, ""), null);
   assert.equal(buscarPorId(lista, "abc"), null);

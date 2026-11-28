@@ -5,7 +5,8 @@ import { TerritoryMap } from "../map/TerritoryMap";
 export function Mapa({ consulta, seleccionada, onSelect }) {
   const items = consulta.localidades?.items ?? [];
   return (
-    <main className="container page" id="contenido">
+    <main className="container page" id="contenido" tabIndex={-1}>
+      <div className="page-index"><span>03</span> CARTOGRAFÍA DE REFERENCIA <i /> PUNTOS PUBLICADOS</div>
       <h1>Mapa de localidades</h1>
       <AvisoCatalogo consulta={consulta} />
       <div className="map-layout">
