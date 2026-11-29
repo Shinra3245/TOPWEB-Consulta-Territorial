@@ -151,6 +151,12 @@
 .access-return { margin-top: 8px; }
 .access-secondary { display: block; margin-top: 16px; color: var(--teal-dark); font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .access-card-foot { display: flex; align-items: center; gap: 7px; margin-top: 18px; padding-top: 11px; border-top: 1px solid #c9c0b0; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+.auth-form, .auth-session { display: grid; gap: 10px; margin-top: 16px; }
+.auth-form label { color: var(--navy); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+.auth-form input { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid #bcb5a7; border-radius: 0; background: var(--paper); color: var(--navy); }
+.auth-form .notice, .auth-session .notice { margin: 0; }
+.auth-session p { margin: 0; overflow-wrap: anywhere; }
+.auth-session .button, .auth-form .button { justify-self: start; }
 .access-footer { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; }
 
 .site-footer { margin-top: 0; border-top: 3px solid var(--rust); background: var(--sand); }

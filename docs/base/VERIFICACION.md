@@ -40,7 +40,7 @@ Alcance: `ae461a0` (`main`, sincronizado con `origin/main` al iniciar) clonado c
 | `curl -X OPTIONS` con `Access-Control-Request-Method: PATCH` | **400**; `access-control-allow-methods: GET, POST, OPTIONS`. Relevante para operaciones de administración |
 | `python -I scripts/verificar_contrato.py` | ver el seguimiento siguiente |
 
-No verificado: arranque del frontend con `npm run dev` y navegador (ya cubierto el 18/11); integración con PostgreSQL (no hay conexión ni `psql`); Firebase real; permisos por rol; Docker. Estas últimas requieren persistencia, identidad y configuración de despliegue. `docs/contratos/` se integró desde el commit `684991b` en la rama local de trabajo; la propuesta mantiene pendiente la aceptación formal del equipo. Variables y proyecto Firebase: [ENTORNOS](ENTORNOS.md).
+No verificado en ese corte: arranque del frontend con `npm run dev` y navegador (ya cubierto el 18/11); integración con PostgreSQL (no hay conexión ni `psql`); Firebase real; permisos por rol; Docker. Estas últimas requieren persistencia, identidad y configuración de despliegue. En la rama previa al merge, `docs/contratos/` provenía del commit `684991b` y esperaba aceptación formal; el estado posterior al merge figura abajo. Variables y proyecto Firebase: [ENTORNOS](ENTORNOS.md).
 
 ### Revisión independiente del contrato
 
@@ -59,7 +59,7 @@ No se repitieron pytest, npm ni el arranque del API (no se tocó código de apli
 
 ### Integración y verificación actual (28 de noviembre de 2026)
 
-La rama local `feature-resto` integra el contrato de API publicado en `684991b`. La revisión directa con Claude Code Haiku High cubrió diseño/prototipos, cliente autenticado y maquetas admin/fichas; los revisores corrigieron defectos en selección, estados, cliente Bearer, validación de archivos y maquetas. Una segunda ronda independiente comprobó frontend, backend/contrato e integración smoke. La propuesta OpenAPI y este registro aún requieren aceptación humana; no se implementaron endpoints futuros como si estuvieran activos.
+La rama `feature-resto` integró el contrato de API publicado en `684991b` antes de su merge. La revisión directa con Claude Code Haiku High cubrió diseño/prototipos, cliente autenticado y maquetas admin/fichas; los revisores corrigieron defectos en selección, estados, cliente Bearer, validación de archivos y maquetas. Una segunda ronda independiente comprobó frontend, backend/contrato e integración smoke. En ese corte previo al merge, el contrato esperaba aceptación humana; el estado actualizado tras el merge se registra abajo. No se implementaron endpoints futuros como si estuvieran activos.
 
 | Comprobación | Resultado |
 |---|---|
@@ -72,3 +72,18 @@ La rama local `feature-resto` integra el contrato de API publicado en `684991b`.
 | Chromium headless, escritorio | evidencia actualizada de prototipos en `evidencias/admin-y-fichas-escritorio-prototipo.png` |
 
 **Pendiente por dependencias externas del proyecto:** el acceso real requiere Firebase y verificación de identidad en backend; detalle/comparación requieren API de observaciones y datos aceptados; administración, CSV y PDF requieren sus servicios backend. PostgreSQL, autorización real por rol y aceptación de los datos siguen pendientes. No se simularon.
+
+### Continuación del cliente de acceso (28 de noviembre de 2026)
+
+Base: `main` en `6e7e486`, que integra el contrato aceptado por el equipo. El cliente Firebase usa variables públicas específicas del entorno, correo/contraseña sin registro, persistencia limitada a la sesión del navegador y Bearer para catálogo/fuentes. No selecciona ni interpreta roles; el backend debe verificar tokens y permisos.
+
+Esta actualización registra la aceptación de T01 indicada en el plan operativo posterior al merge. Las notas anteriores que decían que faltaba aceptación describen el estado previo a esa confirmación y quedan supersedidas; no se cambia el contenido del contrato.
+
+| Comprobación | Resultado |
+|---|---|
+| `cd frontend && npm test` | 64/64 aprobadas, incluidas pruebas de configuración ausente, persistencia, login/logout y mensajes de error genéricos |
+| `cd frontend && npm run build` | correcto; JS 488.43 kB (gzip 150.00 kB), CSS 43.33 kB (gzip 13.13 kB) |
+| `cd frontend && npm audit --audit-level=high` | 0 vulnerabilidades reportadas |
+| Chromium headless, 360 px | 11 rutas sin overflow horizontal ni errores de consola; sin configuración Firebase se muestra aviso y no formulario ni envío de credenciales |
+
+**No verificado:** inicio/cierre de sesión contra un proyecto Firebase real, emisión y renovación de tokens, backend con verificación de token/roles, API con catálogo/datos aceptados, permisos 401/403 de servidor. El proyecto Firebase y las variables no están configurados; el backend permanece fail-closed.

@@ -6,7 +6,7 @@ Estado: borrador para revisión del equipo. El catálogo y el mapa leen la API r
 
 ```mermaid
 flowchart LR
-  A[Acceso pendiente] --> B[Catálogo y búsqueda]
+  A[Acceso Firebase configurado por entorno] --> B[Catálogo y búsqueda]
   B --> C[Mapa de puntos disponibles]
   B --> D[Detalle de localidad]
   D -. cuando exista API de observaciones .-> E[Comparación A/B]
@@ -18,7 +18,7 @@ flowchart LR
 
 | Pantalla | Base actual | Diseño/estado que se presenta | Dependencia para cerrar la función |
 |---|---|---|---|
-| Acceso | `frontend/src/pages/Acceso.jsx` | Explica que acceso, cuentas y roles están pendientes. No pide credenciales ni simula sesión. | Proyecto Firebase independiente y verificación de token y rol en el backend (contrato de API v1, sección Autenticación). |
+| Acceso | `frontend/src/pages/Acceso.jsx` | Inicio y cierre de sesión por correo cuando Firebase está configurado; sin registro público ni selección de rol. Sin configuración muestra el estado pendiente. | Configuración Firebase por entorno; validación del ID token y rol en backend siguen pendientes. |
 | Catálogo | `frontend/src/pages/Catalogo.jsx` | Búsqueda por nombre, municipio o CVEGEO en la respuesta real; selección recuperable, ficha local y entrada A/B; carga, error, vacío y `503 NOT_CONFIGURED` se distinguen. No incluye registros de muestra. | API protegida con acceso, dataset aceptado y revisión del equipo. |
 | Mapa | `frontend/src/pages/Mapa.jsx`, `frontend/src/map/TerritoryMap.jsx` | Solo dibuja coordenadas presentes en el catálogo; las localidades sin par de coordenadas siguen en la lista. Fallo de teselas no sustituye la consulta. | Coordenadas aceptadas y API de catálogo. |
 | Detalle | `DetalleLocalidad` en `frontend/src/pages/Catalogo.jsx` | Muestra identidad y coordenadas disponibles; comunica que las observaciones aún no están en la API. | Contrato de observaciones con fuente, unidad, universo, periodo y estado (`GET /localidades/{cvegeo}`, contrato de API v1). |
@@ -51,11 +51,11 @@ Los bocetos de [catálogo](../semana-1/bocetos/01-catalogo.svg), [detalle](../se
 
 ## Evidencia visual
 
-Las capturas documentan únicamente prototipos y estados observados con la API desconectada. Las vistas responsive se inspeccionaron en Chromium; no sustituyen la revisión del equipo ni las pruebas con datos aceptados:
-  - [Acceso, móvil 360 × 844](evidencias/acceso-movil-prototipo.png).
+Las capturas documentan prototipos y estados observados con la API desconectada. La captura de acceso muestra la configuración ausente; no contiene un inicio de sesión real. Las vistas responsive se inspeccionaron en Chromium; no sustituyen la revisión del equipo ni las pruebas con datos aceptados:
+  - [Acceso sin configuración Firebase, móvil 360 × 1783](evidencias/acceso-movil-prototipo.png).
   - [Catálogo, móvil 360 × 844](evidencias/catalogo-movil-api-desconectada.png).
   - [Mapa, móvil 360 × 844](evidencias/mapa-movil-api-desconectada.png); el viewport captura la parte superior del mapa.
   - [Comparación, móvil 360 × 1319](evidencias/comparacion-movil-prototipo.png) y [escritorio 1425 × 1128](evidencias/comparacion-escritorio-api-desconectada.png).
   - [Administración y fichas deshabilitadas, móvil 360 × 3388](evidencias/admin-y-fichas-movil-prototipo.png) y [escritorio 1425 × 1898](evidencias/admin-y-fichas-escritorio-prototipo.png).
 
-Este borrador no acredita la aceptación del diseño ni las funciones terminadas. La API y el dataset, la revisión del equipo y las capturas de un recorrido con datos aceptados siguen pendientes. Las rutas de identidad, administración/CSV y PDF no están declaradas en el backend actual.
+Este borrador no acredita la aceptación del diseño ni las funciones terminadas. Los endpoints de observaciones, el dataset y la revisión del equipo siguen pendientes. Las rutas de identidad, administración/CSV y PDF no están declaradas en el backend actual.

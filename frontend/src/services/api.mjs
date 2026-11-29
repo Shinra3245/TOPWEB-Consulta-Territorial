@@ -1,5 +1,5 @@
-// Cliente de la API /api/v1. Sin autenticación todavía: la API real exigirá
-// token Firebase; aquí no se envía ni se simula ninguno.
+// Cliente público de la API /api/v1 para salud y llamadas sin sesión. Las rutas
+// protegidas usan clienteAutenticado.mjs y obtienen Bearer del proveedor real.
 
 export const API_BASE = "/api/v1";
 

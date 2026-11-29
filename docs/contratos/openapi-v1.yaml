@@ -1,20 +1,20 @@
 openapi: 3.1.0
 info:
-  title: Consulta Territorial API v1 (propuesta)
-  version: 0.2.0-propuesta
+  title: Consulta Territorial API v1
+  version: 1.0.0
   description: |
     Contrato HTTP de Consulta Territorial: 20 localidades de Celaya (clave municipal 11007)
     y tres conteos ITER 2020 (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`).
 
-    **Estado.** Propuesta de contrato; **no está aceptada**. La revisión y aceptación del equipo siguen pendientes. Cada operación lleva
-    `x-implementacion` con uno de tres valores:
+    **Estado.** Contrato v1 aceptado por el equipo e integrado en `main` (`6e7e486`). Cada operación lleva
+    `x-implementacion` con uno de tres valores; `propuesta` indica que falta implementar la ruta, no que falte aceptar el contrato:
 
     - `implementada`: existe y es funcional (solo `GET /health`).
     - `scaffold`: la ruta existe en `backend/app`, pero **solo responde el estado actual** (`503
       NOT_CONFIGURED`). Sus `parameters` y `responses` describen únicamente ese comportamiento
       verificable; la operación funcional futura está en `x-contrato-futuro` y **no existe** todavía.
     - `propuesta`: alcance de `docs/DEFINICION.md` sin ruta en el backend; su forma exacta está
-      sujeta a las decisiones de `docs/contratos/API-v1-propuesta.md`.
+    definida por el contrato aceptado de `docs/contratos/API-v1.md`.
 
     `scripts/verificar_contrato.py` comprueba que las operaciones `implementada` y `scaffold`
     coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de
@@ -135,7 +135,7 @@ paths:
         para esa localidad y periodo, con `unidad` y `universo` en cada una. Un indicador sin fila
         no aparece (no se materializa como `SIN_DATO`); el cliente lo detecta contrastando con
         `GET /indicadores`. Si el periodo no tiene ninguna observación en el sistema:
-        `404 PERIODO_NOT_FOUND`. Ambas decisiones siguen abiertas (ver API-v1-propuesta.md).
+        `404 PERIODO_NOT_FOUND`. Estos comportamientos forman parte del contrato aceptado; cualquier cambio requiere revisión del equipo (ver API-v1.md).
       parameters:
         - {$ref: "#/components/parameters/Cvegeo"}
         - {$ref: "#/components/parameters/Periodo"}

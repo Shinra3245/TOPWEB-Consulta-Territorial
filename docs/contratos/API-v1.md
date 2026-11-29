@@ -1,12 +1,12 @@
 # Contrato HTTP `/api/v1`
 
-Estado: **propuesta para revisión del equipo; no aceptada**. La aceptación del equipo y la instalación desde un clon limpio siguen pendientes. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
+Estado: **contrato aceptado por el equipo e integrado en `main`** (revisión `6e7e486`). La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1). Este documento resume el contrato aceptado y enumera detalles de implementación que requieren acuerdo solo si una tarea necesita resolverlos o cambiar el alcance.
 
 Cada operación del YAML se clasifica en una de tres categorías, que no deben confundirse:
 
 - **implementada**: existe y funciona (solo `GET /health`).
 - **scaffold**: la *ruta* existe, pero únicamente devuelve `503 NOT_CONFIGURED`; no acepta parámetros ni evalúa `Authorization`. El YAML describe solo ese comportamiento en `parameters`/`responses`; la operación funcional futura aparece aparte en `x-contrato-futuro`.
-- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend; su forma exacta depende de las decisiones abiertas. Hoy: 1 implementada, 3 scaffold, 18 propuestas.
+- **propuesta**: operación incluida en el contrato aceptado, pero sin ruta en el backend. El estado indica implementación pendiente, no falta de aceptación del contrato. Hoy: 1 implementada, 3 scaffold, 18 propuestas.
 
 `python -I scripts/verificar_contrato.py` (dependencias en `backend/requirements-dev.txt`) valida el YAML y exige que las operaciones implementadas/scaffold coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de esquema, y que `Localidad`, `Fuente` y `Observacion` tengan las propiedades de los modelos Pydantic (las adiciones propuestas `universo` y `nota` se informan). No valida las propuestas ni que el comportamiento futuro vaya a cumplirse.
 
@@ -105,9 +105,9 @@ El borrador anterior usaba `UNAUTHENTICATED`; se sustituye por los códigos que 
 
 Exactamente las ocho columnas, en orden: `clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente`. UTF-8, separador coma. Se valida todo el archivo antes de escribir; un solo error rechaza el lote (`422`) sin filas parciales; la colisión concurrente la resuelve la restricción de BD (`409`). `fila` es la línea del archivo (encabezado = 1). `valor` vacío ⇔ estado distinto de `DISPONIBLE`. `unidad` y `nombre_localidad` deben coincidir con el catálogo. `universo` y `nota` no son columnas: el universo sale del indicador. Una combinación localidad/indicador/periodo repetida en el archivo **o ya presente** se rechaza (no hay upsert; decisión abierta 7). Éxito: `201 {"insertadas": n}`.
 
-## Decisiones que requieren acuerdo del equipo
+## Detalles de implementación fuera del contrato aceptado
 
-Nada de esto está aprobado; lo escrito arriba es una recomendación para revisión.
+La versión aceptada fija las formas y reglas descritas en este documento y en el OpenAPI. Los puntos siguientes no reabren ese contrato: requieren acuerdo antes de implementar una variación o cuando el trabajo dependiente necesite precisar un detalle todavía no fijado. No cambiar una regla aceptada sin registrar impacto y revisión del equipo.
 
 1. **Forma de lectura**: observaciones planas con `unidad`, `universo` y `nota` (propuesto, compatible con `ObservacionRead`) frente a anidar el indicador. Afecta a las vistas de detalle, comparación y fichas.
 2. **Fila ausente**: omitirla en el detalle y `null` en `a`/`b` (propuesto) frente a materializar `SIN_DATO`; y `404 PERIODO_NOT_FOUND` frente a `200` vacío para un periodo inexistente.
@@ -118,7 +118,6 @@ Nada de esto está aprobado; lo escrito arriba es una recomendación para revisi
 7. **Importación y administración**: tamaño máximo, tolerancia a BOM, tope de errores devueltos, rechazo (no upsert) de duplicados ya existentes, códigos por fila; si `POST /admin/indicadores` debe existir (el alcance son tres indicadores); y si CVEGEO debe validar el prefijo municipal `11007`, que hoy no se valida y depende de confirmar los datos oficiales.
 8. **`fecha_consulta`**: pasar de `str` libre a fecha ISO `AAAA-MM-DD` sin hora (propuesto) requiere cambiar el esquema; el modelo actual acepta cualquier cadena.
 9. **Documentación interactiva** (`/docs`, `/redoc`, `/openapi.json`) en producción: hoy siempre activa.
-10. **Aceptación formal**: el contrato sigue `propuesta` hasta que el equipo lo confirme; ningún cliente debe tratar operaciones propuestas como activas.
 
 ## Ejemplos
 

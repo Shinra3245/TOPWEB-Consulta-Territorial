@@ -2,11 +2,11 @@
 
 Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El profesor aceptó la idea y permite reutilizar ATLAS, según lo comunicado por el equipo. El respaldo profesional o sectorial continúa pendiente.
 
-## Estado al 18 de noviembre de 2026
+## Estado de implementación · 28 de noviembre de 2026
 
 Base ejecutable en preparación sobre `base/adaptacion-atlas`: React/Vite/Leaflet y FastAPI separados, con configuración propia. Es una **derivación selectiva**, no un fork completo ni una aplicación terminada. Se conserva el historial documental de TOPWEB. No se modifica ATLAS.
 
-Estado, catálogo y mapa consultan la API; mientras no haya datos, sus recursos responden `503 NOT_CONFIGURED` y la interfaz lo muestra sin sustituirlo por localidades ficticias. Acceso es una pantalla de prototipo sin sesión, y la comparación permite elegir dos localidades pero no muestra observaciones. Administración, importación CSV y fichas PDF son maquetas con controles deshabilitados en `#/prototipos`. Sin datos oficiales cargados, PostgreSQL ni identidad real; las observaciones, la administración, la importación y el PDF no son funcionales. El mapa no presenta polígonos calculados como límites oficiales.
+Estado, catálogo y mapa consultan la API; mientras no haya datos, sus recursos responden `503 NOT_CONFIGURED` y la interfaz lo muestra sin sustituirlo por localidades ficticias. El formulario de acceso usa Firebase independiente cuando se configura para el entorno, pero este repositorio no contiene un proyecto Firebase ni está conectado a verificación de tokens en el backend. La comparación permite elegir dos localidades pero no muestra observaciones. Administración, importación CSV y fichas PDF son maquetas con controles deshabilitados en `#/prototipos`. No hay datos oficiales cargados ni PostgreSQL; las observaciones, la administración, la importación y el PDF no son funcionales. El mapa no presenta polígonos calculados como límites oficiales.
 
 ## Arranque local
 
@@ -29,7 +29,7 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 ## Documentación del proyecto
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
-- [Contrato HTTP `/api/v1` (propuesta, no aceptada)](docs/contratos/API-v1-propuesta.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
+- [Contrato HTTP `/api/v1` (aceptado por el equipo)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).

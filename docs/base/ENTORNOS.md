@@ -13,11 +13,11 @@ Las lee el backend desde el entorno; en desarrollo también desde `backend/.env`
 | `TOPWEB_CORS_ORIGINS` | usada | opcional (se añaden `localhost:5188` y `127.0.0.1:5188`) | opcional | **obligatoria**: origen HTTPS exacto del frontend; `*` se ignora |
 | `DATABASE_URL` | reservada (persistencia futura) | PostgreSQL local o contenedor desechable | BD de pruebas aparte, vacía por corrida | secreto de la plataforma |
 | `DATABASE_HOST/PORT/NAME/USER/PASSWORD` | reservadas (persistencia futura) | alternativa a `DATABASE_URL`; decidir una sola forma antes de configurar la BD | ídem | secreto |
-| `FIREBASE_PROJECT_ID` | leída hoy solo para decidir el 503 de auth | proyecto de desarrollo | emulador o proyecto de pruebas | proyecto de producción (no es secreto, pero sí propio de cada entorno) |
+| `FIREBASE_PROJECT_ID` | leída hoy solo para decidir el 503 de auth del backend | proyecto independiente de desarrollo | emulador o proyecto de pruebas | proyecto de producción (no es secreto, pero sí propio de cada entorno) |
 | `FIREBASE_CREDENTIALS_PATH` | reservada (persistencia futura) | ruta **fuera del repositorio** a una cuenta de servicio de desarrollo | no usar credenciales reales | secreto montado por la plataforma; preferir identidad de plataforma si existe |
 | `VITE_DEV_PORT`, `VITE_API_TARGET` | usadas por `vite.config.js` | `5188`, `http://127.0.0.1:8018` | — | no aplican: en producción el build estático llama a la API por HTTPS |
 
-CORS por método: ver [contrato](../contratos/API-v1-propuesta.md#cors-por-método). Reglas: un valor distinto por entorno (nunca compartir BD, proyecto Firebase ni credenciales entre desarrollo, pruebas y producción); ningún `.env`, clave o cuenta de servicio en Git ni en logs; no usar variables, usuarios ni servicios de ATLAS. La configuración Firebase del **cliente** (clave web, `authDomain`) usará variables `VITE_*` por entorno; aún no existe.
+CORS por método: ver [contrato](../contratos/API-v1.md#cors-por-método). Reglas: un valor distinto por entorno (nunca compartir BD, proyecto Firebase ni credenciales entre desarrollo, pruebas y producción); ningún `.env`, clave o cuenta de servicio en Git ni en logs; no usar variables, usuarios ni servicios de ATLAS. El frontend acepta `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` y `VITE_FIREBASE_APP_ID` para una app web autorizada; los valores son configuración pública, pero el proyecto y los dominios deben pertenecer al equipo. En esta rama están vacíos. El cliente limita la sesión al navegador y el servidor debe verificar cada Bearer y determinar roles desde la base de datos.
 
 ## Proyecto Firebase independiente (procedimiento a ejecutar por una persona autorizada)
 
