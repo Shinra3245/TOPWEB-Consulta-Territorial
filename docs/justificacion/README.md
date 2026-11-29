@@ -20,9 +20,9 @@ Las copias se incluyen para facilitar revisión sin perder el acceso a la fuente
 ## Fuentes oficiales consultadas mediante enlace
 
 - [Proyecto de actualización del PMDUOET 2025–2050 (IMIPE)](https://imipecelaya.org/planeacion-imipe/actualizacion-pmduoet-2025-2050.html).
-- [Comunicado del Municipio de Celaya sobre mesas comunitarias para la actualización del PMDUOET, 8 de enero de 2026](https://www.celaya.gob.mx/likcitsci/comunicados/2026/responden-celayenses-a-la-campana-de-descuentos-por-pago-anualizado-del-predial/).
-- [Publicación municipal del IMIPE sobre información estadística y geográfica, 10 de diciembre de 2021](https://www.celaya.gob.mx/sin-categorizar/2021/pone-imipe-al-alcance-de-todos-informacion-estadistica-y-geografica/). 
-- [ITER Guanajuato, Censo de Población y Vivienda 2020 (INEGI)](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip). 
+- [Comunicado del Municipio de Celaya, 8 de enero de 2026](https://www.celaya.gob.mx/likcitsci/comunicados/2026/responden-celayenses-a-la-campana-de-descuentos-por-pago-anualizado-del-predial/). El titular principal trata de la campaña del predial; dentro de la misma publicación hay una sección separada sobre mesas comunitarias para actualizar el PMDUOET, realizadas en Rincón de Tamayo, San Miguel Octopan, San Juan de la Vega y Roque.
+- [Publicación municipal del IMIPE sobre información estadística y geográfica, 10 de diciembre de 2021](https://www.celaya.gob.mx/sin-categorizar/2021/pone-imipe-al-alcance-de-todos-informacion-estadistica-y-geografica/).
+- [ITER Guanajuato, Censo de Población y Vivienda 2020 (INEGI)](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip).
 
 ## Lectura correcta de la conclusión
 
