@@ -42,6 +42,7 @@ test("estadoDeRecurso clasifica los resultados", () => {
   const rech = (e) => ({ status: "rejected", reason: e });
   assert.equal(estadoDeRecurso(rech(new APIError("m", "NOT_CONFIGURED", 503))).estado, "not_configured");
   assert.equal(estadoDeRecurso(rech(new APIError("m", "UNAUTHORIZED", 401))).estado, "auth_required");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "FORBIDDEN", 403))).estado, "forbidden");
   assert.equal(estadoDeRecurso(rech(new APIError("m", "CONNECTION_ERROR", 0))).estado, "error");
   assert.equal(estadoDeRecurso({ status: "fulfilled", value: { localidades: [] } }, { lista: extraerLocalidades }).estado, "empty");
   const ok = estadoDeRecurso({ status: "fulfilled", value: { localidades: [{ id: 1, nombre: "Localidad de prueba", clave_oficial: "000000001", municipio: "Celaya", latitud: null, longitud: null }] } }, { lista: extraerLocalidades });

@@ -1,10 +1,43 @@
-import React from "react";
-import { ArrowRight, Database, FileText, LockKeyhole, MapPin } from "lucide-react";
-import { Notice } from "../components/UI";
+import React, { useState } from "react";
+import { ArrowRight, Database, FileText, LockKeyhole, LogOut, MapPin } from "lucide-react";
+import { Button, Notice } from "../components/UI";
+import { useAuth } from "../context/AuthContext";
+import { mensajeDeErrorAuth } from "../services/sesionFirebase.mjs";
 
-// Prototipo de acceso adaptado de ATLAS Access @9047da8. No solicita datos ni
-// crea una sesión; el acceso real depende de Firebase y autorización FastAPI.
+// Acceso con Firebase independiente. El servidor conserva la decisión de rol.
 export function Acceso() {
+  const { estado, usuario, iniciarSesion, cerrarSesion } = useAuth();
+  const [correo, setCorreo] = useState("");
+  const [contrasena, setContrasena] = useState("");
+  const [pendiente, setPendiente] = useState(false);
+  const [error, setError] = useState("");
+
+  async function enviar(evento) {
+    evento.preventDefault();
+    setError("");
+    setPendiente(true);
+    try {
+      await iniciarSesion(correo, contrasena);
+      setContrasena("");
+    } catch (fallo) {
+      setError(mensajeDeErrorAuth(fallo));
+    } finally {
+      setPendiente(false);
+    }
+  }
+
+  async function salir() {
+    setError("");
+    setPendiente(true);
+    try {
+      await cerrarSesion();
+    } catch (fallo) {
+      setError(mensajeDeErrorAuth(fallo));
+    } finally {
+      setPendiente(false);
+    }
+  }
+
   return (
     <main className="container page access-prototype" id="contenido" tabIndex={-1}>
       <div className="page-index"><span>00</span> CUADERNO TERRITORIAL <i /> PORTADA</div>
@@ -36,19 +69,65 @@ export function Acceso() {
 
       <section className="access-card" aria-labelledby="access-status">
         <p className="eyebrow">Estado del proyecto <span>/</span> 01</p>
-        <div className="status-seal"><span /> En preparación</div>
+        <div className="status-seal"><span /> {estado === "autenticada" ? "Sesión activa" : estado === "sin_sesion" ? "Inicia sesión" : "Acceso controlado"}</div>
         <h2 id="access-status">Acceso de usuarios</h2>
-        <p>
-          La consulta autenticada y los permisos por rol forman parte de la siguiente etapa.
-        </p>
-        <Notice tone="warning" role="status">
-          No hay sesión ni registro habilitados. Esta vista no solicita credenciales.
-        </Notice>
+        <p>Las cuentas se habilitan por el equipo. No hay registro público.</p>
+        {estado === "no_configurada" && (
+          <Notice tone="warning" role="status">
+            Firebase no está configurado para este entorno. No se envían credenciales.
+          </Notice>
+        )}
+        {estado === "cargando" && <Notice role="status">Preparando el servicio de acceso…</Notice>}
+        {estado === "error" && (
+          <Notice tone="warning" role="alert">
+            No se pudo preparar la sesión. Revisa la configuración Firebase de este entorno.
+          </Notice>
+        )}
+        {estado === "autenticada" && (
+          <div className="auth-session">
+            <p>Sesión iniciada como <strong>{usuario.email}</strong>.</p>
+            <Notice role="status">Los permisos para cada operación los valida el servidor.</Notice>
+            {error && <Notice tone="warning" role="alert">{error}</Notice>}
+            <Button icon={LogOut} variant="outline" loading={pendiente} onClick={salir}>
+              Cerrar sesión
+            </Button>
+          </div>
+        )}
+        {estado === "sin_sesion" && (
+          <form className="auth-form" onSubmit={enviar}>
+            <label htmlFor="access-email">Correo electrónico</label>
+            <input
+              id="access-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              value={correo}
+              onChange={(evento) => setCorreo(evento.target.value)}
+              required
+              disabled={pendiente}
+            />
+            <label htmlFor="access-password">Contraseña</label>
+            <input
+              id="access-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={contrasena}
+              onChange={(evento) => setContrasena(evento.target.value)}
+              required
+              disabled={pendiente}
+            />
+            {error && <Notice tone="warning" role="alert">{error}</Notice>}
+            <Button type="submit" loading={pendiente}>
+              Iniciar sesión <ArrowRight size={18} aria-hidden="true" />
+            </Button>
+          </form>
+        )}
         <a className="button button-primary access-return" href="#/catalogo">
           Revisar catálogo <ArrowRight size={18} aria-hidden="true" />
         </a>
         <a className="access-secondary" href="#/prototipos">Ver las maquetas administrativas y de ficha</a>
-        <div className="access-card-foot"><LockKeyhole size={15} aria-hidden="true" /> IDENTIDAD INDEPENDIENTE · PERMISOS EN SERVIDOR</div>
+        <div className="access-card-foot"><LockKeyhole size={15} aria-hidden="true" /> IDENTIDAD FIREBASE · ROLES EN SERVIDOR</div>
       </section>
       <div className="access-footer"><span>01 — 03</span><span>POBLACIÓN · VIVIENDA · SERVICIOS BÁSICOS</span></div>
     </main>

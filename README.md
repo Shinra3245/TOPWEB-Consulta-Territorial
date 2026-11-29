@@ -2,11 +2,11 @@
 
 Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El profesor aceptó la idea y permite reutilizar ATLAS, según lo comunicado por el equipo. El respaldo profesional o sectorial continúa pendiente.
 
-## Estado al 18 de noviembre de 2026
+## Estado de implementación · 28 de noviembre de 2026
 
 Base ejecutable en preparación sobre `base/adaptacion-atlas`: React/Vite/Leaflet y FastAPI separados, con configuración propia. Es una **derivación selectiva**, no un fork completo ni una aplicación terminada. Se conserva el historial documental de TOPWEB. No se modifica ATLAS.
 
-Estado, catálogo y mapa consultan la API. Desde T07 el backend implementa catálogo, fuentes, detalle y comparación protegidos con ID token Firebase y rol en PostgreSQL, y un cargador del dataset T02 (`python -m app.services.carga_dataset`, ver `backend/README.md`). **El frontend aún no inicia sesión ni envía token**, por lo que contra el backend real sus peticiones reciben 401 y la interfaz muestra «Requiere acceso»; no se verificó el recorrido completo en navegador. Acceso es una pantalla de prototipo sin sesión, y la comparación permite elegir dos localidades pero no muestra observaciones. Administración, importación CSV y fichas PDF son maquetas con controles deshabilitados en `#/prototipos`. El dataset se carga solo en la base que cada persona configure (nada viene precargado); no hay PostgreSQL de despliegue ni se ha probado Firebase real (los tests usan tokens simulados); las observaciones, la administración, la importación y el PDF no son funcionales. El mapa no presenta polígonos calculados como límites oficiales.
+Estado, catálogo y mapa consultan la API. Desde T07 el backend implementa catálogo, fuentes, detalle y comparación protegidos con ID token Firebase y rol en PostgreSQL, y un cargador del dataset T02 (`python -m app.services.carga_dataset`, ver `backend/README.md`). El frontend incluye inicio y cierre de sesión con Firebase (correo/contraseña) cuando el entorno define las variables `VITE_FIREBASE_*`, y envía el Bearer en catálogo y fuentes solo con sesión. **Este repositorio no contiene ni usa un proyecto Firebase real: no se ha probado un inicio de sesión real ni el recorrido en navegador**; sin configuración la interfaz lo avisa y recibe 401 «Requiere acceso». La pantalla de acceso no asigna ni interpreta roles, y la comparación permite elegir dos localidades pero no muestra observaciones. Administración, importación CSV y fichas PDF son maquetas con controles deshabilitados en `#/prototipos`. El dataset se carga solo en la base que cada persona configure (nada viene precargado); no hay PostgreSQL de despliegue ni se ha probado Firebase real (los tests usan tokens simulados); las observaciones, la administración, la importación y el PDF no son funcionales. El mapa no presenta polígonos calculados como límites oficiales.
 
 ## Arranque local
 
@@ -29,7 +29,7 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 ## Documentación del proyecto
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
-- [Contrato HTTP `/api/v1` (aceptado por el equipo; operaciones futuras aún sin implementar)](docs/contratos/API-v1-propuesta.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
+- [Contrato HTTP `/api/v1` (aceptado por el equipo; operaciones futuras aún sin implementar)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).
