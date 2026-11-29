@@ -4,8 +4,8 @@
 export const API_BASE = "/api/v1";
 
 export class APIError extends Error {
-  constructor(message, code, status) {
-    super(message);
+  constructor(message, code, status, options) {
+    super(message, options);
     this.name = "APIError";
     this.code = code;
     this.status = status;

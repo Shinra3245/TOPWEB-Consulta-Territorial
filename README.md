@@ -6,11 +6,11 @@ Sistema académico para consultar y comparar tres indicadores demográficos y ha
 
 Base ejecutable en preparación sobre `base/adaptacion-atlas`: React/Vite/Leaflet y FastAPI separados, con configuración propia. Es una **derivación selectiva**, no un fork completo ni una aplicación terminada. Se conserva el historial documental de TOPWEB. No se modifica ATLAS.
 
-La base muestra estado, catálogo, mapa y acceso pendiente; sin datos oficiales cargados, PostgreSQL, autenticación, administración, comparación o PDF todavía. Los recursos pendientes responden 503; no se sustituyen por datos ficticios. El mapa no presenta polígonos calculados como límites oficiales.
+Estado, catálogo y mapa consultan la API; mientras no haya datos, sus recursos responden `503 NOT_CONFIGURED` y la interfaz lo muestra sin sustituirlo por localidades ficticias. Acceso es una pantalla de prototipo sin sesión, y la comparación permite elegir dos localidades pero no muestra observaciones. Administración, importación CSV y fichas PDF son maquetas con controles deshabilitados en `#/prototipos`. Sin datos oficiales cargados, PostgreSQL ni identidad real; las observaciones, la administración, la importación y el PDF no son funcionales. El mapa no presenta polígonos calculados como límites oficiales.
 
 ## Arranque local
 
-Requisitos: Node >=22.12, Python 3.11 o superior compatible con las dependencias fijadas. Dos terminales desde el repositorio:
+Requisitos: Node >=22.12, Python 3.11 o superior (las pruebas pasaron con 3.11, 3.12 y 3.14; ver [verificación](docs/base/VERIFICACION.md)). Dos terminales desde el repositorio:
 
 ```bash
 python3 -m venv .venv
@@ -29,8 +29,11 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 ## Documentación del proyecto
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
+- [Contrato HTTP `/api/v1` (propuesta, no aceptada)](docs/contratos/API-v1-propuesta.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
+- [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).
+- [Recorrido de interfaz propuesto por Andrés (borrador de diseño)](docs/prototipos/andres.md).
 - [Verificación de la base](docs/base/VERIFICACION.md).
 - [Antecedentes técnicos y bocetos](docs/semana-1/README.md).
 - [Propuesta original entregada](docs/referencia/propuesta-entregada.pdf) y [versión editable](docs/referencia/propuesta-editable.docx).
