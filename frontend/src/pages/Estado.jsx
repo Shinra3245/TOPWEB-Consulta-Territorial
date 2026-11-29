@@ -16,7 +16,8 @@ export function Estado({ consulta }) {
   const health = consulta.health;
   const sinApi = health && health.estado === "error";
   return (
-    <main className="container page" id="contenido">
+    <main className="container page" id="contenido" tabIndex={-1}>
+      <div className="page-index"><span>01</span> ESTADO DEL SISTEMA <i /> API Y RECURSOS</div>
       <p className="eyebrow"><span />Base de proyecto</p>
       <h1>Consulta Territorial · Celaya</h1>
       <p className="lead">
