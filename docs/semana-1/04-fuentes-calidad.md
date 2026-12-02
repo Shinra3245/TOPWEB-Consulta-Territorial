@@ -18,7 +18,7 @@
 | --- | --- | --- | --- | --- |
 | **INEGI. Censo de Población y Vivienda 2020** | Marco metodológico general, conceptos censales y periodos oficiales. | [Portal del Programa Censo 2020](https://www.inegi.org.mx/programas/ccpv/2020/) | 2 al 27 de marzo | Consultado y verificado (29/10/2026). |
 | **INEGI. Principales resultados por localidad (ITER 2020) Guanajuato** | Datos estadísticos de población y viviendas habitadas a nivel localidad. | [Descarga ITER Guanajuato (CSV/Metadatos)](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip) | 2020 | Consultado y verificado (29/10/2026). Diccionario revisado. |
-| **INEGI. Marco Geoestadístico Nacional (Guanajuato)** | Claves oficiales únicas de 9 dígitos (`11007XXXX`) y coordenadas geográficas de referencia. | [Catálogo Único de Claves de Áreas Geoestadísticas](https://www.inegi.org.mx/) | 2020 | Claves y coordenadas de Celaya verificadas. |
+| **INEGI. Marco Geoestadístico Nacional** | Referencia para la estructura de claves geoestadísticas. | [Marco Geoestadístico](https://www.inegi.org.mx/temas/mg/) | 2020 | Claves contrastadas también con `ENTIDAD`, `MUN` y `LOC` del ITER. |
 
 > **Nota:** Los datos corresponden estrictamente al ejercicio censal 2020 del INEGI.
 
@@ -105,15 +105,30 @@ Estructura fija acordada con la arquitectura de backend para la importación adm
 ```csv
 clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
 110070001,Celaya,POBTOT,2020,persona,378143,DISPONIBLE,INEGI_CENSO_2020
-110070001,Celaya,VIVPAR_HAB,2020,vivienda,108250,DISPONIBLE,INEGI_CENSO_2020
-110070001,Celaya,VPH_C_ELEC,2020,vivienda,107500,DISPONIBLE,INEGI_CENSO_2020
+110070001,Celaya,VIVPAR_HAB,2020,vivienda,102775,DISPONIBLE,INEGI_CENSO_2020
+110070001,Celaya,VPH_C_ELEC,2020,vivienda,107992,DISPONIBLE,INEGI_CENSO_2020
 110070143,Rincón de Tamayo,POBTOT,2020,persona,11026,DISPONIBLE,INEGI_CENSO_2020
-110070143,Rincón de Tamayo,VIVPAR_HAB,2020,vivienda,2800,DISPONIBLE,INEGI_CENSO_2020
-110070143,Rincón de Tamayo,VPH_C_ELEC,2020,vivienda,2760,DISPONIBLE,INEGI_CENSO_2020
-110070193,Yustis,VPH_C_ELEC,2020,vivienda,,RESERVADO,INEGI_CENSO_2020
+110070143,Rincón de Tamayo,VIVPAR_HAB,2020,vivienda,2918,DISPONIBLE,INEGI_CENSO_2020
+110070143,Rincón de Tamayo,VPH_C_ELEC,2020,vivienda,2914,DISPONIBLE,INEGI_CENSO_2020
+110070193,Yustis (San José de Yustis),POBTOT,2020,persona,1804,DISPONIBLE,INEGI_CENSO_2020
+110070193,Yustis (San José de Yustis),VIVPAR_HAB,2020,vivienda,428,DISPONIBLE,INEGI_CENSO_2020
+110070193,Yustis (San José de Yustis),VPH_C_ELEC,2020,vivienda,429,DISPONIBLE,INEGI_CENSO_2020
 ```
 
 
-> **Dataset:** Se incluye el archivo de datos completo con las 20 localidades y sus 3 indicadores en [`catalogo-20-localidades.csv`](catalogo-20-localidades.csv) para servir como insumo en las pruebas del importador y migraciones de las siguientes semanas.
+> **Dataset:** El archivo [`catalogo-20-localidades.csv`](catalogo-20-localidades.csv) contiene las 60 observaciones de las 20 localidades seleccionadas. En esta selección, las 60 observaciones se publican como disponibles; el ejemplo de Yustis arriba no es un caso reservado.
+
+## 7. Revalidación reproducible del dataset
+
+El 23 de noviembre de 2026 se descargó el [ZIP oficial ITER Guanajuato](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip). Su SHA-256 es `d8e060db9a11d7cdf78a761bfd7732c8b7643d592b0a885919baef7a7de2179c`. Se contrastó el miembro `iter_11_cpv2020/conjunto_de_datos/conjunto_de_datos_iter_11CSV20.csv`; el ZIP descargado se mantiene fuera del repositorio.
+
+Con Python 3 y la biblioteca estándar, se puede repetir el contraste de datos y regenerar el catálogo de coordenadas:
+
+```bash
+python3 scripts/datos/validar_iter.py /ruta/al/iter_11_cpv2020_csv.zip \
+  --coordenadas docs/semana-1/coordenadas-20-localidades.csv
+```
+
+Resultado observado: `OK: 60 observaciones, 20 localidades; valores y coordenadas coinciden con ITER 2020.` El script comprueba claves, duplicados, nombre oficial, periodo, indicador, unidad, valor, estado y código de fuente. Convierte los campos oficiales `LATITUD` y `LONGITUD` de grados, minutos y segundos a grados decimales. El archivo separado [`coordenadas-20-localidades.csv`](coordenadas-20-localidades.csv) conserva CVEGEO como texto y coordenadas como par.
 
 ---
