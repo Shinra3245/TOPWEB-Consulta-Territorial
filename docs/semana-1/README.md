@@ -8,6 +8,6 @@ Prevalece [la definición vigente](../DEFINICION.md): React/FastAPI/PostgreSQL, 
 - [Modelo conceptual](02-modelo-datos.md).
 - [Bocetos](03-diseno-interfaz.md).
 - [Fuentes y calidad](04-fuentes-calidad.md).
-- [Respaldo del rubro: estado pendiente](05-respaldo-profesional.md).
+- [Respaldo y justificación sectorial: expediente documental para la entrega](05-respaldo-profesional.md).
 
 El CSV conservado es un aporte documental previo, sin carga ni aceptación para producción. Debe contrastarse con la fuente oficial antes de su uso; no se modifica como parte de esta separación documental.

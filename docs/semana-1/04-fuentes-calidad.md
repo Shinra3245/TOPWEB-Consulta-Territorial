@@ -8,7 +8,7 @@
 
 **Estado:** Revisión técnica de fuentes, diccionario censal y selección oficial de 20 localidades completada para Semana 1.
 
-**Alcance:** Este documento y el dataset anexo corresponden a la fase de definición, análisis y diseño de la Semana 1. El repositorio no incluye aún datos cargados en PostgreSQL, migraciones ni importador ejecutable; la carga de datos y persistencia real se implementarán en las Semanas 2 y 3 conforme al cronograma aprobado. Asimismo, la validación territorial con un profesionista del rubro continúa como un pendiente abierto del equipo.
+**Alcance:** Este documento y el dataset anexo corresponden a la fase de definición, análisis y diseño de la Semana 1. El estado actual de la implementación se describe en la definición vigente y la verificación técnica. Para respaldar la pertinencia sectorial, el equipo elaboró un expediente documental; buscó contactar a un profesionista, pero no logró establecer contacto, por lo que la entrega no incluye entrevista ni encuesta. Este archivo no acredita validación de uso por profesionales ni sustituye la revisión independiente del dataset.
 
 ---
 

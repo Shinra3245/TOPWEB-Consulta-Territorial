@@ -9,7 +9,7 @@ Estado: 3 de diciembre de 2026 (T14), sobre `main` `f134f2c`. Es una guía técn
 | Instalar backend y frontend, correr pruebas y compilar | Inicio de sesión con el proyecto Firebase real `consulta-territorial-topweb` (no hay variables `VITE_FIREBASE_*` en el repositorio) |
 | Validar el dataset T02 sin base de datos | Usuarios humanos usando la interfaz; recorrido de usabilidad con dos personas |
 | Probar con PostgreSQL desechable y **tokens simulados**: consulta, comparación, fichas PDF, administración, importación CSV | Despliegue, HTTPS, dominio, monitoreo; respaldo/restauración **operativos** de un entorno real |
-| Ensayo de carga y respaldo/restauración sobre contenedores desechables ([ENSAYO-T13](ENSAYO-T13.md)) | Aceptación docente; respaldo profesional del rubro; aceptación del equipo de las reglas CSV |
+| Ensayo de carga y respaldo/restauración sobre contenedores desechables ([ENSAYO-T13](ENSAYO-T13.md)) | Aceptación docente; entrevista o respaldo profesional (no hubo; existe solo el expediente documental de [docs/justificacion](../justificacion/README.md)); aceptación del equipo de las reglas CSV |
 
 No hay credenciales, URL pública ni cuentas en este repositorio, y esta guía no las inventa. Las cuentas reales las crea una persona autorizada ([ENTORNOS](ENTORNOS.md)).
 
