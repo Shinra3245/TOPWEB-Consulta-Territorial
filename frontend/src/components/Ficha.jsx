@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Download } from "lucide-react";
 import { Button, ErrorNotice, Notice } from "./UI";
 import { GeoPulse } from "./GeoPulse";
@@ -7,9 +7,11 @@ import { claveDeSesion } from "../hooks/gestorConsulta.mjs";
 import { useFicha } from "../hooks/useFicha";
 import { crearCliente } from "../services/clienteAutenticado.mjs";
 import { descargarFicha } from "../services/archivos.mjs";
+import { crearGestorDescarga } from "../hooks/gestorDescarga.mjs";
 import { observacionesParaTabla } from "../utils/seleccion.mjs";
 import {
   PERIODO,
+  enlaceSeguro,
   nombrePdfComparacion,
   nombrePdfDetalle,
   rutaComparacion,
@@ -58,6 +60,14 @@ function Valor({ o }) {
   );
 }
 
+// Solo URL http/https válidas son hipervínculo; cualquier otro texto se muestra tal cual y sin enlazar.
+function EnlaceFuente({ enlace }) {
+  if (enlace === null || enlace === undefined || enlace === "") return null;
+  const href = enlaceSeguro(enlace);
+  if (href) return <> <a href={href} rel="noreferrer noopener" target="_blank">Enlace</a></>;
+  return <> Enlace no válido (no se enlaza): <span className="enlace-invalido">{String(enlace)}</span></>;
+}
+
 function Fuentes({ fuentes }) {
   if (!fuentes.length) return <p className="muted">No hay fuentes: no existen observaciones para citar.</p>;
   return (
@@ -66,7 +76,7 @@ function Fuentes({ fuentes }) {
         <li key={f.codigo}>
           <strong>{f.codigo}</strong> · {f.institucion}. {f.titulo}.
           {f.edicion ? ` Edición: ${f.edicion}.` : ""} Fecha de consulta: {f.fecha_consulta || "sin dato"}.
-          {f.enlace ? <> <a href={f.enlace} rel="noreferrer noopener" target="_blank">Enlace</a></> : null}
+          <EnlaceFuente enlace={f.enlace} />
         </li>
       ))}
     </ul>
@@ -79,30 +89,23 @@ function Fuentes({ fuentes }) {
 export function BotonFicha({ ruta, parametros, nombre, etiqueta, deshabilitado = false }) {
   const { estado: estadoSesion, usuario, obtenerToken } = useAuth();
   const clave = claveDeSesion(estadoSesion, usuario);
-  const [estado, setEstado] = useState({ fase: "reposo", clave });
-  const control = useRef(null);
-  const vigente = estado.clave === clave ? estado : { fase: "reposo", clave };
-
-  // Cambiar de sesión o salir cancela la descarga en curso y borra su mensaje.
-  useEffect(() => () => control.current?.abort(), [clave]);
-
-  async function descargar() {
-    control.current?.abort();
-    const controller = (control.current = new AbortController());
-    setEstado({ fase: "descargando", clave });
-    try {
-      await descargarFicha(crearCliente(obtenerToken), ruta, parametros, nombre, controller.signal);
-      if (!controller.signal.aborted) setEstado({ fase: "listo", clave });
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setEstado({ fase: "error", clave, mensaje: mensajeDeDescarga(error) });
-    }
-  }
+  const gestor = useMemo(() => crearGestorDescarga({ crearCliente, descargarFicha }), []);
+  const snapshot = useSyncExternalStore(gestor.suscribir, gestor.obtener);
+  // Cambiar de sesión o salir cancela la descarga en curso y borra su mensaje; al desmontar, también.
+  useEffect(() => { gestor.cambiarSesion(clave); }, [gestor, clave]);
+  useEffect(() => () => gestor.detener(), [gestor]);
+  const vigente = snapshot.clave === clave ? snapshot : { fase: "reposo" };
 
   const bloqueado = deshabilitado || estadoSesion !== "autenticada";
   return (
     <div className="ficha-descarga">
-      <Button variant="outline" icon={Download} loading={vigente.fase === "descargando"} disabled={bloqueado} onClick={descargar}>
+      <Button
+        variant="outline"
+        icon={Download}
+        loading={vigente.fase === "descargando"}
+        disabled={bloqueado}
+        onClick={() => gestor.iniciar({ clave, obtenerToken, ruta, parametros, nombre })}
+      >
         {etiqueta}
       </Button>
       <div role="status" aria-live="polite" className="ficha-descarga-estado">
@@ -112,15 +115,6 @@ export function BotonFicha({ ruta, parametros, nombre, etiqueta, deshabilitado =
       {vigente.fase === "error" && <div role="alert" className="ficha-descarga-error">{vigente.mensaje}</div>}
     </div>
   );
-}
-
-function mensajeDeDescarga(error) {
-  if (error?.status === 401) return "Tu sesión no es válida. Inicia sesión de nuevo.";
-  if (error?.status === 403) return "Tu cuenta no tiene permiso para descargar la ficha.";
-  if (error?.status === 404) return "No se encontró la localidad o el periodo; no se generó el PDF.";
-  if (error?.code === "INVALID_RESPONSE") return "El servidor no devolvió un PDF válido; no se guardó ningún archivo.";
-  if (error?.status === 0) return "No se pudo conectar con la API. Inténtalo de nuevo.";
-  return error?.message || "No se pudo descargar la ficha.";
 }
 
 export function FichaLocalidad({ cvegeo }) {

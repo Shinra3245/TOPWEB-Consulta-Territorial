@@ -106,3 +106,21 @@ export function estadoDeFicha(error) {
 }
 
 export const esCvegeo = (v) => CVEGEO.test(v ?? "");
+
+// Enlace de una fuente: la API admite texto libre (hasta 2000 caracteres), así que solo se convierte en
+// hipervínculo si es una URL absoluta http/https sin credenciales. Cualquier otra cosa (javascript:, data:,
+// vbscript:, rutas relativas, texto) se muestra como texto plano y nunca llega a un `href`.
+export function enlaceSeguro(valor) {
+  if (typeof valor !== "string") return null;
+  const texto = valor.trim();
+  if (texto === "" || texto.length > 2000) return null;
+  let url;
+  try {
+    url = new URL(texto);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.username || url.password || url.hostname === "") return null;
+  return url.href;
+}

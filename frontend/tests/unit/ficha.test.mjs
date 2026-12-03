@@ -75,3 +75,23 @@ test("estadoDeFicha distingue 401, 403, 404, 400, 503 y red", () => {
   assert.equal(estadoDeFicha(e(503, "DEPENDENCY_UNAVAILABLE")).estado, "dependency_unavailable");
   assert.equal(estadoDeFicha(e(0, "CONNECTION_ERROR")).estado, "error");
 });
+
+import { enlaceSeguro } from "../../src/utils/ficha.mjs";
+
+test("enlaceSeguro acepta el enlace oficial y http/https válidos", () => {
+  const oficial = "https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip";
+  assert.equal(enlaceSeguro(oficial), oficial);
+  assert.equal(enlaceSeguro("  http://ejemplo.invalid/ruta?x=1  "), "http://ejemplo.invalid/ruta?x=1");
+  assert.equal(enlaceSeguro("HTTPS://Ejemplo.INVALID/a"), "https://ejemplo.invalid/a");
+});
+
+test("enlaceSeguro rechaza javascript:, data:, vbscript:, file:, relativos, credenciales y basura", () => {
+  const malos = [
+    "javascript:alert(1)", "JaVaScRiPt:alert(1)", "  javascript:alert(1)", "java\nscript:alert(1)", "java\tscript:alert(1)",
+    "data:text/html,<script>alert(1)</script>", "vbscript:msgbox(1)", "file:///etc/passwd", "blob:https://x/1",
+    "ftp://ejemplo.invalid/a", "//ejemplo.invalid/a", "/ruta/relativa", "ejemplo.invalid", "not a url", "",
+    "   ", "https://", "https://usuario:clave@ejemplo.invalid/", "https://usuario@ejemplo.invalid/",
+    "https://ejemplo.invalid/" + "a".repeat(2000), null, undefined, 42, {}, ["https://ejemplo.invalid"],
+  ];
+  for (const m of malos) assert.equal(enlaceSeguro(m), null, String(m).slice(0, 40));
+});

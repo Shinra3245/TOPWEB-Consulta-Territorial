@@ -253,3 +253,4 @@
   .ficha-tabla td { border: 0; padding: 6px 9px; overflow-wrap: anywhere; }
   .ficha-tabla td::before { content: attr(data-label); display: block; color: var(--navy); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 }
+.enlace-invalido { overflow-wrap: anywhere; font-family: monospace; font-size: 12px; }
