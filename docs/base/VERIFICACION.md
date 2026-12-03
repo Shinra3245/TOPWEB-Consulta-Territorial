@@ -97,3 +97,15 @@ Qué es real y qué simulado: la **integridad** (CHECK/UNIQUE/FK) se comprobó e
 **No verificado:** ningún ID token real de Firebase ni conexión a Google/Firebase (no hay cuenta ni configuración disponible sin secretos en este entorno; `identity: ok` en `/ready` es solo presencia y forma de `FIREBASE_PROJECT_ID`); ninguna base PostgreSQL de despliegue (proveedor sin elegir); la página Estado del frontend con el nuevo 200/`DEPENDENCY_UNAVAILABLE` de `/ready` no se ejecutó. **Sin conectar a rutas:** `/localidades` y `/fuentes` son scaffolds sin lectura real (faltan datos cargados, T07; el contrato ya fue aceptado por el equipo), así que `get_current_user`/`require_role` siguen sin usarse en rutas productivas y no se creó ninguna ruta solo para pruebas.
 
 **Ajuste de `/ready` (revisión del PR #12):** el 200 expresa `checks.identity_configured: ok` e `identity_verified: false` (solo configuración; Firebase no se contacta); `identity` queda como alias obsoleto con la misma semántica. La página Estado lo muestra así y un 503 `DEPENDENCY_UNAVAILABLE` aparece como «Dependencia no disponible» (antes habría sido «No configurado»). Fallos de configuración, migraciones ilegibles o errores del controlador devuelven 503 controlado sin URL ni texto de excepción. Frontend: `npm test` 61/61 y `npm run build` correctos; la pantalla no se inspeccionó en navegador.
+
+### T07: carga del dataset y API de consulta (2 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `python -m pytest tests/backend` (SQLite en memoria, **simulación**) | 180 aprobadas, 8 omitidas (las que exigen PostgreSQL real) |
+| Mismo comando con PostgreSQL 17 desechable local (`postgres:17-alpine` en 127.0.0.1, eliminado al terminar; `TEST_DATABASE_URL`) | 188 aprobadas: migraciones 0001→0002 sin deriva y reversibles, CLI de carga (dos ejecuciones idempotentes, rechazo sin migrar), lectura con coordenadas de 7 decimales sin redondear |
+| `python -I scripts/verificar_contrato.py` | válido; 6 implementadas, 0 scaffolds, 16 propuestas; también ejecutado desde pytest |
+
+Cobertura: 401 (sin token, formato, firma, aud, claims) y 403 (UID sin registro; claims de rol ignorados) en las cuatro rutas, 401 antes que 422 y 403 antes que 404; catálogo, `q` sin acentos, fuentes, detalle (cero, reservado, indicador sin fila ausente, universo, fuente, periodo), comparación (A=B 400, localidad/periodo inexistentes 404, a/b null, sin derivados), lectura del dataset real (Celaya 378143/102775/107992) y 503 sin filtrar detalles de BD.
+
+**Tokens y Firebase:** todos los tokens son **simulados** (RSA local); no se contactó a Google ni a Firebase y no se afirma que funcione con tokens reales. **No verificado:** PostgreSQL de despliegue; recorrido del frontend contra esta API (el frontend no envía token todavía); contenido documental de los universos y de `fecha_consulta`; rendimiento. **Límites funcionales:** solo estado `DISPONIBLE` en la carga; sin administración, CSV de importación, PDF ni `GET /indicadores`.

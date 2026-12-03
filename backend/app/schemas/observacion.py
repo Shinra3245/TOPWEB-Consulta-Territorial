@@ -93,5 +93,9 @@ class ObservacionBase(BaseModel):
 
 
 class ObservacionRead(ObservacionBase):
-    """Esquema de lectura de observación para el frontend."""
-    pass
+    """Esquema de lectura de observación. `universo` y `nota` los emite la API de consulta (T07)."""
+
+    universo: Optional[str] = Field(
+        default=None, min_length=1, description="Universo estadístico del indicador (siempre presente en la API de consulta)."
+    )
+    nota: Optional[str] = Field(default=None, description="Fundamento de la fuente para estados no disponibles.")

@@ -103,8 +103,8 @@ class Localidad(Base):
     clave_oficial: Mapped[str] = mapped_column(String(9), nullable=False)
     nombre: Mapped[str] = mapped_column(String(200), nullable=False)
     municipio: Mapped[str] = mapped_column(String(100), nullable=False)
-    latitud: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
-    longitud: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    latitud: Mapped[Decimal | None] = mapped_column(Numeric(10, 7), nullable=True)
+    longitud: Mapped[Decimal | None] = mapped_column(Numeric(10, 7), nullable=True)
 
     observaciones: Mapped[list["Observacion"]] = relationship(back_populates="localidad", passive_deletes=True)
 

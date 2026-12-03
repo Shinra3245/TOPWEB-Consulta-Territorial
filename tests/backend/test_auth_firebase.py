@@ -194,11 +194,14 @@ def test_sin_firebase_project_id_503(monkeypatch, session_factory):
     assert TestClient(app).get("/x").status_code == 401
 
 
-# --- La API productiva no cambió -----------------------------------------------------
-def test_rutas_productivas_siguen_siendo_scaffold(client):
-    """Localidades y fuentes siguen siendo scaffolds: no evalúan Authorization (no hay datos cargados)."""
-    for ruta in ("/api/v1/localidades", "/api/v1/fuentes"):
-        r = client.get(ruta, headers=bearer(make_token("uid-admin")))
-        assert r.status_code == 503 and r.json()["error"] == "NOT_CONFIGURED"
+# --- Rutas productivas protegidas ------------------------------------------------------
+def test_rutas_de_consulta_protegidas_y_sin_rutas_extra(client, monkeypatch):
+    monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
+    for ruta in ("/api/v1/localidades", "/api/v1/fuentes", "/api/v1/localidades/110070001?periodo=2020",
+                 "/api/v1/comparaciones?localidad_a=110070001&localidad_b=110070143&periodo=2020"):
+        assert client.get(ruta).status_code == 401, ruta
+        r = client.get(ruta, headers=bearer(make_token("uid-admin")))  # sin FIREBASE_PROJECT_ID: fail-closed
+        assert r.status_code == 503 and r.json()["error"] == "AUTH_UNAVAILABLE", ruta
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/fuentes", "/health", "/ready"}
+    assert set(paths) == {"/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/localidades/{cvegeo}",
+                          "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready"}

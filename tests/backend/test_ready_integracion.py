@@ -162,7 +162,7 @@ def test_error_inesperado_del_controlador_503(client, monkeypatch, caplog):
 def test_cabeza_unica_de_migracion():
     from app.core.readiness import expected_head
 
-    assert expected_head() == "0001"
+    assert expected_head() == "0002"
 
 
 @pg
