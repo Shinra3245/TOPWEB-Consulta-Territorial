@@ -28,7 +28,7 @@ Prefijo base de la API: `/api/v1`. Proxificación desde frontend Vite (`127.0.0.
 | `backend/app/core/config.py` | `backend/app/core/config.py` | Se eliminaron variables de cobertura estatal y estados ML (`DEFAULT_ML_STATUS`). Se definieron `DEFAULT_PORT = 8018`, `DEFAULT_HOST = "127.0.0.1"`, servicio `"consulta-territorial"`, etapa `"base"` y orígenes CORS para desarrollo. |
 | `backend/app/core/errors.py` | `backend/app/core/errors.py` | Se eliminaron `EngineUnavailableError` y `EngineContractError`. Se mantuvo `APIError`, `error_body`, y el manejo de `RequestValidationError` y `StarletteHTTPException` estructurado en JSON. |
 | `backend/app/core/logging.py` | `backend/app/core/logging.py` | Se adaptó el logger raíz a `topweb.api` con salida a `sys.stderr` y guardas para no escribir logs no versionados durante ejecuciones de prueba. |
-| `backend/app/core/auth.py` | `backend/app/core/auth.py` | Se adaptó a modo **fail-closed** estricto: requiere Bearer, rechaza tokens vacíos o esquemas incorrectos (401), y ante cualquier token simulado o intento de bypass eleva 503 `AUTH_UNAVAILABLE` informando que Firebase no está configurado. |
+| `backend/app/core/auth.py` | `backend/app/core/auth.py` | Adaptado en la base a modo fail-closed; desde T05 verifica ID tokens Firebase y resuelve el rol en PostgreSQL (ver nota T05 más abajo). Sigue rechazando todo si falta configuración (503) y no acepta tokens simulados fuera de las pruebas. |
 | `backend/requirements.txt` | `backend/requirements.txt` | Versiones runtime fijadas desde ATLAS: `fastapi==0.142.1`, `uvicorn==0.54.0`, `pydantic==2.13.5`. Se retiraron paquetes no requeridos en la etapa base. |
 | `backend/requirements-dev.txt` | `backend/requirements-dev.txt` | Versiones de prueba compatibles: `-r requirements.txt`, `httpx==0.28.1`, `pytest==9.1.1`. |
 | `backend/.env.example` | `backend/.env.example` | Solo placeholders vacíos documentados para puerto 8018, host, CORS, PostgreSQL y Firebase; **sin credenciales reales, tokens ni claves**. |
@@ -63,7 +63,7 @@ backend/
     │       └── fuentes.py    # GET /api/v1/fuentes (503 NOT_CONFIGURED)
     ├── core/
     │   ├── __init__.py
-    │   ├── auth.py           # Autenticación fail-closed (sin bypass ni token falso)
+    │   ├── auth.py           # Verificación de ID token Firebase y rol por UID (fail-closed; sin conectar a rutas)
     │   ├── config.py         # Configuración y orígenes CORS
     │   ├── errors.py         # Manejo centralizado de excepciones en JSON
     │   └── logging.py        # Registro estructurado a stderr
@@ -82,7 +82,7 @@ backend/
 ```
 
 > [!NOTE]
-> Se evitó deliberadamente crear archivos `.gitkeep` masivos o migraciones vacías de Alembic/SQLAlchemy por mera apariencia. La persistencia relacional se implementará de forma íntegra en la fase B3.
+> Se evitó deliberadamente crear archivos `.gitkeep` masivos o migraciones vacías por mera apariencia. La persistencia relacional (modelos y migración `0001`) llegó con T05.
 
 ---
 
@@ -209,6 +209,8 @@ tests/backend/test_unconfigured_endpoints.py ..                          [100%]
 ## 7. Limitaciones actuales y Gaps pendientes para el Host
 
 En esta etapa base (`base` / B1), el sistema se mantiene deliberadamente desacoplado de infraestructura externa. Los siguientes componentes deben ser resueltos en los bloques posteriores:
+
+> **T05 (implementado):** modelos SQLAlchemy, migración Alembic `0001`, verificación de ID tokens Firebase y rol por UID (`app/core/auth.py`, sin conectar a rutas). `/ready` y los scaffolds se mantienen en 503 `NOT_CONFIGURED`. Pruebas: tokens y certificados simulados localmente; integridad en SQLite (simulación) y, con `TEST_DATABASE_URL`, en PostgreSQL real con la migración. Pendiente: proyecto Firebase real, PostgreSQL de despliegue, sonda `/ready` real, repositorios y rutas protegidas. Los apartados siguientes son el plan original.
 
 1. **Persistencia PostgreSQL (Fase B3)**:
    - Configuración de la base de datos relacional y cadena de conexión `DATABASE_URL`.

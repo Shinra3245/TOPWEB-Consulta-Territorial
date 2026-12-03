@@ -81,3 +81,32 @@ def get_settings() -> Settings:
         env=os.environ.get("TOPWEB_ENV", "development").lower(),
         cors_origins=get_cors_origins(),
     )
+
+
+# --- Persistencia e identidad (T05) -------------------------------------------------
+# Se leen en el momento de uso (no al importar) para que las pruebas y el arranque sin
+# configuración sigan funcionando. Nunca se registran sus valores.
+
+def normalize_database_url(raw: str) -> str:
+    """Valida que sea PostgreSQL y fija el controlador psycopg 3.
+
+    Lanza ValueError con un mensaje sin el valor recibido (puede contener credenciales).
+    """
+    url = (raw or "").strip()
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    if url.startswith("postgresql+psycopg://"):
+        return url
+    raise ValueError("DATABASE_URL debe usar el esquema postgresql:// (PostgreSQL).")
+
+
+def get_database_url() -> str | None:
+    """URL normalizada de PostgreSQL, o None si no está configurada."""
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    return normalize_database_url(raw) if raw else None
+
+
+def get_firebase_project_id() -> str | None:
+    value = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
+    return value or None

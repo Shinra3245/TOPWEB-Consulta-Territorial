@@ -11,10 +11,10 @@ Las lee el backend desde el entorno; en desarrollo también desde `backend/.env`
 | `TOPWEB_ENV` | usada | `development` (por omisión) | `test` | `production` (desactiva `.env` local y los orígenes CORS por defecto) |
 | `TOPWEB_HOST`, `TOPWEB_PORT` | usadas | `127.0.0.1`, `8018` | igual | los fija el contenedor/plataforma; escuchar en `0.0.0.0` solo dentro del contenedor |
 | `TOPWEB_CORS_ORIGINS` | usada | opcional (se añaden `localhost:5188` y `127.0.0.1:5188`) | opcional | **obligatoria**: origen HTTPS exacto del frontend; `*` se ignora |
-| `DATABASE_URL` | reservada (persistencia futura) | PostgreSQL local o contenedor desechable | BD de pruebas aparte, vacía por corrida | secreto de la plataforma |
+| `DATABASE_URL` | usada por Alembic y por `get_current_user` (esquema `postgresql://`; sin ella, 503 `DEPENDENCY_UNAVAILABLE`); `/ready` aún no la sondea | PostgreSQL local o contenedor desechable | BD de pruebas aparte, vacía por corrida | secreto de la plataforma |
 | `DATABASE_HOST/PORT/NAME/USER/PASSWORD` | reservadas (persistencia futura) | alternativa a `DATABASE_URL`; decidir una sola forma antes de configurar la BD | ídem | secreto |
-| `FIREBASE_PROJECT_ID` | leída hoy solo para decidir el 503 de auth | proyecto de desarrollo | emulador o proyecto de pruebas | proyecto de producción (no es secreto, pero sí propio de cada entorno) |
-| `FIREBASE_CREDENTIALS_PATH` | reservada (persistencia futura) | ruta **fuera del repositorio** a una cuenta de servicio de desarrollo | no usar credenciales reales | secreto montado por la plataforma; preferir identidad de plataforma si existe |
+| `FIREBASE_PROJECT_ID` | audiencia/emisor esperados al verificar el ID token; sin ella, 503 `AUTH_UNAVAILABLE` | proyecto de desarrollo | emulador o proyecto de pruebas | proyecto de producción (no es secreto, pero sí propio de cada entorno) |
+| `FIREBASE_CREDENTIALS_PATH` | reservada; la verificación de ID tokens no la necesita | ruta **fuera del repositorio** a una cuenta de servicio de desarrollo | no usar credenciales reales | secreto montado por la plataforma; preferir identidad de plataforma si existe |
 | `VITE_DEV_PORT`, `VITE_API_TARGET` | usadas por `vite.config.js` | `5188`, `http://127.0.0.1:8018` | — | no aplican: en producción el build estático llama a la API por HTTPS |
 
 CORS por método: ver [contrato](../contratos/API-v1-propuesta.md#cors-por-método). Reglas: un valor distinto por entorno (nunca compartir BD, proyecto Firebase ni credenciales entre desarrollo, pruebas y producción); ningún `.env`, clave o cuenta de servicio en Git ni en logs; no usar variables, usuarios ni servicios de ATLAS. La configuración Firebase del **cliente** (clave web, `authDomain`) usará variables `VITE_*` por entorno; aún no existe.
@@ -31,7 +31,7 @@ No ejecutado. Requiere una cuenta del equipo y decisión sobre quién es propiet
 6. Crear proyectos separados (o al menos aislamiento claro) para desarrollo y producción; para pruebas automáticas, preferir el emulador o tokens firmados localmente, no cuentas reales.
 7. Crear al menos una cuenta `consulta` y una `administrador` de prueba con correos del equipo; documentar el procedimiento, no las contraseñas.
 
-El backend debe: verificar la firma, `aud` = `FIREBASE_PROJECT_ID`, `iss` y expiración; buscar el UID en PostgreSQL; negar si no existe o no tiene rol; no confiar en claims personalizados ni en el cliente. Nada de esto está implementado; la verificación real de permisos sigue pendiente.
+El backend (`app/core/auth.py`) verifica la firma RS256 contra los certificados públicos de Google, `aud` = `FIREBASE_PROJECT_ID`, `iss` = `https://securetoken.google.com/<projectId>`, `exp`, `iat`, `auth_time` y `sub`; busca el UID en PostgreSQL y niega (403) si no existe o el rol no alcanza; no confía en claims personalizados ni en el cliente. **Estado:** implementado y probado con tokens firmados localmente (Firebase simulado) y con PostgreSQL desechable; **no** probado contra un proyecto Firebase real (no existe aún en el repositorio) y **no conectado** a ninguna ruta productiva todavía. Los certificados públicos se descargan de Google con caché según `Cache-Control`; si no se alcanzan, responde 503 `AUTH_UNAVAILABLE`.
 
 ## Reproducción del entorno de desarrollo
 
