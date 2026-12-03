@@ -89,6 +89,10 @@ clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
 
 Se valida todo el archivo antes de guardar; un error (por fila y campo) o un duplicado deja la base sin escritura parcial. No crea localidades ni fuentes desconocidas. Reglas **provisionales, pendientes de acuerdo del equipo y no aceptadas**: máx. 2 MiB, 20 000 filas, BOM tolerado, 100 errores informados, solo `DISPONIBLE`. Contrato completo: [API-v1](../contratos/API-v1.md), [OpenAPI](../contratos/openapi-v1.yaml).
 
+## 6b. Colección Postman
+
+[docs/postman/README.md](../postman/README.md): colección importable generada desde el OpenAPI, variables vacías y escrituras desactivadas por defecto. Validada con un ejecutor propio (no Postman ni Newman) y tokens simulados.
+
 ## 7. Respaldo, restauración y carga (ensayo, no operación)
 
 `tests/carga/respaldo.sh` y `tests/carga/ejecutar.sh` usan contenedores desechables y escriben en una subcarpeta nueva; procedimiento, resultados y límites en [ENSAYO-T13](ENSAYO-T13.md). **No** hay respaldo ni restauración de un entorno desplegado: no existe tal entorno.

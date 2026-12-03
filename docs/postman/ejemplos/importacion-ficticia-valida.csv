@@ -1,0 +1,3 @@
+clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
+110079003,Localidad Ficticia Tres (editada),IND_FICTICIO,2021,unidad ficticia,0,DISPONIBLE,FUENTE_FICTICIA
+110079003,Localidad Ficticia Tres (editada),IND_FICTICIO,2022,unidad ficticia,15,DISPONIBLE,FUENTE_FICTICIA
