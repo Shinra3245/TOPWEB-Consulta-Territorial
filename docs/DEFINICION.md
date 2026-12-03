@@ -1,6 +1,6 @@
 # Definición vigente y cumplimiento docente
 
-Actualización: 18 de noviembre de 2026. Arquitectura objetivo y criterios de aceptación; no constituyen funciones ya implementadas. El estado ejecutable está en README y VERIFICACION. La distribución de tareas y el calendario se comparten por separado y no forman parte del repositorio.
+Actualización: 3 de diciembre de 2026 (arquitectura objetivo Laravel/Blade; ver sección 4). Arquitectura objetivo y criterios de aceptación; no constituyen funciones ya implementadas. El estado ejecutable está en README y VERIFICACION. La distribución de tareas y el calendario se comparten por separado y no forman parte del repositorio.
 
 ## 1. Acuerdos y propósito
 
@@ -49,50 +49,57 @@ La utilidad anterior es una hipótesis de uso. El expediente documental aporta s
 
 Predicción o calificación de riesgos, permisos, dictámenes, análisis predial, ganador automático, cobertura estatal, ML, asistente de IA, planes comerciales, pagos, cuotas por suscripción y registro público abierto.
 
+### Alcance académico frente a ampliaciones de ATLAS
+
+El alcance anterior es el de la propuesta académica entregada y no cambia con la arquitectura. Las capacidades propias de ATLAS —motor territorial `engine/`, ML, asistente de IA, planes, cuotas y bundle de 755 localidades— no forman parte de él. Cualquier incorporación futura de alguna de ellas sería una **ampliación** que requiere acuerdo expreso y no cuenta como cumplimiento del alcance.
+
 Una función presente en ATLAS no entra automáticamente en TOPWEB. Se retirarán rutas, imports y dependencias activas de lo excluido, no solamente sus botones.
 
-## 4. Arquitectura de trabajo elegida para esta adaptación
+## 4. Arquitectura objetivo acordada
 
-Para acoplar el código existente sin reconstruir las vistas, este planteamiento adopta **React + Vite + Leaflet en frontend, FastAPI en backend y PostgreSQL como persistencia del dominio**. Esta elección técnica sustituye Laravel/Blade de los documentos iniciales y rige esta base; los documentos de semana 1 se conservan como antecedentes.
+Por decisión reciente del usuario y conforme a la propuesta académica entregada, la arquitectura objetivo es **Laravel con vistas Blade y PostgreSQL**, con **Firebase Authentication** como proveedor de identidad y publicación prevista en **Render/Cloudflare**. Esta decisión sustituye la elección React + Vite + Leaflet / FastAPI que regía desde noviembre; la propuesta académica prevalece frente a ese estado documentado anterior.
 
-No se ejecutarán Laravel y FastAPI como backends paralelos. Las competencias se demostrarán mediante HTTP/REST, autenticación, permisos, modelado relacional, validación, dependencias, pruebas, Git, contenedores y publicación; el profesor no impuso un framework específico.
+Estado real, sin dar la migración por terminada:
+
+- **Base Laravel nueva y parcial** en [`laravel/`](../laravel/README.md): portada Blade, rutas de salud (`/salud`, `/salud/bd` con consulta real), endurecimiento de configuración, imagen Docker con `pdo_pgsql` y pruebas de arranque. **No** incluye modelo del dominio, autenticación, roles, catálogo, mapa, comparación, fichas PDF ni importación CSV.
+- **Código previo React/FastAPI** en `frontend/` y `backend/`: implementa y prueba (con tokens Firebase simulados y PostgreSQL desechable) las funciones descritas en el README. Se conserva como referencia y evidencia del trabajo previo; **no se ha migrado** a Laravel ni retirado. Su retiro o reutilización se decidirá por bloque.
+- No se ejecutarán dos backends como producto final; mientras dure la transición, la evidencia de cada función debe indicar en cuál de las dos bases se obtuvo.
 
 ### Acceso
 
-Se conservará Firebase Authentication como proveedor de identidad en **un proyecto independiente de TOPWEB**. FastAPI verificará el token y obtendrá el rol de una tabla de usuarios de PostgreSQL. No se copiarán usuarios o credenciales de ATLAS.
+Se usará Firebase Authentication como proveedor de identidad en **un proyecto independiente de TOPWEB**. El servidor (Laravel en la arquitectura objetivo; FastAPI en el código previo) verificará el token y obtendrá el rol de una tabla de usuarios de PostgreSQL. No se copiarán usuarios o credenciales de ATLAS. En la base Laravel esta fase **no está implementada**.
 
 - Roles exclusivos: `consulta` y `administrador`.
 - Un usuario no podrá asignarse ni cambiar su rol desde el cliente.
 - Las cuentas se provisionarán por un procedimiento administrativo documentado, sin autorregistro público.
 - PostgreSQL guardará UID único, nombre, correo y rol; **no guardará contraseñas ni hashes propios** al delegarse la contraseña a Firebase.
-- El cliente enviará Authorization también en lecturas protegidas; todas las rutas de datos/administración exigirán identidad y permisos en cualquier entorno.
-- El flujo usará Bearer explícito, no cookies de sesión propias del backend. No se trasladará automáticamente la política CSRF diseñada para Laravel; se documentarán CORS, almacenamiento del SDK y la protección correspondiente al flujo real. Si más adelante se introducen cookies de autenticación, se revisará CSRF antes de habilitarlas.
+- Todas las rutas de datos/administración exigirán identidad y permisos en cualquier entorno.
+- El mecanismo de sesión en Laravel (token verificado por petición o sesión de servidor tras verificarlo) se decidirá en la fase de autenticación; si se usan cookies, se aplicará la protección CSRF de Laravel y se documentará.
 - El cambio de “rol” entendido como plan en ATLAS no se reutilizará como autorización administrativa.
 
 ### Persistencia y dependencias
 
-FastAPI consultará PostgreSQL mediante SQLAlchemy; Alembic gestionará migraciones. Se fijarán versiones compatibles durante la preparación del entorno. Estos paquetes están propuestos para incorporar, no instalados en este bloque.
+En la arquitectura objetivo, Laravel consultará PostgreSQL (`pdo_pgsql`) con migraciones de Laravel; el modelo del dominio aún no existe en `laravel/`. El código previo usa SQLAlchemy y Alembic.
 
-No se usará el bundle territorial de 755 localidades ni Firestore como segunda fuente de autorización. Los servicios de catálogo, detalle, comparación, importación y PDF compartirán repositorios y validaciones del dominio.
+No se usará el bundle territorial de 755 localidades ni Firestore como segunda fuente de autorización. Los servicios de catálogo, detalle, comparación, importación y PDF compartirán validaciones del dominio.
 
 ### Estructura de destino prevista
 
 ```text
-frontend/                  React/Vite y vistas adaptadas
-backend/app/api/           Lectura, administración, importación y fichas
-backend/app/core/          Configuración, identidad, permisos y errores
-backend/app/models/        Modelo relacional
-backend/app/schemas/       Contratos de entrada y salida
-backend/app/services/      Reglas de consulta, comparación, CSV y PDF
-backend/app/repositories/  Consultas y persistencia
-backend/migrations/        Migraciones Alembic
-tests/                     Casos de backend, datos e integración
+laravel/app/               Controladores, servicios, reglas de dominio y modelos Eloquent
+laravel/resources/views/   Vistas Blade (catálogo, detalle, comparación, administración, ficha)
+laravel/routes/            Rutas web y, si se requiere, /api/v1
+laravel/database/          Migraciones y seeders sin datos ficticios publicados
+laravel/tests/             Pruebas de arranque, dominio, permisos e integración
 docs/                      Decisiones, origen, contratos, manuales y evidencias
+frontend/, backend/        Código previo React/FastAPI, conservado hasta decidir su retiro
 ```
 
-La estructura es prevista y no existe completa todavía. Se evitarán carpetas vacías sin responsabilidad o interfaces duplicadas.
+La estructura es prevista y solo existe la base inicial de `laravel/`. Se evitarán carpetas vacías sin responsabilidad o interfaces duplicadas.
 
 ## 5. Qué reutilizamos y qué construimos
+
+La tabla describe la reutilización realizada en el código previo React/FastAPI. En la arquitectura Laravel/Blade, lo reutilizable de ATLAS es principalmente diseño visual, textos de procedencia y criterios de dominio; la portabilidad de cada parte se revisará por bloque.
 
 | Área | Se conserva de ATLAS | Se adapta o desarrolla |
 | --- | --- | --- |
@@ -179,7 +186,7 @@ Los esquemas de lectura/escritura y errores se documentan con ejemplos ficticios
 | Recursos | Tres integrantes, base ATLAS, stack/BD/herramientas, entorno aislado. | Preparación reproducible y recursos disponibles. |
 | Metodología | Kanban, PR, revisión, evidencia y aceptación de bloque. | Registro continuo, no solo declaración de Scrum. |
 | Requisitos detallados de usuario/técnicos | Casos y contratos comunes; consulta al rubro. | Trazabilidad de RF a vista/API/prueba. |
-| Arquitectura | React/FastAPI/PostgreSQL y Firebase de identidad separado. | Documentación conciliada y servicios verificados. |
+| Arquitectura | Laravel/Blade/PostgreSQL (objetivo; base parcial en `laravel/`), Firebase de identidad separado; React/FastAPI como código previo. | Documentación conciliada y servicios verificados en la base Laravel. |
 | Prototipos | Vistas ATLAS adaptadas al flujo TOPWEB, incluidas admin y ficha conjunta. | Inventario y prototipo revisado antes de conectar datos. |
 | Código fuente | Base conservada y adaptación en repositorio TOPWEB. | Historial de cambios propios y procedencia explícita. |
 | Control de versiones | Ramas por bloque, PR y revisiones. | Commit/PR verificable, sin atribución falsa de contribuciones. |
