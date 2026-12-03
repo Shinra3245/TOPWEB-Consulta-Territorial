@@ -335,20 +335,23 @@ async def import_observaciones(request: Request, session: Session = Depends(get_
         raise
     except Exception:
         raise APIError(415, "UNSUPPORTED_MEDIA_TYPE", "Se requiere multipart/form-data con un archivo CSV.") from None
-    archivo = form.get("archivo")
-    if archivo is None or not hasattr(archivo, "read"):
-        raise APIError(415, "UNSUPPORTED_MEDIA_TYPE", "Falta la parte `archivo` con el CSV.")
-    ctype = (archivo.content_type or "").split(";")[0].strip().lower()
-    if ctype not in ("text/csv", "application/csv", "application/vnd.ms-excel"):
-        raise APIError(415, "UNSUPPORTED_MEDIA_TYPE", "La parte `archivo` debe ser text/csv.")
-    contenido = await archivo.read()
     try:
-        insertadas = importacion.importar(session, contenido)
-    except importacion.ImportacionInvalida as exc:
-        session.rollback()
-        msg = "El archivo contiene errores; no se guardó ninguna fila."
-        if exc.total > len(exc.errores):
-            msg += f" Se muestran {len(exc.errores)} de {exc.total} errores."
-        raise APIError(422, "VALIDATION_ERROR", msg, details=[e.a_dict() for e in exc.errores]) from None
-    _commit(session, "Una observación del lote ya existe (colisión concurrente); no se guardó ninguna fila.")
+        archivo = form.get("archivo")
+        if archivo is None or not hasattr(archivo, "read"):
+            raise APIError(415, "UNSUPPORTED_MEDIA_TYPE", "Falta la parte `archivo` con el CSV.")
+        ctype = (archivo.content_type or "").split(";")[0].strip().lower()
+        if ctype not in ("text/csv", "application/csv", "application/vnd.ms-excel"):
+            raise APIError(415, "UNSUPPORTED_MEDIA_TYPE", "La parte `archivo` debe ser text/csv.")
+        contenido = await archivo.read()
+        try:
+            insertadas = importacion.importar(session, contenido)
+        except importacion.ImportacionInvalida as exc:
+            session.rollback()
+            msg = "El archivo contiene errores; no se guardó ninguna fila."
+            if exc.total > len(exc.errores):
+                msg += f" Se muestran {len(exc.errores)} de {exc.total} errores."
+            raise APIError(422, "VALIDATION_ERROR", msg, details=[e.a_dict() for e in exc.errores]) from None
+        _commit(session, "Una observación del lote ya existe (colisión concurrente); no se guardó ninguna fila.")
+    finally:
+        await form.close()  # cierra los archivos temporales en éxito y en error
     return {"insertadas": insertadas}

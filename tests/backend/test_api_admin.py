@@ -460,3 +460,145 @@ def test_concurrencia_borrar_localidad_vs_alta_observacion(api, session):
     huerfanas = session.scalar(select(func.count()).select_from(Observacion).where(~Observacion.localidad_id.in_(select(Localidad.id))))
     assert huerfanas == 0  # nunca queda una observación sin localidad
     assert (res["d"], res["p"]) in {(204, 422), (204, 409), (409, 201)}, res
+
+
+# --- Entradas adversas, caída de BD y cierre de archivos (revisión PR #15) -----------------
+def test_import_valor_de_miles_de_digitos_422_sin_500(api, session):
+    """int() de >4300 dígitos lanza ValueError: la longitud se acota antes de convertir."""
+    enorme = "9" * 100_000  # cabe en 2 MiB y cumple [0-9]+
+    texto = (CSV_H + f"011000001,Árbol,IND_A,2020,persona,{enorme},DISPONIBLE,F1\n"
+             + "011000002,Zeta,IND_A,2020,persona,5,DISPONIBLE,F1\n")
+    assert len(texto) < importacion_max()
+    r = csv_post(api, texto)
+    assert r.status_code == 422, r.text[:200]
+    assert codigos(r) == [(2, "valor", "VALOR_INVALIDO")]
+    assert n(session, Observacion) == 0  # la fila 3 válida tampoco se guardó
+    # justo en el límite: 19 dígitos > BIGINT_MAX y 20 dígitos son 422; BIGINT_MAX exacto es válido
+    for v, ok in (("9223372036854775807", True), ("9223372036854775808", False), ("1" * 20, False), ("0" * 25, False)):
+        r = csv_post(api, CSV_H + f"011000001,Árbol,IND_A,2020,persona,{v},DISPONIBLE,F1\n")
+        assert (r.status_code == 201) == ok, (v, r.status_code)
+        if ok:
+            session.query(Observacion).delete()
+            session.commit()
+
+
+def importacion_max():
+    from app.api.v1.admin import MAX_BYTES
+    return MAX_BYTES
+
+
+def test_import_otras_entradas_adversas(api, session):
+    cuerpos = [
+        CSV_H + "011000001,Árbol,IND_A,2020,persona,١٢٣,DISPONIBLE,F1\n",   # dígitos no ASCII
+        CSV_H + "011000001,Árbol,IND_A,٢٠٢٠,persona,1,DISPONIBLE,F1\n",
+        CSV_H + "011000001,Árbol,IND_A,2020,persona,1,DISPONIBLE," + "F" * 200_000 + "\n",
+        CSV_H + "\x00,\x00,\x00,\x00,\x00,\x00,\x00,\x00\n",
+        CSV_H + "011000001,Árbol,IND_A,2020,persona,-1,DISPONIBLE,F1\n",
+    ]
+    for t in cuerpos:
+        r = csv_post(api, t)
+        assert r.status_code == 422, (t[:60], r.status_code, r.text[:120])
+    assert n(session, Observacion) == 0
+
+
+class _Caida(Exception):
+    pass
+
+
+def _operacional():
+    from sqlalchemy.exc import OperationalError
+    return OperationalError("SELECT secreto", {"p": "contraseña-secreta"}, Exception("host=db.interno user=admin password=hunter2"))
+
+
+def _sin_fugas(r):
+    assert r.status_code == 503 and r.json()["error"] == "DEPENDENCY_UNAVAILABLE", (r.status_code, r.text)
+    for pista in ("hunter2", "secret", "db.interno", "SELECT", "password"):
+        assert pista.lower() not in r.text.lower()
+
+
+@pytest.mark.parametrize("op", [o for o in OPS if o[0] != "post" or o[1] != IMP], ids=lambda o: f"{o[0]} {o[1]}")
+def test_caida_de_bd_durante_consulta_503(api, monkeypatch, op):
+    from sqlalchemy.orm import Session
+    originales = {"execute": Session.execute, "scalar": Session.scalar}
+    llamadas = {"n": 0}
+
+    def envolver(nombre):
+        def f(self, *a, **k):
+            llamadas["n"] += 1
+            if llamadas["n"] >= 2:  # la 1.ª consulta es la del rol; las siguientes, la operación
+                raise _operacional()
+            return originales[nombre](self, *a, **k)
+        return f
+
+    monkeypatch.setattr(Session, "execute", envolver("execute"))
+    monkeypatch.setattr(Session, "scalar", envolver("scalar"))
+    _sin_fugas(llamar(api, op, adm()))
+
+
+def test_caida_de_bd_en_commit_503_y_sin_cambios(api, session, monkeypatch):
+    from sqlalchemy.orm import Session
+    original = Session.commit
+
+    def commit_falla(self):
+        self.rollback()
+        raise _operacional()
+
+    antes = n(session, Localidad)
+    monkeypatch.setattr(Session, "commit", commit_falla)
+    for op in (OPS[0], OPS[3], OPS[6], OPS[9]):
+        _sin_fugas(llamar(api, op, adm()))
+    _sin_fugas(csv_post(api, OK2))
+    monkeypatch.setattr(Session, "commit", original)
+    assert n(session, Localidad) == antes and n(session, Observacion) == 0
+    # la API se recupera cuando la base vuelve
+    assert api.post(OBS, json=OBS_OK, headers=adm()).status_code == 201
+
+
+def test_caida_de_bd_durante_validacion_de_importacion_503(api, session, monkeypatch):
+    def cae(sess, claves):
+        raise _operacional()
+
+    monkeypatch.setattr(importacion, "_buscar_existentes", cae)
+    _sin_fugas(csv_post(api, OK2))
+    assert n(session, Observacion) == 0
+
+
+def test_multipart_se_cierra_en_exito_y_en_error(api, monkeypatch):
+    from starlette.datastructures import FormData, UploadFile
+    cerrados = []
+    orig_form, orig_up = FormData.close, UploadFile.close
+
+    async def form_close(self):
+        cerrados.append("form")
+        await orig_form(self)
+
+    async def up_close(self):
+        cerrados.append("archivo")
+        await orig_up(self)
+
+    monkeypatch.setattr(FormData, "close", form_close)
+    monkeypatch.setattr(UploadFile, "close", up_close)
+    for texto, estado in ((OK2, 201), (OK2, 422), (CSV_H, 422), ("a,b\n", 422), (b"\xff\xfe", 422)):
+        cerrados.clear()
+        assert csv_post(api, texto).status_code == estado
+        assert "form" in cerrados and "archivo" in cerrados, (estado, cerrados)
+    # error por tipo de parte incorrecto (415): también se cierra
+    cerrados.clear()
+    assert csv_post(api, OK2, ctype="image/png").status_code == 415
+    assert "archivo" in cerrados
+    # error por colisión/caída en commit
+    from sqlalchemy.orm import Session
+    cerrados.clear()
+    from sqlalchemy import delete
+    with api.app.dependency_overrides[get_session_factory]()() as limpia:
+        limpia.execute(delete(Observacion))
+        limpia.commit()
+    monkeypatch.setattr(Session, "commit", lambda self: (_ for _ in ()).throw(_operacional()))
+    assert csv_post(api, OK2).status_code == 503
+    assert "archivo" in cerrados
+
+
+def test_json_malformado_sin_credenciales_400_documentado(api):
+    """Excepción conocida y documentada: FastAPI lee el cuerpo antes de resolver la autenticación."""
+    r = api.post("/api/v1/admin/localidades", content=b"{", headers={"content-type": "application/json"})
+    assert r.status_code == 400

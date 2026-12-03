@@ -128,7 +128,8 @@ def importar(session: Session, contenido: bytes) -> int:
             err(n, "estado", "ESTADO_INVALIDO", "El estado debe ser DISPONIBLE, SIN_DATO, RESERVADO o NO_APLICA.")
         val = None
         if estado == "DISPONIBLE":
-            if not re.fullmatch(r"[0-9]+", valor) or int(valor) > BIGINT_MAX:
+            # longitud acotada ANTES de convertir: int() de miles de dígitos lanza ValueError (límite de Python)
+            if not re.fullmatch(r"[0-9]{1,19}", valor) or int(valor) > BIGINT_MAX:
                 err(n, "valor", "VALOR_INVALIDO" if valor else "ESTADO_VALOR_INCONSISTENTE",
                     "DISPONIBLE exige un entero mayor o igual a 0, sin separadores ni decimales." if valor
                     else "Estado DISPONIBLE exige un valor (0 es un valor válido).")
