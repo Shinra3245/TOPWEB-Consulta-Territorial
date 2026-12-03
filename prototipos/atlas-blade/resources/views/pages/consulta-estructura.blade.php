@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Estructura de consulta · Consulta Territorial (Prototipo Blade)')
-@section('meta_description', 'Maqueta estructural de la vista de consulta territorial en Blade y CSS basada en ATLAS, sin datos inventados ni controles falsamente funcionales.')
+@section('title', 'Estructura de consulta · Consulta Territorial')
+@section('meta_description', 'Maqueta estructural de la vista de consulta territorial basada en ATLAS, sin datos inventados ni controles falsamente funcionales.')
 
 @section('content')
 @php
@@ -24,14 +24,14 @@
       </div>
       <h2>Contenedor de mapa de puntos</h2>
       <p style="max-width: 420px; margin-bottom: 14px;">
-        Espacio reservado para integrar Leaflet con coordenadas válidas del catálogo de 20 localidades de Celaya.
-        No se renderizan puntos inventados ni polígonos calculados como límites oficiales.
+        Espacio reservado para mostrar coordenadas válidas del catálogo de 20 localidades de Celaya.
+        No se dibujan puntos inventados ni polígonos calculados como límites oficiales.
       </p>
-      <span class="status-pill status-pill-warn">Pendiente: catálogo en servidor y capa Leaflet</span>
+      <span class="status-pill status-pill-warn">Prototipo: mapa y catálogo pendientes de conexión</span>
     </div>
 
     <div class="workspace-map-footer">
-      <span>Catálogo no conectado en este prototipo independiente</span>
+      <span>Catálogo sin conectar en este prototipo visual</span>
       <a href="{{ $inicioUrl }}#alcance" style="font-weight: 800; color: #067b8a;">Alcance y reglas de datos ↗</a>
     </div>
   </section>
@@ -39,19 +39,19 @@
   {{-- COLUMNA DERECHA · PANEL DE CONSULTA (controles deshabilitados de forma explícita) --}}
   <section class="workspace-panel" aria-labelledby="workspace-panel-title">
     <div>
-      <span class="eyebrow" style="margin-bottom: 8px;">MAQUETA ESTRUCTURAL · SIN CONEXIÓN A SERVIDOR</span>
+      <span class="eyebrow" style="margin-bottom: 8px;">PROTOTIPO VISUAL · CONTROLES INACTIVOS</span>
       <h1 id="workspace-panel-title" style="font-size: clamp(24px, 2.2vw, 32px); margin-bottom: 8px;">
         Consulta de localidad y comparación A/B
       </h1>
       <p style="margin-bottom: 0; font-size: 14.5px;">
-        Esta vista conserva la disposición en dos columnas de ATLAS para integrarse a rutas y controladores Laravel.
-        Todos los controles de consulta están deshabilitados intencionalmente para no simular datos ni resultados.
+        Esta vista conserva la disposición en dos columnas de referencia.
+        Todos los controles de consulta permanecen deshabilitados para no simular datos ni resultados.
       </p>
     </div>
 
     @include('partials.notice', [
       'tone' => 'warning',
-      'message' => '<strong>Controles deshabilitados:</strong> la búsqueda, el detalle, la comparación A/B y la descarga PDF requieren sesión verificada en servidor y base de datos PostgreSQL.'
+      'message' => '<strong>Controles inactivos en este prototipo:</strong> la búsqueda, el detalle, la comparación A/B y la descarga de fichas requieren acceso verificado y conexión al servicio de datos.'
     ])
 
     <form aria-label="Filtros estructurales de consulta (deshabilitados)" onsubmit="return false;">
@@ -61,7 +61,7 @@
           <input
             id="filtro-localidad"
             type="search"
-            placeholder="Deshabilitado — requiere catálogo desde servidor"
+            placeholder="Inactivo — requiere catálogo conectado"
             disabled
             aria-disabled="true"
           >
@@ -122,13 +122,13 @@
 
     <div class="panel-actions">
       <button type="button" class="button button-primary" disabled aria-disabled="true">
-        Consultar localidad (pendiente)
+        Consultar localidad (inactivo)
       </button>
       <button type="button" class="button button-outline" disabled aria-disabled="true">
-        Comparar A/B (pendiente)
+        Comparar A/B (inactivo)
       </button>
       <button type="button" class="button button-outline" disabled aria-disabled="true">
-        Descargar ficha PDF (pendiente)
+        Descargar ficha PDF (inactivo)
       </button>
       <a class="button button-white" href="{{ $inicioUrl }}">
         ← Volver al inicio

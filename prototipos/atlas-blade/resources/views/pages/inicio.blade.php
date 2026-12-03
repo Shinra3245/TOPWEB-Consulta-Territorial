@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Consulta Territorial · Celaya (ITER 2020) — Prototipo Blade')
-@section('meta_description', 'Prototipo visual en Blade y CSS de Consulta Territorial basado en ATLAS: 20 localidades de Celaya (11007) y tres indicadores censales ITER 2020 con trazabilidad.')
+@section('title', 'Consulta Territorial · Celaya (ITER 2020)')
+@section('meta_description', 'Prototipo visual de Consulta Territorial basado en ATLAS: consulta y comparación de indicadores censales ITER 2020 en 20 localidades de Celaya (11007).')
 
 @section('content')
 @php
@@ -24,7 +24,7 @@
           <em>con trazabilidad visible.</em>
         </h1>
         <p>
-          Plataforma académica para consultar y comparar tres conteos del ITER 2020
+          Consulta y compara tres conteos del ITER 2020
           (<code>POBTOT</code>, <code>VIVPAR_HAB</code> y <code>VPH_C_ELEC</code>)
           en 20 localidades de Celaya, conservando fuente, periodo, unidad, universo y faltantes explícitos.
         </p>
@@ -93,11 +93,11 @@
               <p class="preview-map-note">
                 Reservado para coordenadas válidas del catálogo. Nunca se inventan marcadores ni polígonos oficiales.
               </p>
-              <span class="preview-map-caption">SIN TESELAS EN ESTE PROTOTIPO</span>
+              <span class="preview-map-caption">SIN CAPA CARGADA EN ESTE PROTOTIPO</span>
             </div>
           </div>
           <div class="preview-bottom">
-            <span>Prototipo independiente Blade/CSS · Sin conexión a BD ni autenticación</span>
+            <span>Prototipo visual independiente · Controles de consulta inactivos</span>
             <a href="{{ $consultaUrl }}">
               Abrir vista
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -162,16 +162,16 @@
 
     @include('partials.notice', [
       'tone' => 'warning',
-      'message' => '<strong>Alcance preliminar y estado del prototipo:</strong> Consulta Territorial describe contexto demográfico y habitacional; no sustituye estudios técnicos, permisos ni dictámenes de aptitud para construir. Esta vista Blade es un prototipo visual independiente sin conexión a base de datos ni autenticación activa.'
+      'message' => '<strong>Alcance preliminar y estado del prototipo:</strong> Consulta Territorial describe contexto demográfico y habitacional; no sustituye estudios técnicos, permisos ni dictámenes de aptitud para construir. Esta pantalla es un prototipo visual sin datos cargados ni acceso activo.'
     ])
   </div>
 
   {{-- CAPACIDADES PRINCIPALES --}}
   <section class="section container" id="capacidades" aria-labelledby="capacidades-title">
     <div class="section-heading">
-      <span class="eyebrow">FUNCIONALIDADES PREVISTAS EN LA PROPUESTA</span>
+      <span class="eyebrow">FUNCIONALIDADES DE LA PRIMERA VERSIÓN</span>
       <h2 id="capacidades-title">Qué permitirá <em>consultar</em></h2>
-      <p>Estructura de módulos alineada a los requisitos RF-01 a RF-08 de Consulta Territorial, conservando el lenguaje visual de ATLAS.</p>
+      <p>Capacidades previstas para la primera versión académica, con fuentes, periodos y limitaciones visibles en cada pantalla.</p>
     </div>
 
     <div class="feature-grid">
@@ -199,7 +199,7 @@
             <rect x="20" y="48" width="108" height="10" rx="4" fill="#ffffff" fill-opacity="0.16"/>
             <rect x="20" y="68" width="124" height="10" rx="4" fill="#ffffff" fill-opacity="0.16"/>
           </svg>
-          <small>RF-02 · RF-03 · CELAYA 11007</small>
+          <small>CELAYA · 11007 · CATÁLOGO</small>
         </div>
       </a>
 
@@ -228,7 +228,7 @@
             <rect x="36" y="36" width="60" height="10" rx="4" fill="#8de4ef" fill-opacity="0.7"/>
             <rect x="188" y="36" width="60" height="10" rx="4" fill="#f6c478" fill-opacity="0.7"/>
           </svg>
-          <small>RF-04 · MISMOS CRITERIOS</small>
+          <small>MISMOS CRITERIOS · A Y B</small>
         </div>
       </a>
 
@@ -248,7 +248,7 @@
           </svg>
         </div>
         <h3>Fichas PDF y administración</h3>
-        <p>Descarga de fichas individuales y comparativas desde el servidor, gestión de catálogos e importación CSV atómica de 8 columnas para administradores.</p>
+        <p>Descarga de fichas individuales y comparativas con fuentes y faltantes, junto con mantenimiento de catálogos y carga validada de lotes CSV para administradores.</p>
         <div class="feature-illustration" aria-hidden="true">
           <svg viewBox="0 0 320 130" fill="none">
             <rect x="78" y="16" width="164" height="90" rx="8" fill="#ffffff" fill-opacity="0.16" stroke="#9be4ef" stroke-opacity="0.5"/>
@@ -256,7 +256,7 @@
             <rect x="96" y="54" width="128" height="8" rx="4" fill="#ffffff" fill-opacity="0.22"/>
             <rect x="96" y="70" width="112" height="8" rx="4" fill="#ffffff" fill-opacity="0.22"/>
           </svg>
-          <small>RF-05 · RF-06 · RF-07</small>
+          <small>FICHAS · CATÁLOGOS · CSV</small>
         </div>
       </a>
     </div>
@@ -268,14 +268,14 @@
       <div class="section-heading">
         <span class="eyebrow">DE LA LOCALIDAD A LA FICHA DOCUMENTADA</span>
         <h2 id="como-funciona-title">Así <em>funciona</em></h2>
-        <p>Recorrido previsto para la integración en la base Laravel/Blade, manteniendo verificación de roles en el servidor.</p>
+        <p>Un recorrido claro con acceso controlado por perfil y trazabilidad visible en cada paso.</p>
       </div>
 
       <div class="steps-grid">
         <article class="step-card">
           <span class="step-number">01</span>
-          <h3>Acceso verificado en servidor</h3>
-          <p>El servidor resuelve el rol (<code>consulta</code> o <code>administrador</code>) sin autorregistro público ni selección en cliente.</p>
+          <h3>Acceso con perfil verificado</h3>
+          <p>El acceso valida la cuenta y asigna permisos de consulta o administración desde el servidor, sin selección manual de perfil.</p>
           <span class="step-arrow" aria-hidden="true">→</span>
         </article>
 
@@ -296,7 +296,7 @@
         <article class="step-card">
           <span class="step-number">04</span>
           <h3>Comparación A/B y ficha PDF</h3>
-          <p>Contrasta dos localidades distintas bajo el mismo periodo y descarga la ficha generada por el servidor.</p>
+          <p>Contrasta dos localidades distintas bajo el mismo periodo y descarga la ficha documentada con sus fuentes.</p>
         </article>
       </div>
 
@@ -307,52 +307,52 @@
     </div>
   </section>
 
-  {{-- ALCANCE Y PERFILES --}}
+  {{-- ALCANCE Y ETAPAS --}}
   <section class="section container" id="alcance" aria-labelledby="alcance-title">
     <div class="section-heading">
       <span class="eyebrow">ALCANCE Y PERFILES DEL SISTEMA</span>
-      <h2 id="alcance-title">Qué cubre y qué <em>excluye</em></h2>
-      <p>Delimitación documentada para el proyecto académico TOPWEB, separando requisitos de la propuesta frente a módulos de ATLAS que no se trasladan.</p>
+      <h2 id="alcance-title">Primera versión y <em>ampliaciones</em></h2>
+      <p>Separación explícita entre la primera versión académica y las capacidades adicionales derivadas de ATLAS sujetas a validación posterior.</p>
     </div>
 
     <div class="audience-grid">
       <article class="audience-card">
         <div class="audience-banner">
-          <span class="audience-tag">Rol consulta</span>
+          <span class="audience-tag">Rol consulta · v1</span>
         </div>
         <div class="audience-copy">
           <h3>Consulta y detalle</h3>
-          <p>Acceso a catálogo, mapa de puntos disponibles, detalle de los tres indicadores ITER 2020 y metadatos de fuente.</p>
+          <p>Catálogo de 20 localidades de Celaya, mapa de puntos disponibles, detalle de los tres indicadores ITER 2020 y metadatos de fuente.</p>
         </div>
       </article>
 
       <article class="audience-card">
         <div class="audience-banner">
-          <span class="audience-tag">Rol consulta</span>
+          <span class="audience-tag">Rol consulta · v1</span>
         </div>
         <div class="audience-copy">
           <h3>Comparación y fichas PDF</h3>
-          <p>Comparación A/B con A ≠ B en el mismo periodo y descarga de fichas individuales o comparativas.</p>
+          <p>Comparación A/B con localidades distintas en el mismo periodo y descarga de fichas individuales o comparativas.</p>
         </div>
       </article>
 
       <article class="audience-card">
         <div class="audience-banner">
-          <span class="audience-tag">Rol administrador</span>
+          <span class="audience-tag">Rol administrador · v1</span>
         </div>
         <div class="audience-copy">
           <h3>Catálogos e importación CSV</h3>
-          <p>Mantenimiento de localidades, indicadores, fuentes y observaciones, más importación CSV atómica de 8 columnas.</p>
+          <p>Mantenimiento de localidades, indicadores, fuentes y observaciones, más importación CSV validada en bloque.</p>
         </div>
       </article>
 
       <article class="audience-card">
         <div class="audience-banner">
-          <span class="audience-tag">Fuera de alcance</span>
+          <span class="audience-tag">Etapa posterior</span>
         </div>
         <div class="audience-copy">
-          <h3>Módulos excluidos de ATLAS</h3>
-          <p>No incluye riesgos, dictámenes, ML histórico, asistente Geo, planes comerciales, pagos ni registro público.</p>
+          <h3>Ampliaciones ATLAS en evaluación</h3>
+          <p>Pantallas y funciones adicionales derivadas de ATLAS (no implementadas): sujetas a validación de fuentes, permisos, seguridad y viabilidad, sin prometer predicciones ni dictámenes.</p>
         </div>
       </article>
     </div>
@@ -367,7 +367,7 @@
 
     <div class="faq-grid">
       <details>
-        <summary>¿Qué cobertura geográfica y temporal tiene Consulta Territorial?</summary>
+        <summary>¿Qué cobertura geográfica y temporal tiene la primera versión?</summary>
         <p>La primera versión cubre 20 localidades del municipio de Celaya, Guanajuato (clave municipal <code>11007</code>), con tres variables del ITER 2020 (<code>POBTOT</code>, <code>VIVPAR_HAB</code> y <code>VPH_C_ELEC</code>). Los datos de 2020 se muestran con su año de referencia, nunca como mediciones actuales.</p>
       </details>
 
@@ -382,8 +382,8 @@
       </details>
 
       <details>
-        <summary>¿Qué funciona y qué falta en este prototipo Blade?</summary>
-        <p>Este prototipo valida únicamente estructura visual, navegación, responsividad (1440 px y 390 px) y plantillas Blade/CSS integrables. No ejecuta autenticación, consultas a PostgreSQL, mapas Leaflet en vivo, exportación PDF ni carga CSV.</p>
+        <summary>¿Qué está activo en este prototipo visual?</summary>
+        <p>Este prototipo muestra únicamente la estructura visual y la navegación entre pantallas. El acceso por cuenta, el catálogo real, el mapa interactivo, la comparación A/B, las fichas PDF, la administración y cualquier ampliación posterior permanecen inactivos hasta su integración y validación.</p>
       </details>
     </div>
   </section>
@@ -391,13 +391,13 @@
   {{-- CIERRE --}}
   <section class="container closing-cta topo-background" aria-labelledby="closing-title">
     <div>
-      <span class="eyebrow">APORTACIÓN INTEGRABLE EN LARAVEL / BLADE</span>
+      <span class="eyebrow">PROTOTIPO VISUAL DE INTERFAZ</span>
       <h2 id="closing-title">
         Revisa la estructura
         <br>
         <em>antes de conectar datos.</em>
       </h2>
-      <p>Inspecciona la maqueta del espacio de consulta (mapa y panel lateral) con controles explícitamente deshabilitados hasta su integración.</p>
+      <p>Inspecciona la maqueta del espacio de consulta (mapa y panel lateral) con controles explícitamente inactivos hasta conectar el servicio.</p>
     </div>
     <div class="closing-cta-actions">
       <a class="button button-primary" href="{{ $consultaUrl }}">

@@ -46,7 +46,7 @@
             type="button"
             class="public-pages-trigger"
             data-more-trigger
-            aria-label="Abrir vistas y estado del prototipo"
+            aria-label="Abrir vistas del prototipo"
             aria-controls="public-pages-panel"
             aria-expanded="false"
           >
@@ -56,7 +56,7 @@
             </svg>
           </button>
           <div class="public-pages-panel" id="public-pages-panel" aria-label="Vistas del prototipo">
-            <span class="public-pages-heading">ESTRUCTURA INTEGRABLE (BLADE)</span>
+            <span class="public-pages-heading">VISTAS DEL PROTOTIPO</span>
             <a href="{{ $consultaUrl }}" @if($currentPage === 'consulta') aria-current="page" @endif>
               <span class="public-pages-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -77,8 +77,8 @@
                 </svg>
               </span>
               <span class="public-pages-copy">
-                <strong>Acceso y roles (pendiente)</strong>
-                <small>Se integrará con autenticación y roles en servidor</small>
+                <strong>Acceso y permisos (inactivo)</strong>
+                <small>Validación de cuenta y perfil pendiente de habilitar</small>
               </span>
             </div>
             <div class="public-pages-disabled" aria-disabled="true">
@@ -89,8 +89,8 @@
                 </svg>
               </span>
               <span class="public-pages-copy">
-                <strong>Fichas PDF y administración CSV (pendiente)</strong>
-                <small>Requiere endpoints de servidor y persistencia</small>
+                <strong>Fichas y administración (inactivo)</strong>
+                <small>Disponible cuando el servicio de datos esté conectado</small>
               </span>
             </div>
           </div>
@@ -104,12 +104,12 @@
         </div>
       @endif
 
-      <span class="header-access-badge" title="Autenticación no habilitada en este prototipo independiente">
+      <span class="header-access-badge" title="Acceso no habilitado en este prototipo visual">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
         </svg>
-        Acceso: pendiente de integración
+        Acceso inactivo (prototipo)
       </span>
 
       @if($headerContext === 'landing')
