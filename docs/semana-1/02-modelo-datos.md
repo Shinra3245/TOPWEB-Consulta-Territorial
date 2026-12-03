@@ -113,7 +113,7 @@ Latitud/longitud deben estar ambas presentes o ambas nulas. Su formato de origen
 | clave | varchar(30) | No | UK; inicialmente `POBTOT`, `VIVPAR_HAB` o `VPH_C_ELEC`. |
 | descripcion | text | No | Definición documentada en el diccionario de la fuente; no presentar una interpretación propia como definición oficial. |
 | unidad | varchar(20) | No | `persona` para POBTOT; `vivienda` para las otras dos variables. |
-| universo | text | No | Población/unidades incluidas y excluidas según la fuente; validación documental pendiente. |
+| universo | text | No | Población/unidades incluidas y excluidas según la fuente; para los tres indicadores iniciales se usa el texto literal del diccionario oficial ITER (ver `04-fuentes-calidad.md` §8). |
 
 No se añaden indicadores derivados. `VIVPAR_HAB` y `VPH_C_ELEC` no deben suponerse universos idénticos; el primero excluye viviendas sin información de ocupantes y el segundo puede incluirlas según su definición censal. No imponer una desigualdad entre sus conteos ni derivar cobertura/ocupación mediante división directa.
 

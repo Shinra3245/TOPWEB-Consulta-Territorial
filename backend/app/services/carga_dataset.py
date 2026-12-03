@@ -42,36 +42,46 @@ MUNICIPIO = ("11007", "Celaya")  # prefijo CVEGEO y nombre del alcance del datas
 LAT_RANGO = (Decimal("19.8"), Decimal("21.9"))
 LON_RANGO = (Decimal("-102.2"), Decimal("-99.5"))
 
-FECHA_CONSULTA = dt.date(2026, 11, 23)  # descarga y contraste del ZIP ITER (docs/semana-1/04-fuentes-calidad.md §7)
-EDICION = "Censo de Población y Vivienda 2020"
-INSTITUCION = "Instituto Nacional de Estadística y Geografía (INEGI)"
+# Fecha de la consulta de la fuente efectivamente usada: la descarga y el contraste del ZIP ITER Guanajuato,
+# registrados en docs/semana-1/04-fuentes-calidad.md §7 (SHA-256 d8e060db…2179c). Ese mismo SHA-256 se
+# reverificó el 2026-12-02 (ver docs/semana-1/04-fuentes-calidad.md §8); no se atribuye otra fecha.
+FECHA_CONSULTA = dt.date(2026, 11, 23)
+# Metadatos del ZIP: «modified: 2022-05-19»; diccionario «Cuarta edición».
+EDICION = "Datos oportunos; diccionario cuarta edición; metadatos modificados el 2022-05-19"
+INSTITUCION = "Instituto Nacional de Estadística y Geografía, INEGI"
 ENLACE = "https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip"
 
 FUENTES = {
     "INEGI_CENSO_2020": dict(
         institucion=INSTITUCION,
-        titulo="Principales resultados por localidad (ITER) 2020, Guanajuato",
+        titulo="Principales resultados por localidad (ITER) del Censo de Población y Vivienda 2020. Datos oportunos. Guanajuato",
         enlace=ENLACE, edicion=EDICION, fecha_consulta=FECHA_CONSULTA,
     ),
     "INEGI_ITER_2020_GUANAJUATO": dict(
         institucion=INSTITUCION,
-        titulo="ITER 2020 Guanajuato: LATITUD y LONGITUD de localidad (grados-minutos-segundos del ITER convertidos a grados decimales)",
+        titulo="ITER 2020 Guanajuato: LATITUD y LONGITUD de localidad (grados, minutos y segundos del ITER convertidos a grados decimales)",
         enlace=ENLACE, edicion=EDICION, fecha_consulta=FECHA_CONSULTA,
     ),
 }
-# Universos redactados según docs/semana-1 (02-modelo-datos.md §indicador); su validación documental sigue pendiente.
+# Descripción y universo: TEXTO LITERAL del diccionario de datos oficial del ZIP
+# (iter_11_cpv2020/diccionario_datos/diccionario_datos_iter_11CSV20.csv, columnas «Indicador» y «Descripción»,
+# filas Núm. 1, 227 y 242). `scripts/datos/verificar_diccionario_iter.py` lo compara contra el ZIP.
+# La unidad (persona/vivienda) no figura en el diccionario: se deduce del conteo y la fijó el equipo.
 INDICADORES = {
     "POBTOT": dict(
-        descripcion="Población total", unidad="persona",
-        universo="Personas que residen habitualmente en la localidad (Censo 2020). Validación documental pendiente.",
+        descripcion='Población total',
+        unidad="persona",
+        universo='Total de personas que residen habitualmente en el país, la entidad federativa, el municipio o la demarcación territorial y la localidad. Incluye la estimación del número de personas en viviendas particulares sin información de ocupantes. Incluye a la población que no especificó su edad.',
     ),
     "VIVPAR_HAB": dict(
-        descripcion="Viviendas particulares habitadas", unidad="vivienda",
-        universo="Viviendas particulares habitadas de la localidad (Censo 2020). No se asume idéntico al universo de VPH_C_ELEC. Validación documental pendiente.",
+        descripcion='Viviendas particulares habitadas',
+        unidad="vivienda",
+        universo='Viviendas particulares habitadas de cualquier clase: casa única en el terreno; casa que comparte terreno con otra(s); casa dúplex; departamento en edificio; vivienda en vecindad o cuartería; vivienda en cuarto de azotea de un edificio; local no construido para habitación, vivienda móvil; refugio y no especificado de vivienda particular. Excluye a las viviendas particulares sin información de ocupantes.',
     ),
     "VPH_C_ELEC": dict(
-        descripcion="Viviendas particulares habitadas con energía eléctrica", unidad="vivienda",
-        universo="Viviendas particulares habitadas con energía eléctrica (Censo 2020). No se asume idéntico al universo de VIVPAR_HAB. Validación documental pendiente.",
+        descripcion='Viviendas particulares habitadas que disponen de energía eléctrica',
+        unidad="vivienda",
+        universo='Viviendas particulares habitadas que tienen energía eléctrica. Comprende las viviendas particulares para las que se captaron las características de la vivienda, clasificadas como: casa única en el terreno; casa que comparte terreno con otra(s); casa dúplex; departamento en edificio; vivienda en vecindad o cuartería; vivienda en cuarto de azotea de un edificio y no especificado de vivienda particular. Incluye a las viviendas particulares sin información de ocupantes.',
     ),
 }
 _ENTERO = re.compile(r"^(0|[1-9][0-9]*)$")
