@@ -52,16 +52,32 @@ services:
       timeout: 4s
       retries: 20
 
-  api-simulada:                                  # SOLO demostración con Firebase SIMULADO (perfil `simulado`); sustituye a `api`
+  db-simulada:                                   # base SEPARADA y EFÍMERA de la simulación (perfil `simulado`): nunca toca `db`
+    profiles: ["simulado"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: simulada
+      POSTGRES_USER: topweb
+      POSTGRES_PASSWORD:
+    tmpfs: ["/var/lib/postgresql/data"]          # sin volumen ni puerto publicado: se pierde al parar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topweb -d simulada"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api-simulada:                                  # SOLO demostración con Firebase SIMULADO; sustituye a `api` (mismo puerto) y NO usa `db`
     profiles: ["simulado"]
     build: {context: ., dockerfile: docker/backend.Dockerfile, target: simulado}
     environment:
-      <<: *bd
+      POSTGRES_PASSWORD:
+      DB_HOST: db-simulada
+      DB_NOMBRE: simulada
       TOPWEB_SIMULADO: "1"
       TOPWEB_ENV: development
     ports:
       - "127.0.0.1:${API_PUERTO:-8018}:8018"
-    depends_on: {db: {condition: service_healthy}}
+    depends_on: {db-simulada: {condition: service_healthy}}
 
   frontend:
     build:

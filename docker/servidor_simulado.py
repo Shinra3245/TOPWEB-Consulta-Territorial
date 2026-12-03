@@ -1,8 +1,9 @@
 """API con Firebase SIMULADO para la demostración local en contenedor (perfil `simulado` de compose).
 
 NO verifica tokens reales: firma tokens con una clave RSA generada al arrancar (se pierde al reiniciar) y los acepta.
-Requiere TOPWEB_SIMULADO=1 (confirmación explícita) y DATABASE_URL de una base de DEMOSTRACIÓN ya migrada. Es idempotente:
-crea los dos usuarios ficticios y carga el dataset T02 solo si faltan; no borra nada. Escribe los tokens (1 h) en
+Requiere TOPWEB_SIMULADO=1 (confirmación explícita) y una base SEPARADA llamada `simulada` (servicio `db-simulada`, efímera):
+se niega a arrancar contra cualquier otra base (p. ej. la `topweb` real). Migra esa base, crea los dos usuarios ficticios
+y carga el dataset T02 si faltan; no borra nada. Escribe los tokens (1 h) en
 TOPWEB_TOKENS_FILE (0600, dentro del contenedor); no los imprime.
 """
 import json
@@ -12,6 +13,14 @@ import sys
 if os.environ.get("TOPWEB_SIMULADO") != "1":
     sys.exit("Este servidor usa Firebase SIMULADO. Defina TOPWEB_SIMULADO=1 para confirmarlo.")
 sys.path[:0] = ["/app/backend", "/app/simulado"]
+
+import subprocess  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
+
+_u = make_url(os.environ["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1))
+if _u.database != "simulada" or _u.host != "db-simulada":
+    sys.exit("La simulación solo se ejecuta contra la base separada `simulada` (host db-simulada); se rechaza otra base.")
+subprocess.run(["alembic", "upgrade", "head"], cwd="/app/backend", check=True)  # solo la base simulada
 
 import uvicorn  # noqa: E402
 from sqlalchemy import create_engine, select  # noqa: E402

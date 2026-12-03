@@ -43,3 +43,13 @@ def test_dockerfile_usuario_no_root_y_etapa_final_es_la_real():
     d = (RAIZ / "docker/backend.Dockerfile").read_text(encoding="utf-8")
     assert "USER topweb" in d and d.rstrip().splitlines()[-3].startswith("FROM base AS api")
     assert "env/.env" not in d and ".env" not in re.findall(r"COPY .*", d).__str__()
+
+
+def test_simulacion_aislada_en_base_y_servicio_propios():
+    s = C["services"]
+    assert s["db-simulada"]["profiles"] == ["simulado"] and s["db-simulada"]["tmpfs"] and "volumes" not in s["db-simulada"] and "ports" not in s["db-simulada"]
+    assert s["db-simulada"]["environment"]["POSTGRES_DB"] == "simulada" != s["db"]["environment"]["POSTGRES_DB"]
+    sim = s["api-simulada"]
+    assert set(sim["depends_on"]) == {"db-simulada"}  # nunca depende de la base real
+    assert sim["environment"]["DB_HOST"] == "db-simulada" and sim["environment"]["DB_NOMBRE"] == "simulada"
+    assert "db" not in str(sim["environment"].values()).split()
