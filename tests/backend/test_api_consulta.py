@@ -252,7 +252,7 @@ def test_openapi_coincide_con_contrato():
     raiz = BACKEND_DIR.parent
     p = subprocess.run([sys.executable, "-I", str(raiz / "scripts/verificar_contrato.py")], capture_output=True, text=True, cwd=raiz)
     assert p.returncode == 0, p.stderr + p.stdout
-    assert "'implementada': 6" in p.stdout
+    assert "'implementada': 19" in p.stdout
 
 
 def test_openapi_rutas_y_sin_header_authorization_expuesto(client):

@@ -21,11 +21,11 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 | `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | **implementada** |
 | `GET /indicadores` | consulta, administrador | propuesta |
 | `GET /comparaciones?localidad_a=&localidad_b=&periodo=` | consulta, administrador | **implementada** |
-| `POST /admin/localidades`; `PATCH`/`DELETE /admin/localidades/{cvegeo}` | administrador | propuesta |
-| `POST /admin/indicadores`; `PATCH`/`DELETE /admin/indicadores/{clave}` | administrador | propuesta |
-| `POST /admin/fuentes`; `PATCH`/`DELETE /admin/fuentes/{codigo}` | administrador | propuesta |
-| `POST /admin/observaciones`; `PATCH`/`DELETE /admin/observaciones/{cvegeo}/{indicador}/{periodo}` | administrador | propuesta |
-| `POST /admin/importaciones/observaciones` (multipart CSV) | administrador | propuesta |
+| `POST /admin/localidades`; `PATCH`/`DELETE /admin/localidades/{cvegeo}` | administrador | **implementada** (T09) |
+| `POST /admin/indicadores`; `PATCH`/`DELETE /admin/indicadores/{clave}` | administrador | **implementada** (T09) |
+| `POST /admin/fuentes`; `PATCH`/`DELETE /admin/fuentes/{codigo}` | administrador | **implementada** (T09) |
+| `POST /admin/observaciones`; `PATCH`/`DELETE /admin/observaciones/{cvegeo}/{indicador}/{periodo}` | administrador | **implementada** (T09) |
+| `POST /admin/importaciones/observaciones` (multipart CSV) | administrador | **implementada** (T09) |
 | `GET /fichas/localidades/{cvegeo}/pdf?periodo=` | consulta, administrador | propuesta |
 | `GET /fichas/comparacion/pdf?localidad_a=&localidad_b=&periodo=` | consulta, administrador | propuesta |
 
@@ -112,10 +112,10 @@ La versión aceptada fija las formas y reglas descritas en este documento y en e
 1. **Forma de lectura**: observaciones planas con `unidad`, `universo` y `nota` (propuesto, compatible con `ObservacionRead`) frente a anidar el indicador. Afecta a las vistas de detalle, comparación y fichas.
 2. **Fila ausente**: omitirla en el detalle y `null` en `a`/`b` (propuesto) frente a materializar `SIN_DATO`; y `404 PERIODO_NOT_FOUND` frente a `200` vacío para un periodo inexistente.
 3. **Campo `nota`** (fundamento de estados no disponibles, regla 3 de DEFINICION): confirmar que existe, si es obligatoria fuera de `DISPONIBLE` y, si debe importarse por CSV, aprobar el cambio de los ocho encabezados. Depende de la revisión y aceptación de los datos.
-4. **Métodos y CORS**: mantener `PATCH`/`DELETE` y ampliar CORS al implementar la administración, o usar solo `POST` (ver tabla CORS). Y `expose_headers` para `Content-Disposition` si front y API quedan en orígenes distintos.
+4. **Métodos y CORS**: resuelto en T09: `PATCH` y `DELETE` se mantienen y CORS los admite. Y `expose_headers` para `Content-Disposition` si front y API quedan en orígenes distintos.
 5. **Formato de listas**: `{"localidades"}` / `{"fuentes"}` (propuesto, sin cambiar el cliente actual) frente a `{"items"}` o arreglo plano; cualquier cambio exige actualizar `extraerLocalidades`/`extraerFuentes` y el YAML en el mismo acuerdo.
 6. **Fichas por `GET`** con las mismas consultas que la lectura (propuesto) frente a `POST` con cuerpo; y rutas finales.
-7. **Importación y administración**: tamaño máximo, tolerancia a BOM, tope de errores devueltos, rechazo (no upsert) de duplicados ya existentes, códigos por fila; si `POST /admin/indicadores` debe existir (el alcance son tres indicadores); y si CVEGEO debe validar el prefijo municipal `11007`, que hoy no se valida y depende de confirmar los datos oficiales.
+7. **Importación y administración** (T09 implementó valores provisionales: 2 MiB, 20 000 filas, BOM tolerado, 100 errores, duplicados existentes rechazados sin upsert, códigos por fila; **pendiente de acuerdo del equipo**, y el CSV solo puede importar `DISPONIBLE` porque no trae `nota`); si `POST /admin/indicadores` debe existir (el alcance son tres indicadores); y si CVEGEO debe validar el prefijo municipal `11007`, que hoy no se valida y depende de confirmar los datos oficiales.
 8. **`fecha_consulta`**: pasar de `str` libre a fecha ISO `AAAA-MM-DD` sin hora (propuesto) requiere cambiar el esquema; el modelo actual acepta cualquier cadena.
 9. **Documentación interactiva** (`/docs`, `/redoc`, `/openapi.json`) en producción: hoy siempre activa.
 

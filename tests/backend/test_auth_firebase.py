@@ -203,5 +203,12 @@ def test_rutas_de_consulta_protegidas_y_sin_rutas_extra(client, monkeypatch):
         r = client.get(ruta, headers=bearer(make_token("uid-admin")))  # sin FIREBASE_PROJECT_ID: fail-closed
         assert r.status_code == 503 and r.json()["error"] == "AUTH_UNAVAILABLE", ruta
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/localidades/{cvegeo}",
-                          "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready"}
+    assert {p for p in paths if "/admin/" not in p} == {
+        "/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/localidades/{cvegeo}",
+        "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready"}
+    # las rutas administrativas (T09) existen solo bajo /api/v1/admin y exigen rol administrador
+    assert {p for p in paths if "/admin/" in p} == {
+        "/api/v1/admin/localidades", "/api/v1/admin/localidades/{cvegeo}", "/api/v1/admin/indicadores",
+        "/api/v1/admin/indicadores/{clave}", "/api/v1/admin/fuentes", "/api/v1/admin/fuentes/{codigo}",
+        "/api/v1/admin/observaciones", "/api/v1/admin/observaciones/{cvegeo}/{indicador}/{periodo}",
+        "/api/v1/admin/importaciones/observaciones"}
