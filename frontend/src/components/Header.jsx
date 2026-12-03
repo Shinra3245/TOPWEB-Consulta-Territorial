@@ -6,7 +6,7 @@ export const RUTAS = [
   { id: "catalogo", etiqueta: "Catálogo", hash: "#/catalogo" },
   { id: "mapa", etiqueta: "Mapa", hash: "#/mapa" },
   { id: "comparar", etiqueta: "Comparar", hash: "#/comparar" },
-  { id: "prototipos", etiqueta: "Prototipos", hash: "#/prototipos" },
+  { id: "admin", etiqueta: "Administración", hash: "#/admin" },
   { id: "acceso", etiqueta: "Acceso", hash: "#/acceso" },
 ];
 

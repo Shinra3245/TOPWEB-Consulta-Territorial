@@ -254,3 +254,14 @@
   .ficha-tabla td::before { content: attr(data-label); display: block; color: var(--navy); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 }
 .enlace-invalido { overflow-wrap: anywhere; font-family: monospace; font-size: 12px; }
+
+/* Administración (T11) */
+.campo-admin textarea { width: 100%; padding: 8px 10px; border: 1px solid #bcb5a7; border-radius: 0; background: #ebe7dd; color: var(--navy); font: inherit; }
+.campo-admin [aria-invalid="true"] { border-color: var(--rust); outline: 1px solid var(--rust); }
+.campo-error { color: #8a2f1b; font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.admin-acciones { display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; }
+.admin-confirmar { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.admin-estado { min-height: 1.4em; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.admin-ok { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--navy); background: #e9efe9; font-size: 13px; overflow-wrap: anywhere; }
+.prototype-import code { overflow-wrap: anywhere; font-size: 12px; }
+@media (max-width: 800px) { .admin-acciones .button { width: 100%; justify-content: center; } }
