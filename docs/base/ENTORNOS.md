@@ -10,6 +10,7 @@ Las lee el backend desde el entorno; en desarrollo también desde `backend/.env`
 |---|---|---|---|---|
 | `TOPWEB_ENV` | usada | `development` (por omisión) | `test` | `production` (desactiva `.env` local y los orígenes CORS por defecto) |
 | `TOPWEB_HOST`, `TOPWEB_PORT` | usadas | `127.0.0.1`, `8018` | igual | los fija el contenedor/plataforma; escuchar en `0.0.0.0` solo dentro del contenedor |
+| `TOPWEB_MAX_BODY_BYTES`, `TOPWEB_DOCS` | usadas (T20) | por omisión 1 MiB y `auto` (docs activas) | ídem | `TOPWEB_DOCS=auto` desactiva `/docs`, `/redoc` y `/openapi.json` con `TOPWEB_ENV=production` (salvo `on`); ver [SEGURIDAD-OPERACION](SEGURIDAD-OPERACION.md) |
 | `TOPWEB_CORS_ORIGINS` | usada | opcional (se añaden `localhost:5188` y `127.0.0.1:5188`) | opcional | **obligatoria**: origen HTTPS exacto del frontend; `*` se ignora |
 | `DATABASE_URL` | usada por Alembic y por `get_current_user` (esquema `postgresql://`; sin ella, 503 `DEPENDENCY_UNAVAILABLE`); `/ready` la sondea (`SELECT 1` y revisión Alembic) | PostgreSQL local o contenedor desechable | BD de pruebas aparte, vacía por corrida | secreto de la plataforma |
 | `DATABASE_HOST/PORT/NAME/USER/PASSWORD` | reservadas (persistencia futura) | alternativa a `DATABASE_URL`; decidir una sola forma antes de configurar la BD | ídem | secreto |

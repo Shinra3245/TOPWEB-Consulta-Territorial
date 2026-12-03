@@ -93,6 +93,7 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 405 | `METHOD_NOT_ALLOWED` | **implementado** |
 | 409 | `CONFLICT` | Duplicado, concurrencia o borrado de recurso referenciado — **implementado** (T09) |
 | 413 / 415 | `FILE_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE` | CSV — **implementado** (T09); los límites concretos siguen provisionales |
+| 413 | `PAYLOAD_TOO_LARGE` | Cuerpo JSON de `POST`/`PATCH` administrativos mayor a `TOPWEB_MAX_BODY_BYTES` (1 MiB por omisión), contado en streaming — **implementado** (T20) |
 | 422 | `VALIDATION_ERROR` | **implementado** (`details` = errores de validación); en importación, `details` = lista `{fila, columna, codigo, mensaje}` |
 | 500 | `INTERNAL_ERROR` | **implementado** |
 | 503 | `NOT_CONFIGURED` | **implementado** (base) |

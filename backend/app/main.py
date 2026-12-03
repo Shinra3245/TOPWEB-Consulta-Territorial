@@ -15,6 +15,7 @@ from app.api.v1.health import router as root_health_router
 from app.api.v1.ready import router as root_ready_router
 from app.core.config import get_cors_origins, get_settings
 from app.core.errors import register_exception_handlers
+from app.core.limites import LimitarCuerpoMiddleware, docs_habilitada
 from app.core.logging import get_logger
 
 logger = get_logger("main")
@@ -23,6 +24,7 @@ logger = get_logger("main")
 def create_app() -> FastAPI:
     """Fábrica de la aplicación FastAPI."""
     settings = get_settings()
+    docs = docs_habilitada(settings.env)
 
     app = FastAPI(
         title=f"{settings.system_name} API",
@@ -31,10 +33,14 @@ def create_app() -> FastAPI:
             "API para el sistema de consulta y comparación territorial de localidades "
             "de Celaya, Guanajuato. Proyecto final TOPWEB."
         ),
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        # Documentación interactiva: activa en desarrollo; desactivada con TOPWEB_ENV=production salvo TOPWEB_DOCS=on.
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
     )
+
+    # Límite del cuerpo por streaming. Se añade ANTES que CORS (queda por dentro): el 413 también lleva cabeceras CORS.
+    app.add_middleware(LimitarCuerpoMiddleware)
 
     # Configuración de CORS orientada al frontend Vite (puerto 5188 en dev)
     app.add_middleware(

@@ -243,6 +243,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Localidad"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "409": {$ref: "#/components/responses/Conflicto"}
@@ -272,6 +273,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Localidad"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
@@ -312,6 +314,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Indicador"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "409": {$ref: "#/components/responses/Conflicto"}
@@ -341,6 +344,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Indicador"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
@@ -379,6 +383,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Fuente"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "409": {$ref: "#/components/responses/Conflicto"}
@@ -408,6 +413,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Fuente"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
@@ -449,6 +455,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ObservacionAdmin"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "409": {$ref: "#/components/responses/Conflicto"}
@@ -480,6 +487,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ObservacionAdmin"}
         "400": {$ref: "#/components/responses/JsonMalformado"}
+        "413": {$ref: "#/components/responses/CuerpoDemasiadoGrande"}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
@@ -685,6 +693,15 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
           example: {error: BAD_REQUEST, message: El cuerpo de la solicitud no es JSON válido.}
+    CuerpoDemasiadoGrande:
+      description: |
+        El cuerpo supera el tope configurable (`TOPWEB_MAX_BODY_BYTES`, 1 MiB por omisión). El conteo es de los bytes
+        realmente recibidos (también con `Transfer-Encoding: chunked`), no del `Content-Length` declarado. La importación
+        CSV usa su propio límite (`FILE_TOO_LARGE`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: PAYLOAD_TOO_LARGE, message: El cuerpo de la solicitud excede el tamaño permitido.}
     ComparacionInvalida:
       description: Las localidades A y B son la misma.
       content:
