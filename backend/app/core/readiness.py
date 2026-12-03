@@ -14,7 +14,6 @@ from pathlib import Path
 
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_database_url, get_firebase_project_id
 from app.core.database import get_engine
@@ -34,13 +33,21 @@ class Readiness:
 
 
 def expected_head() -> str:
-    script = ScriptDirectory(str(_MIGRATIONS))
-    head = script.get_current_head()
-    assert head is not None
-    return head
+    """Revisión Alembic más reciente del código (una sola cabeza; si no, ValueError)."""
+    heads = ScriptDirectory(str(_MIGRATIONS)).get_heads()
+    if len(heads) != 1:
+        raise ValueError("Se esperaba exactamente una cabeza de migración.")
+    return heads[0]
+
+
+def _no_disponible(motivo: str, mensaje: str) -> Readiness:
+    # Solo el motivo/tipo de error; nunca la URL, credenciales ni el texto de la excepción.
+    logger.warning("readiness: %s", motivo)
+    return Readiness(False, "DEPENDENCY_UNAVAILABLE", mensaje)
 
 
 def check_readiness() -> Readiness:
+    """Nunca lanza: cualquier fallo se traduce en un estado 503 controlado."""
     missing = []
     try:
         db_url = get_database_url()
@@ -61,15 +68,21 @@ def check_readiness() -> Readiness:
         return Readiness(False, "NOT_CONFIGURED", msg)
 
     try:
+        head = expected_head()
+    except Exception as exc:  # migraciones del código ilegibles o con varias cabezas
+        return _no_disponible(f"migraciones no legibles ({type(exc).__name__})", "No se pudo determinar el esquema esperado.")
+    try:
         engine = get_engine()
-        assert engine is not None
+        if engine is None:
+            return Readiness(False, "NOT_CONFIGURED", "La base de datos no está configurada.")
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-            version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-        if version != expected_head():
-            logger.warning("readiness: esquema no migrado a la revisión esperada")
-            return Readiness(False, "DEPENDENCY_UNAVAILABLE", "La base de datos no tiene el esquema migrado.")
-    except (SQLAlchemyError, OSError) as exc:
-        logger.warning("readiness: base de datos no disponible (%s)", type(exc).__name__)
-        return Readiness(False, "DEPENDENCY_UNAVAILABLE", "La base de datos no está disponible.")
+            versions = {row[0] for row in conn.execute(text("SELECT version_num FROM alembic_version"))}
+    except Exception as exc:  # SQLAlchemyError, OSError, ImportError del controlador, etc.
+        return _no_disponible(
+            f"base de datos no disponible o sin tabla de migraciones ({type(exc).__name__})",
+            "La base de datos no está disponible o no está migrada.",
+        )
+    if versions != {head}:
+        return _no_disponible("esquema no migrado a la revisión esperada", "La base de datos no tiene el esquema migrado.")
     return Readiness(True)

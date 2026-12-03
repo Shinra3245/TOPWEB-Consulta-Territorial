@@ -3,10 +3,11 @@ import { RefreshCw } from "lucide-react";
 import { Button, ErrorNotice, Notice } from "../components/UI";
 import { EstadoRecurso } from "../components/EstadoRecurso";
 import { GeoPulse } from "../components/GeoPulse";
+import { describirReady } from "../utils/estado.mjs";
 
 const FILAS = [
   ["health", "API (/health)", "Responde si el servicio está levantado."],
-  ["ready", "Preparación (/ready)", "Base de datos y autenticación configuradas."],
+  ["ready", "Preparación (/ready)", "Base de datos migrada; de la identidad solo se comprueba configuración."],
   ["localidades", "Catálogo de localidades", "Localidades de Celaya publicadas por la API."],
   ["fuentes", "Fuentes", "Fuentes de los indicadores publicadas por la API."],
 ];
@@ -38,7 +39,12 @@ export function Estado({ consulta }) {
           <ul className="status-list">
             {FILAS.map(([clave, titulo, ayuda]) => (
               <li key={clave}>
-                <div><strong>{titulo}</strong><small>{ayuda}</small></div>
+                <div>
+                  <strong>{titulo}</strong><small>{ayuda}</small>
+                  {clave === "ready" && consulta.ready?.estado === "ok" && (
+                    <small>{describirReady(consulta.ready.data) ?? "Respuesta 200 con contenido no reconocido; no se afirma que las dependencias estén verificadas."}</small>
+                  )}
+                </div>
                 <EstadoRecurso estado={consulta[clave]?.estado} />
               </li>
             ))}

@@ -64,7 +64,10 @@ def test_listo_con_postgresql_real_migrado(client, db_engine, monkeypatch):
     for path in ("/api/v1/ready", "/ready"):
         r = ready(client, path)
         assert r.status_code == 200
-        assert r.json() == {"status": "ready", "checks": {"database": "ok", "identity": "ok"}}
+        assert r.json() == {
+            "status": "ready",
+            "checks": {"database": "ok", "identity_configured": "ok", "identity_verified": False, "identity": "ok"},
+        }
 
 
 @pg
@@ -112,3 +115,62 @@ def test_permisos_contra_postgresql_real_por_configuracion_del_proceso(db_engine
     assert c.get("/admin", headers=h("uid-c")).status_code == 403
     assert c.get("/admin", headers=h("uid-nadie")).status_code == 403
     assert c.get("/admin", headers=h("uid-a")).json() == {"rol": "administrador"}
+
+
+# --- Fallos controlados (nunca 500, nunca secretos) ------------------------------------
+def _env(monkeypatch, url):
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", PROJECT_ID)
+
+
+def test_url_malformada_503_controlado(client, monkeypatch):
+    _env(monkeypatch, f"postgresql://u:{SECRETO}@:::/db")
+    for path in ("/api/v1/ready", "/ready"):
+        r = ready(client, path)
+        assert r.status_code == 503 and r.json()["error"] in {"DEPENDENCY_UNAVAILABLE", "NOT_CONFIGURED"}
+        assert SECRETO not in r.text
+
+
+def test_migraciones_ilegibles_503_controlado(client, monkeypatch, caplog):
+    import app.core.readiness as rd
+
+    _env(monkeypatch, f"postgresql://u:{SECRETO}@127.0.0.1:1/db")
+
+    def roto():
+        raise RuntimeError(f"/ruta/secreta {SECRETO}")
+
+    monkeypatch.setattr(rd, "expected_head", roto)
+    r = ready(client)
+    assert r.status_code == 503 and r.json()["error"] == "DEPENDENCY_UNAVAILABLE"
+    assert SECRETO not in r.text and "/ruta/secreta" not in r.text and SECRETO not in caplog.text
+
+
+def test_error_inesperado_del_controlador_503(client, monkeypatch, caplog):
+    import app.core.readiness as rd
+
+    _env(monkeypatch, f"postgresql://u:{SECRETO}@127.0.0.1:1/db")
+
+    def roto():
+        raise ImportError(f"controlador {SECRETO}")
+
+    monkeypatch.setattr(rd, "get_engine", roto)
+    r = ready(client)
+    assert r.status_code == 503 and r.json()["error"] == "DEPENDENCY_UNAVAILABLE"
+    assert SECRETO not in r.text and SECRETO not in caplog.text
+
+
+def test_cabeza_unica_de_migracion():
+    from app.core.readiness import expected_head
+
+    assert expected_head() == "0001"
+
+
+@pg
+def test_varias_filas_en_alembic_version_503(client, db_engine, monkeypatch):
+    from sqlalchemy import text
+
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", PROJECT_ID)
+    with db_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE alembic_version DROP CONSTRAINT alembic_version_pkc"))
+        conn.execute(text("INSERT INTO alembic_version VALUES ('otra')"))
+    assert ready(client).status_code == 503

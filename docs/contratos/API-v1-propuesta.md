@@ -1,6 +1,6 @@
 # Contrato HTTP `/api/v1`
 
-Estado: **propuesta para revisión del equipo; no aceptada**. La aceptación del equipo y la instalación desde un clon limpio siguen pendientes. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
+Estado: **contrato aceptado por el equipo**; las operaciones `propuesta` no están implementadas y sus decisiones abiertas siguen listadas abajo. La instalación desde un clon limpio sigue pendiente de comprobar. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
 
 Cada operación del YAML se clasifica en una de tres categorías, que no deben confundirse:
 
@@ -15,7 +15,7 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 | Operación | Rol (cuando exista verificación de identidad y persistencia) | Estado actual |
 |---|---|---|
 | `GET /health` (también `/health` sin prefijo) | público | **implementada**, `200` |
-| `GET /ready` (también `/ready`) | público | **implementada**: `200` si PostgreSQL responde migrado y hay `FIREBASE_PROJECT_ID`; `503 NOT_CONFIGURED` sin configuración; `503 DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada |
+| `GET /ready` (también `/ready`) | público | **implementada**: `200` con `checks.database: ok` si PostgreSQL responde migrado y `checks.identity_configured: ok` si hay `FIREBASE_PROJECT_ID` con forma válida (**solo configuración**; `identity_verified: false`; `identity` es alias obsoleto de `identity_configured`); `503 NOT_CONFIGURED` sin configuración; `503 DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada |
 | `GET /localidades` | consulta, administrador | scaffold: `503`, **sin `q` y sin verificar token**; futuro `?q=` y `{"localidades": [...]}` |
 | `GET /fuentes` | consulta, administrador | scaffold: `503`; futuro `{"fuentes": [...]}` |
 | `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | propuesta |

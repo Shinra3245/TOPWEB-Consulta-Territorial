@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { APIError, api, esNoConfigurada, request } from "../../src/services/api.mjs";
-import { estadoDeRecurso, extraerLocalidades } from "../../src/utils/estado.mjs";
+import { describirReady, estadoDeRecurso, extraerLocalidades } from "../../src/utils/estado.mjs";
 
 const respuesta = (status, cuerpo, { json = true } = {}) => async () => ({
   ok: status >= 200 && status < 300,
@@ -47,4 +47,23 @@ test("estadoDeRecurso clasifica los resultados", () => {
   const ok = estadoDeRecurso({ status: "fulfilled", value: { localidades: [{ id: 1, nombre: "Localidad de prueba", clave_oficial: "000000001", municipio: "Celaya", latitud: null, longitud: null }] } }, { lista: extraerLocalidades });
   assert.equal(ok.estado, "ok");
   assert.equal(ok.items[0].id, 1);
+});
+
+test("/ready: estados 200 y 503 se expresan sin sobreafirmar la identidad", () => {
+  const rech = (e) => ({ status: "rejected", reason: e });
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "DEPENDENCY_UNAVAILABLE", 503))).estado, "dependency_unavailable");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "NOT_CONFIGURED", 503))).estado, "not_configured");
+  const cuerpo = { status: "ready", checks: { database: "ok", identity_configured: "ok", identity_verified: false, identity: "ok" } };
+  const ok = estadoDeRecurso({ status: "fulfilled", value: cuerpo });
+  assert.equal(ok.estado, "ok");
+  const texto = describirReady(ok.data);
+  assert.match(texto, /solo se comprobó que el proyecto Firebase esté configurado/);
+  assert.match(texto, /no fue contactado/);
+  assert.doesNotMatch(texto, /autenticación (disponible|verificada)/i);
+  // compatibilidad con el alias obsoleto y rechazo de cuerpos que afirmarían de más
+  assert.ok(describirReady({ status: "ready", checks: { database: "ok", identity: "ok" } }));
+  assert.equal(describirReady({ status: "ready", checks: { database: "ok", identity_configured: "ok", identity_verified: true } }), null);
+  assert.equal(describirReady({ status: "ready", checks: { database: "falla", identity_configured: "ok" } }), null);
+  assert.equal(describirReady({}), null);
+  assert.equal(describirReady(null), null);
 });

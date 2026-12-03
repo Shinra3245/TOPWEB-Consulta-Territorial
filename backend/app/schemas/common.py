@@ -33,10 +33,21 @@ class NotConfiguredResponse(BaseModel):
 
 
 class ReadyChecks(BaseModel):
+    """Qué se comprobó realmente.
+
+    - `database`: conexión y esquema migrado a la revisión esperada.
+    - `identity_configured`: SOLO que FIREBASE_PROJECT_ID está definido y tiene forma de
+      projectId. No se contacta a Firebase ni se comprueba Authentication.
+    - `identity_verified`: siempre false (no se verifica la identidad contra Firebase).
+    - `identity`: alias OBSOLETO de `identity_configured` (misma semántica: configuración,
+      no servicio verificado); se conserva por compatibilidad y se retirará.
+    """
     model_config = ConfigDict(extra="forbid")
 
     database: str = Field(default="ok", pattern="^ok$")
-    identity: str = Field(default="ok", pattern="^ok$", description="Solo configuración presente; no contacta a Firebase.")
+    identity_configured: str = Field(default="ok", pattern="^ok$")
+    identity_verified: bool = Field(default=False)
+    identity: str = Field(default="ok", pattern="^ok$", deprecated=True)
 
 
 class ReadyResponse(BaseModel):
