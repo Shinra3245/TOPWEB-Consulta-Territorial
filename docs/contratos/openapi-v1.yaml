@@ -6,10 +6,10 @@ info:
     Contrato HTTP de Consulta Territorial: 20 localidades de Celaya (clave municipal 11007)
     y tres conteos ITER 2020 (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`).
 
-    **Estado.** Propuesta de contrato; **no está aceptada**. La revisión y aceptación del equipo siguen pendientes. Cada operación lleva
+    **Estado.** Contrato aceptado por el equipo. Las operaciones `propuesta` siguen sin implementarse y su forma exacta puede depender de decisiones abiertas; la instalación desde un clon limpio sigue pendiente de comprobar. Cada operación lleva
     `x-implementacion` con uno de tres valores:
 
-    - `implementada`: existe y es funcional (solo `GET /health`).
+    - `implementada`: existe y es funcional (`GET /health` y `GET /ready`).
     - `scaffold`: la ruta existe en `backend/app`, pero **solo responde el estado actual** (`503
       NOT_CONFIGURED`). Sus `parameters` y `responses` describen únicamente ese comportamiento
       verificable; la operación funcional futura está en `x-contrato-futuro` y **no existe** todavía.
@@ -63,22 +63,20 @@ paths:
       tags: [infraestructura]
       summary: Preparación de dependencias
       operationId: getReady
-      x-implementacion: scaffold
+      x-implementacion: implementada
       x-alias-raiz: /ready
       description: |
-        Hoy responde siempre `503 NOT_CONFIGURED`; no comprueba nada. El 200 futuro está en `x-contrato-futuro`.
+        200 solo si PostgreSQL responde con el esquema migrado a la revisión esperada y `FIREBASE_PROJECT_ID`
+        está definido (`checks.identity_configured: ok` es solo configuración, `identity_verified` es siempre `false`; no contacta a Firebase). 503 `NOT_CONFIGURED` si falta
+        configuración; 503 `DEPENDENCY_UNAVAILABLE` si la base no responde o no está migrada. No expone URLs ni credenciales.
       security: []
       responses:
-        "503": {$ref: "#/components/responses/NoConfigurado"}
-      x-contrato-futuro:
-        descripcion: "200 solo si PostgreSQL y la identidad están configurados; 503 DEPENDENCY_UNAVAILABLE si una dependencia falla. No expone configuración."
-        responses:
-          "200":
-            description: Dependencias disponibles.
-            content:
-              application/json:
-                schema: {$ref: "#/components/schemas/ReadyResponse"}
-          "503": {$ref: "#/components/responses/NoDisponible"}
+        "200":
+          description: Dependencias disponibles.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ReadyResponse"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
   /localidades:
     get:
       tags: [consulta]
@@ -777,16 +775,18 @@ components:
         message: {type: string}
     ReadyResponse:
       type: object
-      description: (propuesta, pendiente de persistencia e identidad)
+      description: Implementada (ver /ready).
       required: [status, checks]
       properties:
         status: {type: string, enum: [ready]}
         checks:
           type: object
-          required: [database, identity]
+          required: [database, identity_configured, identity_verified, identity]
           properties:
-            database: {type: string, enum: [ok]}
-            identity: {type: string, enum: [ok]}
+            database: {type: string, enum: [ok], description: "Conexión y esquema migrado a la revisión esperada."}
+            identity_configured: {type: string, enum: [ok], description: "SOLO FIREBASE_PROJECT_ID definido y con forma de projectId; no se contacta a Firebase ni se comprueba Authentication."}
+            identity_verified: {type: boolean, enum: [false], description: "Siempre false: la identidad no se verifica contra Firebase."}
+            identity: {type: string, enum: [ok], deprecated: true, description: "Alias obsoleto de identity_configured (misma semántica: solo configuración). Se conserva por compatibilidad y se retirará."}
     Error:
       type: object
       description: Cuerpo único de error. `details` solo aparece si aplica.

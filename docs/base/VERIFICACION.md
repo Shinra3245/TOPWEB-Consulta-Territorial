@@ -85,3 +85,15 @@ La rama local `feature-resto` integra el contrato de API publicado en `684991b`.
 Qué es real y qué simulado: la **integridad** (CHECK/UNIQUE/FK) se comprobó en PostgreSQL real local. La **verificación de tokens** usa JWT firmados con una clave RSA generada en la prueba y un proveedor de certificados simulado: no se contactó a Google ni a ningún proyecto Firebase, y por tanto la compatibilidad con tokens reales de `consulta-territorial-topweb` está **sin comprobar**. No hay PostgreSQL de despliegue ni se eligió proveedor. Ninguna ruta productiva evalúa `Authorization` aún; `/ready` sigue en 503 `NOT_CONFIGURED`.
 
 **T05 es parcial.** Falta: (1) rutas — ninguna ruta productiva usa `get_current_user`/`require_role`; (2) readiness — `/ready` sigue en 503 `NOT_CONFIGURED` y no sondea BD ni identidad; (3) token real — nunca se verificó un ID token emitido por el proyecto Firebase real. El proyecto `consulta-territorial-topweb` se informa como creado, sin comprobación desde este repositorio.
+
+### T05 (continuación): readiness y permisos (2 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `python -m pytest tests/backend` (sin `TEST_DATABASE_URL`) | 119 aprobadas, 6 omitidas (las que exigen PostgreSQL real) |
+| Mismo comando con PostgreSQL 17 desechable local (`postgres:17-alpine` en 127.0.0.1, eliminado al terminar) | 125 aprobadas: `/ready` 200 con esquema migrado, 503 sin migrar o con revisión distinta, y permisos 401/403/200 contra la BD real |
+| `python -I scripts/verificar_contrato.py` | válido; 2 implementadas (`health`, `ready`), 2 scaffolds, 18 propuestas |
+
+**No verificado:** ningún ID token real de Firebase ni conexión a Google/Firebase (no hay cuenta ni configuración disponible sin secretos en este entorno; `identity: ok` en `/ready` es solo presencia y forma de `FIREBASE_PROJECT_ID`); ninguna base PostgreSQL de despliegue (proveedor sin elegir); la página Estado del frontend con el nuevo 200/`DEPENDENCY_UNAVAILABLE` de `/ready` no se ejecutó. **Sin conectar a rutas:** `/localidades` y `/fuentes` son scaffolds sin lectura real (faltan datos cargados, T07; el contrato ya fue aceptado por el equipo), así que `get_current_user`/`require_role` siguen sin usarse en rutas productivas y no se creó ninguna ruta solo para pruebas.
+
+**Ajuste de `/ready` (revisión del PR #12):** el 200 expresa `checks.identity_configured: ok` e `identity_verified: false` (solo configuración; Firebase no se contacta); `identity` queda como alias obsoleto con la misma semántica. La página Estado lo muestra así y un 503 `DEPENDENCY_UNAVAILABLE` aparece como «Dependencia no disponible» (antes habría sido «No configurado»). Fallos de configuración, migraciones ilegibles o errores del controlador devuelven 503 controlado sin URL ni texto de excepción. Frontend: `npm test` 61/61 y `npm run build` correctos; la pantalla no se inspeccionó en navegador.

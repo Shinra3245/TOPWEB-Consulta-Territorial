@@ -4,6 +4,7 @@ import { Badge } from "./Badge";
 const ETIQUETAS = {
   ok: ["available", "Disponible"],
   not_configured: ["pending", "No configurado"],
+  dependency_unavailable: ["missing", "Dependencia no disponible"],
   auth_required: ["partial", "Requiere acceso"],
   empty: ["partial", "Sin registros"],
   error: ["missing", "Sin conexión o con error"],

@@ -196,7 +196,8 @@ def test_sin_firebase_project_id_503(monkeypatch, session_factory):
 
 # --- La API productiva no cambió -----------------------------------------------------
 def test_rutas_productivas_siguen_siendo_scaffold(client):
-    for ruta in ("/api/v1/localidades", "/api/v1/fuentes", "/api/v1/ready"):
+    """Localidades y fuentes siguen siendo scaffolds: no evalúan Authorization (no hay datos cargados)."""
+    for ruta in ("/api/v1/localidades", "/api/v1/fuentes"):
         r = client.get(ruta, headers=bearer(make_token("uid-admin")))
         assert r.status_code == 503 and r.json()["error"] == "NOT_CONFIGURED"
     paths = client.get("/openapi.json").json()["paths"]

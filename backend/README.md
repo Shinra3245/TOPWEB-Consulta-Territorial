@@ -8,7 +8,7 @@ Esta etapa provee la base mínima ejecutable sin acoplamientos al motor analíti
 - Arranque del servidor FastAPI en puerto `8018`.
 - Contrato HTTP base con prefijo `/api/v1`.
 - `GET /api/v1/health` y `GET /health`: Estado del servicio (HTTP 200).
-- `GET /api/v1/ready` y `GET /ready`: Sonda de preparación (HTTP 503 controlado mientras persistencia y autenticación no estén configuradas).
+- `GET /api/v1/ready` y `GET /ready`: Sonda de preparación: 200 solo si PostgreSQL responde con el esquema migrado (`alembic_version` = cabeza) y `FIREBASE_PROJECT_ID` está definido (solo configuración; no contacta a Firebase); 503 `NOT_CONFIGURED` si falta configuración; 503 `DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada. No expone URLs ni credenciales.
 - `GET /api/v1/localidades` y `GET /api/v1/fuentes`: Endpoints controlados (HTTP 503 `NOT_CONFIGURED`), fail-closed, sin exponer catálogos ficticios en producción.
 - Esquemas Pydantic completos para `Localidad`, `Observacion` (con estados y reglas de valor entero no negativo vs null, conservación de ceros a la izquierda y paridad de coordenadas) y `Fuente`.
 - CORS habilitado para el entorno de desarrollo Vite (`http://localhost:5188` y `http://127.0.0.1:5188`).

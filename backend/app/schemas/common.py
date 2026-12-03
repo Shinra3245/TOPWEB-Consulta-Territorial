@@ -30,3 +30,29 @@ class NotConfiguredResponse(BaseModel):
 
     error: str = Field(default="NOT_CONFIGURED", description="Código de estado de configuración")
     message: str = Field(..., description="Explicación del componente pendiente")
+
+
+class ReadyChecks(BaseModel):
+    """Qué se comprobó realmente.
+
+    - `database`: conexión y esquema migrado a la revisión esperada.
+    - `identity_configured`: SOLO que FIREBASE_PROJECT_ID está definido y tiene forma de
+      projectId. No se contacta a Firebase ni se comprueba Authentication.
+    - `identity_verified`: siempre false (no se verifica la identidad contra Firebase).
+    - `identity`: alias OBSOLETO de `identity_configured` (misma semántica: configuración,
+      no servicio verificado); se conserva por compatibilidad y se retirará.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    database: str = Field(default="ok", pattern="^ok$")
+    identity_configured: str = Field(default="ok", pattern="^ok$")
+    identity_verified: bool = Field(default=False)
+    identity: str = Field(default="ok", pattern="^ok$", deprecated=True)
+
+
+class ReadyResponse(BaseModel):
+    """Respuesta 200 de /ready."""
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = Field(default="ready", pattern="^ready$")
+    checks: ReadyChecks = Field(default_factory=ReadyChecks)

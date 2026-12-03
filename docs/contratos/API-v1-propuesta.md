@@ -1,12 +1,12 @@
 # Contrato HTTP `/api/v1`
 
-Estado: **propuesta para revisión del equipo; no aceptada**. La aceptación del equipo y la instalación desde un clon limpio siguen pendientes. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
+Estado: **contrato aceptado por el equipo**; las operaciones `propuesta` no están implementadas y sus decisiones abiertas siguen listadas abajo. La instalación desde un clon limpio sigue pendiente de comprobar. La fuente formal es [`openapi-v1.yaml`](openapi-v1.yaml) (OpenAPI 3.1); este documento resume convenciones y lista las decisiones abiertas.
 
 Cada operación del YAML se clasifica en una de tres categorías, que no deben confundirse:
 
-- **implementada**: existe y funciona (solo `GET /health`).
+- **implementada**: existe y funciona (`GET /health` y `GET /ready`).
 - **scaffold**: la *ruta* existe, pero únicamente devuelve `503 NOT_CONFIGURED`; no acepta parámetros ni evalúa `Authorization`. El YAML describe solo ese comportamiento en `parameters`/`responses`; la operación funcional futura aparece aparte en `x-contrato-futuro`.
-- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend; su forma exacta depende de las decisiones abiertas. Hoy: 1 implementada, 3 scaffold, 18 propuestas.
+- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend; su forma exacta depende de las decisiones abiertas. Hoy: 2 implementadas, 2 scaffold, 18 propuestas.
 
 `python -I scripts/verificar_contrato.py` (dependencias en `backend/requirements-dev.txt`) valida el YAML y exige que las operaciones implementadas/scaffold coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de esquema, y que `Localidad`, `Fuente` y `Observacion` tengan las propiedades de los modelos Pydantic (las adiciones propuestas `universo` y `nota` se informan). No valida las propuestas ni que el comportamiento futuro vaya a cumplirse.
 
@@ -15,7 +15,7 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 | Operación | Rol (cuando exista verificación de identidad y persistencia) | Estado actual |
 |---|---|---|
 | `GET /health` (también `/health` sin prefijo) | público | **implementada**, `200` |
-| `GET /ready` (también `/ready`) | público | scaffold: siempre `503 NOT_CONFIGURED`; futuro 200/`DEPENDENCY_UNAVAILABLE` cuando las dependencias estén configuradas |
+| `GET /ready` (también `/ready`) | público | **implementada**: `200` con `checks.database: ok` si PostgreSQL responde migrado y `checks.identity_configured: ok` si hay `FIREBASE_PROJECT_ID` con forma válida (**solo configuración**; `identity_verified: false`; `identity` es alias obsoleto de `identity_configured`); `503 NOT_CONFIGURED` sin configuración; `503 DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada |
 | `GET /localidades` | consulta, administrador | scaffold: `503`, **sin `q` y sin verificar token**; futuro `?q=` y `{"localidades": [...]}` |
 | `GET /fuentes` | consulta, administrador | scaffold: `503`; futuro `{"fuentes": [...]}` |
 | `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | propuesta |
@@ -97,7 +97,7 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 500 | `INTERNAL_ERROR` | **implementado** |
 | 503 | `NOT_CONFIGURED` | **implementado** (base) |
 | 503 | `AUTH_UNAVAILABLE` | implementado en `core/auth.py`: sin `FIREBASE_PROJECT_ID` o certificados públicos inalcanzables |
-| 503 | `DEPENDENCY_UNAVAILABLE` | implementado en `core/auth.py` para BD no configurada/caída; `/ready` aún no lo usa |
+| 503 | `DEPENDENCY_UNAVAILABLE` | implementado en `core/auth.py` para BD no configurada/caída; `/ready` también lo usa |
 
 El borrador anterior usaba `UNAUTHENTICATED`; se sustituye por los códigos que ya emite el backend.
 
