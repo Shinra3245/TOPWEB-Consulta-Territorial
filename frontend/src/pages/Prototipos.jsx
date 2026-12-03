@@ -10,8 +10,6 @@ const ESTADOS = [
   { valor: "RESERVADO", texto: "Reservado (valor vacío)" },
   { valor: "NO_APLICA", texto: "No aplica (valor vacío)" },
 ];
-const CONTEO_PENDIENTE = "Esperando observación de API";
-const METADATOS_PENDIENTES = "Esperando metadatos de API";
 
 function CampoPrototipo({ etiqueta, children }) {
   return (
@@ -81,70 +79,6 @@ function AdministracionPrototipo() {
   );
 }
 
-function FichaPrototipo({ titulo, comparativa = false }) {
-  const columnas = comparativa
-    ? ["Indicador", "Localidad A", "Localidad B", "Unidad y universo", "Periodo"]
-    : ["Indicador", "Conteo", "Unidad y universo", "Periodo", "Estado y fuente"];
-  return (
-    <article className="prototype-report" aria-label={titulo}>
-      <header>
-        <p className="eyebrow">Consulta Territorial · Celaya</p>
-        <h3>{titulo}</h3>
-        <p>ITER 2020 · localidad pendiente de selección</p>
-      </header>
-      <Notice tone="warning" role="status">
-        Vista de estructura. No se genera ni descarga un archivo PDF.
-      </Notice>
-      <dl className="report-meta">
-        {comparativa ? (
-          <>
-            <dt>Localidad A / CVEGEO</dt><dd>Esperando selección del catálogo</dd>
-            <dt>Localidad B / CVEGEO</dt><dd>Esperando selección del catálogo</dd>
-          </>
-        ) : (
-          <>
-            <dt>Localidad / CVEGEO</dt><dd>Esperando selección del catálogo</dd>
-          </>
-        )}
-        <dt>Periodo de los datos</dt><dd>Pendiente de selección</dd>
-        <dt>Fecha de emisión</dt><dd>No generado</dd>
-      </dl>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={`Indicadores de ${titulo}`}>
-        <table className="comparison-table">
-          <thead>
-            <tr>{columnas.map((columna) => <th key={columna} scope="col">{columna}</th>)}</tr>
-          </thead>
-          <tbody>{INDICADORES.map((indicador) => (
-            <tr key={indicador}>
-              <th scope="row">{indicador}</th>
-              {comparativa ? (
-                <>
-                  <td>{CONTEO_PENDIENTE}</td>
-                  <td>{CONTEO_PENDIENTE}</td>
-                  <td>{METADATOS_PENDIENTES}</td>
-                  <td>Pendiente de selección</td>
-                </>
-              ) : (
-                <>
-                  <td>{CONTEO_PENDIENTE}</td>
-                  <td>{METADATOS_PENDIENTES}</td>
-                  <td>Pendiente de selección</td>
-                  <td>{METADATOS_PENDIENTES}</td>
-                </>
-              )}
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <p className="report-footnote">
-        Los conteos describen información censal; esta ficha no emite riesgos, aptitud ni un ganador.
-        Sin dato, reservado y no aplica se muestran sin conteo; el cero es un valor válido.
-        {comparativa && " A y B comparten unidad y universo del indicador; no se calculan porcentajes entre universos distintos."}
-      </p>
-    </article>
-  );
-}
-
 export function Prototipos() {
   return (
     <main className="container page" id="contenido" tabIndex={-1}>
@@ -154,16 +88,10 @@ export function Prototipos() {
           <p className="eyebrow">Diseño en revisión</p>
           <h1>Administrar.<br />Documentar.</h1>
         </div>
-        <p className="lead">Estas maquetas muestran la estructura prevista para gestionar observaciones y presentar fichas. No contienen registros ni realizan cambios o descargas.</p>
+        <p className="lead">Esta maqueta muestra la estructura prevista para administrar observaciones e importar CSV. No contiene registros ni realiza cambios. Las fichas PDF ya son funcionales desde el catálogo, el mapa y la comparación.</p>
       </header>
       <div className="prototype-layout">
         <AdministracionPrototipo />
-        <section className="prototype-card" aria-labelledby="reports-prototype-title">
-          <p className="eyebrow"><span />Vista prevista · solo prototipo</p>
-          <h2 id="reports-prototype-title">Fichas</h2>
-          <FichaPrototipo titulo="Ficha individual" />
-          <FichaPrototipo titulo="Ficha comparativa A/B" comparativa />
-        </section>
       </div>
     </main>
   );

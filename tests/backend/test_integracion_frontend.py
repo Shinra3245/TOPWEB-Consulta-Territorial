@@ -107,3 +107,43 @@ def test_503_de_dependencias_segun_el_frontend(servidor):
     print("\nRESULTADO_503 " + json.dumps({"frontend": str(FRONTEND_DIR), "con_token_localidades": r["con_token_localidades"]}))
     assert r["con_token_localidades"]["http"] == 503 and r["con_token_localidades"]["codigo"] == "DEPENDENCY_UNAVAILABLE"
     assert r["con_token_localidades"]["estado"] == "dependency_unavailable"
+
+
+def test_fichas_t08_con_modulos_reales_del_frontend(servidor, tmp_path):
+    """T08: detalle, comparación y descarga de PDF con los módulos reales de la interfaz (tokens SIMULADOS)."""
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    base, _ = servidor
+    p = subprocess.run(
+        ["node", str(RAIZ / "tests/integracion/fichas_t08.mjs"), str(FRONTEND_DIR), base,
+         make_token("u-c"), make_token("u-sin-registro"), str(tmp_path)],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert p.returncode == 0, p.stderr
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    print("\nRESULTADO_T08 " + json.dumps({"frontend": str(FRONTEND_DIR), **r}, ensure_ascii=False))
+    a, b = r["claves"]
+    # detalle: periodo explícito, cero/faltantes tal cual, unidad/universo/fuente
+    assert r["detalle"]["periodo"] == 2020 and sorted(r["detalle"]["indicadores"]) == ["POBTOT", "VIVPAR_HAB", "VPH_C_ELEC"]
+    assert all(f[3] == "INEGI_CENSO_2020" and f[5] == "string" for f in r["detalle"]["filas"])
+    assert r["detalle"]["fuentes"] == [["INEGI_CENSO_2020", r["detalle"]["fuentes"][0][1]]]
+    assert [i[0] for i in r["comparacion"]["indicadores"]] == ["POBTOT", "VIVPAR_HAB", "VPH_C_ELEC"]
+    # gestor: con sesión carga; al salir se borra y no hay datos
+    assert r["gestor"] == {"con_sesion": "ok", "tras_salir": "inactiva", "datos_tras_salir": None}
+    assert r["errores"] == {"sin_token": {"http": 401, "codigo": "AUTH_REQUIRED"}, "sin_registro": "forbidden",
+                            "localidad_inexistente": "no_encontrada", "periodo_sin_datos": "periodo_sin_datos",
+                            "comparacion_igual": "comparacion_invalida"}
+    # descarga: PDF real con nombre del contrato
+    d = r["descarga"]
+    assert d["individual"]["tipo"] == "application/pdf" and d["individual"]["archivo"] == f"ficha-{a}-2020.pdf"
+    assert d["comparativo"]["archivo"] == f"ficha-comparacion-{a}-{b}-2020.pdf" and d["comparativo"]["bytes"] > 1000
+    ti = " ".join(" ".join(pg.extract_text().split()) for pg in PdfReader(BytesIO((tmp_path / "individual.pdf").read_bytes())).pages)
+    tc = " ".join(" ".join(pg.extract_text().split()) for pg in PdfReader(BytesIO((tmp_path / "comparativo.pdf").read_bytes())).pages)
+    assert a in ti and "Periodo de los datos: 2020" in ti and "POBTOT" in ti and "INEGI_CENSO_2020" in ti.replace(" ", "")
+    assert f"A: {a}" in tc and f"B: {b}" in tc and "no se calculan porcentajes" in tc
+    e = r["descarga_errores"]
+    assert e["sin_token"] == {"http": 401, "codigo": "AUTH_REQUIRED"}
+    assert e["sin_registro"]["http"] == 403 and e["inexistente"]["http"] == 404 and e["periodo"]["codigo"] == "PERIODO_NOT_FOUND"
+    assert e["mismas"]["codigo"] == "INVALID_COMPARISON" and e["periodo_ausente"] == "ApiError"  # sin periodo la API responde 422; nunca se asume un periodo

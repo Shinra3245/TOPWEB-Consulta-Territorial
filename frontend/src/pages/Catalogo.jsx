@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { ErrorNotice, Notice } from "../components/UI";
 import { GeoPulse } from "../components/GeoPulse";
 import { filtrarLocalidades, formatearCoordenada, tieneCoordenadas } from "../utils/localidades.mjs";
+import { FichaLocalidad } from "../components/Ficha";
 import { urlDeComparacion } from "../utils/seleccion.mjs";
 
 export function AvisoCatalogo({ consulta }) {
@@ -72,7 +73,7 @@ export function DetalleLocalidad({ localidad }) {
         <dt>Longitud</dt><dd>{formatearCoordenada(localidad.longitud)}</dd>
       </dl>
       {!tieneCoordenadas(localidad) && <Notice>Esta localidad no tiene coordenadas; aparece en el listado pero no en el mapa.</Notice>}
-      <Notice>Los indicadores (POBTOT, VIVPAR_HAB, VPH_C_ELEC) aún no están disponibles en la API.</Notice>
+      <FichaLocalidad cvegeo={localidad.clave_oficial} />
       <p className="detail-actions">
         <a className="button button-outline" href={urlDeComparacion(localidad, null)}>
           Usar como localidad A en comparación
