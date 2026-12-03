@@ -14,6 +14,12 @@ return [
     |
     */
 
+    // Firebase Authentication: solo el ID de proyecto (público). No se usan cuentas de servicio.
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+        'certificados_url' => 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

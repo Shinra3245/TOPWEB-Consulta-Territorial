@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\AutenticarFirebase;
 use App\Http\Middleware\EncabezadosSeguridad;
+use App\Http\Middleware\ExigirRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EncabezadosSeguridad::class);
+        $middleware->alias([
+            'firebase' => AutenticarFirebase::class,
+            'rol' => ExigirRol::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
