@@ -1,0 +1,10 @@
+.git
+**/node_modules
+frontend/dist
+.venv
+**/__pycache__
+.env
+.env.*
+!.env.example
+docs/justificacion
+**/*.pyc

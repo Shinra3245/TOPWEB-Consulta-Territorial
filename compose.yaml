@@ -1,0 +1,108 @@
+# Desarrollo y demostración LOCAL. No es un despliegue, no usa HTTPS, no elige proveedor y no contiene claves.
+# Requiere: POSTGRES_PASSWORD (cópielo de .env.example a .env y póngale un valor propio). Uso: docs/base/DOCKER.md
+name: ${COMPOSE_PROJECT_NAME:-topweb-demo}
+
+# La clave de la base no tiene valor por omisión: si falta, `db` no arranca y docker/entrypoint.sh aborta (ver .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: topweb
+      POSTGRES_USER: topweb
+      POSTGRES_PASSWORD:                         # sin valor aquí: se hereda del entorno / .env
+    volumes:
+      - datos_pg:/var/lib/postgresql/data      # PERSISTENTE y con nombre: sobrevive a `down`; solo `down -v` lo borra
+    ports:
+      - "127.0.0.1:${DB_PUERTO:-55432}:5432"    # solo loopback
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topweb -d topweb"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrar:                                        # paso explícito y único: alembic upgrade head
+    profiles: ["migrar"]
+    build: {context: ., dockerfile: docker/backend.Dockerfile}
+    environment: &bd
+      POSTGRES_PASSWORD:                         # heredada; docker/entrypoint.sh compone DATABASE_URL
+    command: ["alembic", "upgrade", "head"]
+    depends_on: {db: {condition: service_healthy}}
+
+  cargar:                                        # paso explícito: dataset T02 (idempotente); la base `db` es la de la red de compose
+    profiles: ["cargar"]
+    build: {context: ., dockerfile: docker/backend.Dockerfile}
+    environment: *bd
+    command: ["python", "-m", "app.services.carga_dataset", "--permitir-host-remoto"]
+    depends_on: {db: {condition: service_healthy}}
+
+  api:
+    build: {context: ., dockerfile: docker/backend.Dockerfile, target: api}
+    environment:
+      <<: *bd
+      TOPWEB_ENV: development
+      TOPWEB_CORS_ORIGINS: ${TOPWEB_CORS_ORIGINS:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}   # vacío por omisión: sin él, las rutas protegidas responden 503 AUTH_UNAVAILABLE
+    ports:
+      - "127.0.0.1:${API_PUERTO:-8018}:8018"
+    depends_on: {db: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8018/api/v1/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  db-simulada:                                   # base SEPARADA y EFÍMERA de la simulación (perfil `simulado`): nunca toca `db`
+    profiles: ["simulado"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: simulada
+      POSTGRES_USER: topweb
+      POSTGRES_PASSWORD:
+    tmpfs: ["/var/lib/postgresql/data"]          # sin volumen ni puerto publicado: se pierde al parar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topweb -d simulada"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api-simulada:                                  # SOLO demostración con Firebase SIMULADO; sustituye a `api` (mismo puerto) y NO usa `db`
+    profiles: ["simulado"]
+    build: {context: ., dockerfile: docker/backend.Dockerfile, target: simulado}
+    environment:
+      POSTGRES_PASSWORD:
+      DB_HOST: db-simulada
+      DB_NOMBRE: simulada
+      TOPWEB_SIMULADO: "1"
+      TOPWEB_ENV: development
+    ports:
+      - "127.0.0.1:${API_PUERTO:-8018}:8018"
+    depends_on: {db-simulada: {condition: service_healthy}}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+    environment:
+      VITE_API_TARGET: http://${API_HOST:-api}:8018
+    ports:
+      - "127.0.0.1:${FRONT_PUERTO:-5188}:5188"
+
+  db-pruebas:                                    # base SEPARADA y efímera (tmpfs) para pytest: `--profile pruebas`
+    profiles: ["pruebas"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pruebas
+      POSTGRES_USER: topweb
+      POSTGRES_PASSWORD:
+    tmpfs: ["/var/lib/postgresql/data"]          # sin persistencia: se pierde al parar
+    ports:
+      - "127.0.0.1:${DB_PRUEBAS_PUERTO:-55433}:5432"
+
+volumes:
+  datos_pg: {}

@@ -52,6 +52,8 @@ El cargador valida todo antes de escribir, es idempotente y no imprime la URL. L
 
 Para correr las pruebas del backend contra esa base: `TEST_DATABASE_URL="$DATABASE_URL" python -m pytest tests` (**ejecuta `DROP SCHEMA public CASCADE` en esa base** y la recrea con la migración: usar solo una base desechable y vacía).
 
+> Alternativa con contenedores (PostgreSQL, API y frontend; sin instalar Node ni Python): [DOCKER.md](DOCKER.md). Sigue siendo un entorno local, no un despliegue.
+
 ## 4. Arranque para desarrollo
 
 ```bash
