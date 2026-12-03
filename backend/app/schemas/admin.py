@@ -5,12 +5,19 @@ from __future__ import annotations
 import datetime as dt
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.schemas.consulta import ObservacionDetalle
 from app.schemas.observacion import EstadoObservacion
 
-Texto = lambda n: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=n)]  # noqa: E731
+def sin_nul(valor: str) -> str:
+    """PostgreSQL no admite NUL en texto: sin este rechazo la consulta falla en la base (y se vería como 503)."""
+    if "\x00" in valor:
+        raise ValueError("El texto no puede contener el carácter NUL.")
+    return valor
+
+
+Texto = lambda n: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=n), AfterValidator(sin_nul)]  # noqa: E731
 Cvegeo = Annotated[str, Field(pattern=r"^[0-9]{9}$")]
 BIGINT_MAX = 9223372036854775807
 MAX_TEXTO_LARGO = 10_000  # nota, descripción y universo: acotados para que la ficha PDF siga siendo razonable
@@ -160,7 +167,7 @@ class ObservacionEntrada(_Estricto):
     valor: Optional[int] = Field(default=None, strict=True)
     estado: EstadoObservacion
     fuente: Texto(100)
-    nota: Optional[str] = Field(default=None, max_length=MAX_TEXTO_LARGO)
+    nota: Optional[Annotated[str, AfterValidator(sin_nul)]] = Field(default=None, max_length=MAX_TEXTO_LARGO)
 
     @model_validator(mode="after")
     def _regla(self):
@@ -174,7 +181,7 @@ class ObservacionCambio(_Estricto):
     valor: Optional[int] = Field(default=None, strict=True)
     estado: Optional[EstadoObservacion] = None
     fuente: Optional[Texto(100)] = None
-    nota: Optional[str] = Field(default=None, max_length=MAX_TEXTO_LARGO)
+    nota: Optional[Annotated[str, AfterValidator(sin_nul)]] = Field(default=None, max_length=MAX_TEXTO_LARGO)
 
     @model_validator(mode="after")
     def _validar(self):

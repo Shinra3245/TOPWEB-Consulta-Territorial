@@ -1,0 +1,1 @@
+{"cat_alertas":["No se pudo completar la acciónEl servidor rechazó los datos; no se guardó nada."],"cat_estados":[],"cat_errores_campo":["cat-localidades-clave_oficial-error: String should match pattern '^[0-9]{9}$'","cat-localidades-nombre-error: String should have at least 1 character"],"cat_filas":20}

@@ -84,15 +84,15 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | HTTP | `error` | Origen |
 |---:|---|---|
 | 400 | `BAD_REQUEST` | JSON sintácticamente inválido — **implementado** |
-| 400 | `INVALID_COMPARISON` | A y B iguales — propuesta |
-| 401 | `AUTH_REQUIRED` | Falta `Authorization` — código ya en `core/auth.py` |
-| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — implementado en `core/auth.py` (dependencias aún no conectadas a rutas) |
-| 403 | `FORBIDDEN` | UID sin registro o rol insuficiente — implementado en `core/auth.py` (aún sin rutas que lo usen) |
-| 404 | `NOT_FOUND` | Ruta o recurso inexistente — **implementado** (ruta); recursos, propuesta |
-| 404 | `PERIODO_NOT_FOUND` | Periodo sin ninguna observación en el sistema — propuesta |
+| 400 | `INVALID_COMPARISON` | A y B iguales — **implementado** |
+| 401 | `AUTH_REQUIRED` | Falta `Authorization` — **implementado** (`core/auth.py`, aplicado a todas las rutas salvo `/health` y `/ready`) |
+| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — **implementado** (`core/auth.py`, todas las rutas protegidas) |
+| 403 | `FORBIDDEN` | UID sin registro o rol insuficiente — **implementado** (consulta/administrador; `/admin/*` solo administrador) |
+| 404 | `NOT_FOUND` | Ruta inexistente — **implementado**; recurso administrado inexistente: también `NOT_FOUND` |
+| 404 | `PERIODO_NOT_FOUND` | Periodo sin ninguna observación en el sistema — **implementado** |
 | 405 | `METHOD_NOT_ALLOWED` | **implementado** |
-| 409 | `CONFLICT` | Duplicado, concurrencia o borrado de recurso referenciado — propuesta |
-| 413 / 415 | `FILE_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE` | CSV — propuesta |
+| 409 | `CONFLICT` | Duplicado, concurrencia o borrado de recurso referenciado — **implementado** (T09) |
+| 413 / 415 | `FILE_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE` | CSV — **implementado** (T09); los límites concretos siguen provisionales |
 | 422 | `VALIDATION_ERROR` | **implementado** (`details` = errores de validación); en importación, `details` = lista `{fila, columna, codigo, mensaje}` |
 | 500 | `INTERNAL_ERROR` | **implementado** |
 | 503 | `NOT_CONFIGURED` | **implementado** (base) |

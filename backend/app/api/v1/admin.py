@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Annotated, Iterator
 
 from fastapi import APIRouter, Depends, Path, Request, Response
+from pydantic import AfterValidator
 from sqlalchemy import func, select
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -35,7 +36,7 @@ R_400 = {400: {"model": ErrorResponse, "description": "JSON malformado (BAD_REQU
 RESP = {**RESPUESTAS_AUTH}
 
 CvegeoP = Annotated[str, Path(pattern=r"^[0-9]{9}$")]
-ClaveP = Annotated[str, Path(min_length=1, max_length=50)]
+ClaveP = Annotated[str, Path(min_length=1, max_length=50), AfterValidator(s.sin_nul)]
 PeriodoP = Annotated[int, Path(ge=1900, le=2100)]
 
 
