@@ -43,6 +43,7 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).
 - [Recorrido de interfaz propuesto por Andrés (borrador de diseño)](docs/prototipos/andres.md).
+- [Evaluación de herramientas para publicación, PDF, pruebas y monitoreo (aporte de Andrés)](docs/base/EVALUACION-HERRAMIENTAS-ANDRES.md).
 - [Verificación de la base](docs/base/VERIFICACION.md).
 - [Antecedentes técnicos y bocetos](docs/semana-1/README.md).
 - [Propuesta original entregada](docs/referencia/propuesta-entregada.pdf) y [versión editable](docs/referencia/propuesta-editable.docx).
