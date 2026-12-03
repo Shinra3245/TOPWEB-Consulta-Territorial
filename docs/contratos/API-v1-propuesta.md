@@ -86,8 +86,8 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 400 | `BAD_REQUEST` | JSON sintácticamente inválido — **implementado** |
 | 400 | `INVALID_COMPARISON` | A y B iguales — propuesta |
 | 401 | `AUTH_REQUIRED` | Falta `Authorization` — código ya en `core/auth.py` |
-| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — formato ya en código; verificación criptográfica pendiente en el servidor |
-| 403 | `FORBIDDEN` | Rol insuficiente — propuesta |
+| 401 | `AUTH_INVALID` | Formato distinto de `Bearer <token>`, o token inválido/vencido — implementado en `core/auth.py` (dependencias aún no conectadas a rutas) |
+| 403 | `FORBIDDEN` | UID sin registro o rol insuficiente — implementado en `core/auth.py` (aún sin rutas que lo usen) |
 | 404 | `NOT_FOUND` | Ruta o recurso inexistente — **implementado** (ruta); recursos, propuesta |
 | 404 | `PERIODO_NOT_FOUND` | Periodo sin ninguna observación en el sistema — propuesta |
 | 405 | `METHOD_NOT_ALLOWED` | **implementado** |
@@ -96,8 +96,8 @@ Cuerpo `{ "error": CODIGO, "message": texto, "details"?: ... }` (ya implementado
 | 422 | `VALIDATION_ERROR` | **implementado** (`details` = errores de validación); en importación, `details` = lista `{fila, columna, codigo, mensaje}` |
 | 500 | `INTERNAL_ERROR` | **implementado** |
 | 503 | `NOT_CONFIGURED` | **implementado** (base) |
-| 503 | `AUTH_UNAVAILABLE` | **implementado**: llega un token y no hay verificación |
-| 503 | `DEPENDENCY_UNAVAILABLE` | BD o identidad caídas — propuesta |
+| 503 | `AUTH_UNAVAILABLE` | implementado en `core/auth.py`: sin `FIREBASE_PROJECT_ID` o certificados públicos inalcanzables |
+| 503 | `DEPENDENCY_UNAVAILABLE` | implementado en `core/auth.py` para BD no configurada/caída; `/ready` aún no lo usa |
 
 El borrador anterior usaba `UNAUTHENTICATED`; se sustituye por los códigos que ya emite el backend.
 

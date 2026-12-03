@@ -38,8 +38,8 @@ backend/
 
 Para evitar archivos vacíos o marcadores `.gitkeep` masivos, la responsabilidad de cada paquete se documenta aquí:
 
-- **`app/models/` (Fase B3)**:
-  Contendrá las entidades SQLAlchemy: `Localidad`, `Indicador`, `Fuente`, `Observacion` y `Usuario`. Manejará relaciones relacionales, restricciones de unicidad (`localidad_id` + `indicador_id` + `periodo`) y tipos estrictos. No se incluyen migraciones vacías por apariencia.
+- **`app/models/` (implementado, T05)**:
+  Entidades SQLAlchemy `Localidad`, `Indicador`, `Fuente`, `Observacion` y `Usuario` con CHECK/UNIQUE/FK en la base (CVEGEO de nueve dígitos, coordenadas en par, estado/valor, unicidad localidad+indicador+periodo, FK `RESTRICT`, rol `consulta`/`administrador`, sin contraseñas). La migración `migrations/versions/0001_esquema_inicial.py` es la definición del esquema PostgreSQL. No hay datos cargados ni semillas.
 - **`app/repositories/` (Fase B3/B4)**:
   Encapsulará las consultas SQL y transacciones (`LocalidadRepository`, `ObservacionRepository`, `FuenteRepository`, `UsuarioRepository`) asegurando atomicidad y aislamiento.
 - **`app/services/` (Fases B4, B6, B7)**:
@@ -47,8 +47,16 @@ Para evitar archivos vacíos o marcadores `.gitkeep` masivos, la responsabilidad
   - `comparacion_service`: Comparación de localidades A y B para un periodo específico, controlando faltantes sin calificaciones ficticias.
   - `csv_import_service`: Importación atómica con validación exhaustiva fila por fila.
   - `pdf_service`: Generación de fichas individuales y comparativas en PDF desde el servidor.
-- **`app/core/auth.py` (Fase B3)**:
-  Validará tokens de Firebase Authentication contra certificados públicos y resolverá roles en la tabla de usuarios de PostgreSQL (`consulta` vs `administrador`). En la etapa actual opera en modo **fail-closed** rechazando cualquier token simulado.
+- **`app/core/auth.py` (implementado, T05)**:
+  Verifica ID tokens de Firebase (firma RS256 con los certificados públicos de Google, `aud`, `iss`, `exp`, `iat`, `sub`) y resuelve el rol por UID en `usuarios`; ignora claims de rol del token. 401 `AUTH_REQUIRED`/`AUTH_INVALID`, 403 `FORBIDDEN`, 503 `AUTH_UNAVAILABLE` (sin `FIREBASE_PROJECT_ID` o certificados inalcanzables) y 503 `DEPENDENCY_UNAVAILABLE` (BD). Expone `get_current_user` y `require_role(...)`, **aún sin conectar a ninguna ruta**: `/localidades`, `/fuentes` y `/ready` siguen siendo scaffolds 503 `NOT_CONFIGURED` y no evalúan `Authorization`. Contra el Firebase real **no** se ha probado nada.
+
+### Migraciones (PostgreSQL)
+```bash
+cd backend
+export DATABASE_URL=postgresql://usuario:clave@host:5432/base   # PostgreSQL propio del equipo; el proveedor no está decidido
+alembic upgrade head      # alembic downgrade base revierte
+```
+`DATABASE_URL` admite `postgresql://` (se usa psycopg 3). No se versionan URLs ni credenciales.
 
 ## 4. Comandos de ejecución
 
