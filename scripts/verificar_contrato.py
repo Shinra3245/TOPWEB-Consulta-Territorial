@@ -46,7 +46,16 @@ def propiedades(doc: dict, respuesta: dict) -> set[str] | None:
     contenido = resolver(doc, respuesta).get("content", {}).get("application/json")
     if not contenido:
         return None
-    return set(resolver(doc, contenido["schema"]).get("properties", {}))
+    return _props(doc, contenido["schema"])
+
+
+def _props(doc: dict, esquema: dict) -> set[str]:
+    """Propiedades de un esquema, incluidas las compuestas con allOf."""
+    esquema = resolver(doc, esquema)
+    props = set(esquema.get("properties", {}))
+    for parte in esquema.get("allOf", []):
+        props |= _props(doc, parte)
+    return props
 
 
 def parametros(doc: dict, op: dict) -> set[tuple[str, str]]:
@@ -61,6 +70,8 @@ for ruta, ops in spec["paths"].items():
         estado = op.get("x-implementacion")
         if estado not in ESTADOS:
             errores.append(f"{metodo.upper()} {ruta}: x-implementacion inválido ({estado!r})")
+        # los parámetros declarados a nivel de ruta aplican a cada operación
+        op = {**op, "parameters": list(ops.get("parameters", [])) + list(op.get("parameters", []))}
         documentadas[(metodo, ruta)] = (estado, op)
 
 reales = {

@@ -227,7 +227,7 @@ paths:
       tags: [administracion]
       summary: Crear localidad
       operationId: createLocalidad
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. La CVEGEO solo se valida hoy como nueve dígitos; exigir el prefijo municipal `11007` es una decisión abierta que depende de la revisión de datos (revisión de los datos oficiales)."
       requestBody:
         required: true
@@ -254,11 +254,11 @@ paths:
       tags: [administracion]
       summary: Modificar localidad (no cambia la CVEGEO)
       operationId: updateLocalidad
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `administrador`. Campos permitidos: `nombre`, `municipio`, `latitud`, `longitud`;
         coordenadas siempre como par. Enviar `clave_oficial` → `422`.
-        Requiere agregar `PATCH` a CORS (hoy solo GET, POST, OPTIONS; el preflight PATCH da 400).
+        CORS admite `PATCH` y `DELETE` (T09).
       requestBody:
         required: true
         content:
@@ -280,21 +280,22 @@ paths:
       tags: [administracion]
       summary: Eliminar localidad sin observaciones
       operationId: deleteLocalidad
-      x-implementacion: propuesta
-      description: "Rol: `administrador`. `409 CONFLICT` si tiene observaciones. Requiere `DELETE` en CORS."
+      x-implementacion: implementada
+      description: "Rol: `administrador`. `409 CONFLICT` si tiene observaciones."
       responses:
         "204": {description: Eliminada.}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
         "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
         "503": {$ref: "#/components/responses/NoDisponible"}
   /admin/indicadores:
     post:
       tags: [administracion]
       summary: Crear indicador
       operationId: createIndicador
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `administrador`. El alcance cerrado son tres indicadores: si se permite crear otros
         es una decisión pendiente (el esquema actual `IndicadorClave` es una enumeración de tres).
@@ -325,7 +326,7 @@ paths:
       tags: [administracion]
       summary: Modificar indicador (no cambia la clave)
       operationId: updateIndicador
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. Campos: `descripcion`, `unidad`, `universo`."
       requestBody:
         required: true
@@ -348,7 +349,7 @@ paths:
       tags: [administracion]
       summary: Eliminar indicador sin observaciones
       operationId: deleteIndicador
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. `409 CONFLICT` si está referenciado."
       responses:
         "204": {description: Eliminado.}
@@ -356,13 +357,14 @@ paths:
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
         "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
         "503": {$ref: "#/components/responses/NoDisponible"}
   /admin/fuentes:
     post:
       tags: [administracion]
       summary: Crear fuente
       operationId: createFuente
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. `fecha_consulta` es la fecha real de consulta, no la de edición del dato."
       requestBody:
         required: true
@@ -391,7 +393,7 @@ paths:
       tags: [administracion]
       summary: Modificar fuente (no cambia el código)
       operationId: updateFuente
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. Campos: `institucion`, `titulo`, `enlace`, `edicion`, `fecha_consulta`."
       requestBody:
         required: true
@@ -414,7 +416,7 @@ paths:
       tags: [administracion]
       summary: Eliminar fuente sin observaciones
       operationId: deleteFuente
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. `409 CONFLICT` si está referenciada."
       responses:
         "204": {description: Eliminada.}
@@ -422,13 +424,14 @@ paths:
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
         "409": {$ref: "#/components/responses/Conflicto"}
+        "422": {$ref: "#/components/responses/Validacion"}
         "503": {$ref: "#/components/responses/NoDisponible"}
   /admin/observaciones:
     post:
       tags: [administracion]
       summary: Crear observación
       operationId: createObservacion
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `administrador`. Una observación por localidad + indicador + periodo; la
         duplicada devuelve `409`. `localidad`, `indicador` y `fuente` deben existir (`422`).
@@ -462,7 +465,7 @@ paths:
       tags: [administracion]
       summary: Modificar valor, estado, fuente o nota
       operationId: updateObservacion
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. La clave natural (localidad, indicador, periodo) no cambia. Se valida la regla estado/valor con el resultado final."
       requestBody:
         required: true
@@ -485,20 +488,21 @@ paths:
       tags: [administracion]
       summary: Eliminar observación
       operationId: deleteObservacion
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `administrador`. Las observaciones no son referenciadas por otras entidades."
       responses:
         "204": {description: Eliminada.}
         "401": {$ref: "#/components/responses/NoAutenticado"}
         "403": {$ref: "#/components/responses/Prohibido"}
         "404": {$ref: "#/components/responses/NoEncontrado"}
+        "422": {$ref: "#/components/responses/Validacion"}
         "503": {$ref: "#/components/responses/NoDisponible"}
   /admin/importaciones/observaciones:
     post:
       tags: [administracion]
       summary: Importar observaciones desde CSV
       operationId: importObservaciones
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `administrador`. Campo multipart `archivo` (`text/csv`), UTF-8, coma como separador,
         primera línea con exactamente estas ocho columnas, en este orden:
@@ -515,7 +519,11 @@ paths:
 
         Los ocho encabezados son los definidos en `docs/DEFINICION.md`; añadir o quitar columnas (p. ej. `nota`) exige aprobación del equipo y no está propuesto aquí. `universo` y `nota` no viajan en el CSV: el universo sale del indicador y la nota se registra por administración.
 
-        Tamaño máximo, tolerancia a BOM y tope de errores reportados están pendientes de acuerdo.
+        Valores implementados (T09; el equipo puede ajustarlos): tamaño máximo 2 MiB (`413`), máximo
+        20 000 filas, BOM UTF-8 tolerado, hasta 100 errores reportados (el mensaje indica el total) y
+        columnas `valor` solo dígitos. Como el CSV no tiene columna `nota` y la base exige nota para
+        todo estado distinto de `DISPONIBLE`, esas filas se rechazan con `NOTA_REQUERIDA`: hoy el CSV
+        solo importa observaciones `DISPONIBLE`; las demás se registran con `POST /admin/observaciones`.
       requestBody:
         required: true
         content:
