@@ -6,6 +6,7 @@ use App\Datos\CargaConflicto;
 use App\Datos\CargadorDatasetT02;
 use App\Datos\DatasetInvalido;
 use App\Datos\DatasetT02;
+use App\Datos\DestinoLocal;
 use Illuminate\Console\Command;
 use Illuminate\Database\Migrations\Migrator;
 use Throwable;
@@ -52,8 +53,10 @@ class CargarDatasetT02 extends Command
 
             return 2;
         }
-        if (! self::hostEsLocal(config("database.connections.{$conexion}")) && ! $this->option('permitir-host-remoto')) {
-            $this->error('La base no es local; se rechaza (use --permitir-host-remoto solo con autorización).');
+        // Se decide ANTES de abrir cualquier conexión.
+        $motivo = DestinoLocal::motivoRechazo((array) config("database.connections.{$conexion}"), getenv());
+        if ($motivo !== null && ! $this->option('permitir-host-remoto')) {
+            $this->error("La base no es local ({$motivo}); se rechaza (use --permitir-host-remoto solo con autorización).");
 
             return 2;
         }
@@ -84,22 +87,5 @@ class CargarDatasetT02 extends Command
         $this->info('Insertados: '.json_encode($r['insertados']).'; sin cambio: '.json_encode($r['sin_cambio']).'; actualizados: '.json_encode($r['actualizados']));
 
         return 0;
-    }
-
-    /** Local = sin host, socket Unix o loopback. Revisa también DB_URL si existe. Nunca imprime credenciales. */
-    public static function hostEsLocal(array $cfg): bool
-    {
-        $hosts = (array) ($cfg['host'] ?? null);
-        if (! empty($cfg['url'])) {
-            $hosts[] = parse_url((string) $cfg['url'], PHP_URL_HOST);
-        }
-        foreach ($hosts as $h) {
-            $h = trim((string) $h, '[]');
-            if (! ($h === '' || in_array($h, ['localhost', '127.0.0.1', '::1'], true) || str_starts_with($h, '/'))) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

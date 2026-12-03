@@ -2,10 +2,10 @@
 
 namespace Tests\Postgres;
 
-use App\Console\Commands\CargarDatasetT02;
 use App\Datos\CargaConflicto;
 use App\Datos\CargadorDatasetT02;
 use App\Datos\DatasetT02;
+use App\Datos\DestinoLocal;
 use App\Models\Fuente;
 use App\Models\Indicador;
 use App\Models\Localidad;
@@ -14,6 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\DatosT02 as D;
 
 class CargaDatasetT02Test extends PostgresTestCase
@@ -119,7 +120,7 @@ class CargaDatasetT02Test extends PostgresTestCase
     public function test_comando_rechaza_host_remoto_y_carga_con_autorizacion(): void
     {
         // En este contenedor la base está en el host `db-pruebas`: cuenta como remota.
-        $this->assertFalse(CargarDatasetT02::hostEsLocal(config('database.connections.pgsql')));
+        $this->assertNotNull(DestinoLocal::motivoRechazo(config('database.connections.pgsql'), getenv()));
         $this->assertSame(2, Artisan::call('datos:cargar-t02'));
         $this->assertStringContainsString('no es local', Artisan::output());
         $this->assertSame(0, Observacion::count());
@@ -147,5 +148,36 @@ class CargaDatasetT02Test extends PostgresTestCase
         DB::table('migrations')->where('migration', 'like', '%observaciones%')->delete();
         $this->assertSame(2, Artisan::call('datos:cargar-t02', ['--permitir-host-remoto' => true]));
         $this->assertStringContainsString('no está migrado', Artisan::output());
+    }
+
+    public static function bypasses(): array
+    {
+        return [
+            'query host en DB_URL' => [['host' => 'localhost', 'url' => 'postgresql://pruebas@localhost/consulta_pruebas?host=remote.invalid']],
+            'host vacío + url codificada' => [['host' => null, 'url' => 'postgresql://pruebas@remote%2Einvalid/consulta_pruebas']],
+            'inyección en sslmode' => [['host' => 'localhost', 'sslmode' => 'prefer;host=remote.invalid']],
+            'read remoto' => [['host' => 'localhost', 'read' => ['host' => 'remote.invalid']]],
+        ];
+    }
+
+    #[DataProvider('bypasses')]
+    public function test_bypass_rechazado_sin_conectar_ni_escribir(array $cambios): void
+    {
+        $original = config('database.connections.pgsql');
+        $antes = $this->conteos();
+        DB::connection()->enableQueryLog();
+        DB::flushQueryLog();
+        config(['database.connections.pgsql' => array_merge($original, $cambios)]);
+        try {
+            // Si intentara conectar a remote.invalid fallaría con excepción, no con código 2.
+            $this->assertSame(2, Artisan::call('datos:cargar-t02'));
+            $salida = Artisan::output();
+        } finally {
+            config(['database.connections.pgsql' => $original]);
+        }
+        $this->assertStringContainsString('no es local', $salida);
+        $this->assertStringNotContainsString('remote.invalid', $salida);
+        $this->assertSame([], DB::getQueryLog(), 'No debe ejecutar consultas antes de rechazar');
+        $this->assertSame($antes, $this->conteos());
     }
 }
