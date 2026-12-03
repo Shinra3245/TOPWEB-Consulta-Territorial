@@ -4,9 +4,9 @@ Estado: **contrato aceptado por el equipo e integrado en `main`** (revisión `6e
 
 Cada operación del YAML se clasifica en una de tres categorías, que no deben confundirse:
 
-- **implementada**: existe y funciona (`GET /health` y `GET /ready`).
+- **implementada**: existe, está conectada y la comprueba `verificar_contrato.py`.
 - **scaffold**: la *ruta* existe, pero únicamente devuelve `503 NOT_CONFIGURED`; no acepta parámetros ni evalúa `Authorization`. El YAML describe solo ese comportamiento en `parameters`/`responses`; la operación funcional futura aparece aparte en `x-contrato-futuro`.
-- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend. El estado indica implementación pendiente, no falta de aceptación del contrato. Hoy: 6 implementadas (`health`, `ready`, `localidades`, `localidades/{cvegeo}`, `comparaciones`, `fuentes`), 0 scaffold, 16 propuestas.
+- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend. El estado indica implementación pendiente, no falta de aceptación del contrato. Hoy: 22 implementadas, 0 scaffold, 0 propuestas (resultado de `verificar_contrato.py` el 3 de diciembre de 2026).
 
 `python -I scripts/verificar_contrato.py` (dependencias en `backend/requirements-dev.txt`) valida el YAML y exige que las operaciones implementadas/scaffold coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de esquema, y que `Localidad`, `Fuente` y `Observacion` tengan las propiedades de los modelos Pydantic (`universo` y `nota` ya existen en `ObservacionRead`). No valida las propuestas ni que el comportamiento futuro vaya a cumplirse.
 

@@ -34,7 +34,8 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 ## Documentación del proyecto
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
-- [Contrato HTTP `/api/v1` (aceptado por el equipo; operaciones futuras aún sin implementar)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
+- [Guía reproducible](docs/base/GUIA-REPRODUCIBLE.md) (instalación, desarrollo, datos, CSV, fichas) y [matriz RF/RNF → código, prueba, evidencia y pendientes](docs/base/MATRIZ-RF-RNF.md).
+- [Contrato HTTP `/api/v1` (aceptado por el equipo; las 22 operaciones están implementadas)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
 - [Procedencia de ATLAS](docs/base/PROCEDENCIA.md).
 - [Guía backend](docs/base/BACKEND.md) y [guía frontend](docs/base/FRONTEND.md).

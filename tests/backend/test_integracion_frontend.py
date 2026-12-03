@@ -36,7 +36,10 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="requiere N
 
 
 @pytest.fixture
-def servidor(session_factory, session):
+def servidor(session_factory, session, monkeypatch):
+    # La prueba espera /ready = 503 (sin FIREBASE_PROJECT_ID). Si el shell que lanza pytest lo exporta junto con DATABASE_URL a una base
+    # migrada, /ready daría 200 y la prueba fallaba (T14: causa de la falla aislada). Se aísla del entorno del llamador.
+    monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
     session.add(Usuario(firebase_uid="u-c", nombre="C", correo="c@e.com", rol="consulta"))
     session.add(Usuario(firebase_uid="u-a", nombre="A", correo="a@e.com", rol="administrador"))
     session.commit()
