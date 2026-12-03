@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ApiError } from "../../src/services/clienteAutenticado.mjs";
 import { APIError } from "../../src/services/api.mjs";
 import {
-  FORMULARIO_VACIO, construirAlta, construirCambio, errorDeAdmin, formularioDesdeDetalle, rutaObservacion,
+  FORMULARIO_VACIO, construirAlta, construirCambio, errorDeAdmin, formularioDesdeDetalle, identidadObservacion, rutaObservacion,
   validarObservacionAdmin, validarResultadoImportacion,
 } from "../../src/utils/admin.mjs";
 
@@ -43,6 +43,13 @@ test("el cambio incluye estado junto con valor y la fuente solo si se escribió"
 
 test("la ruta de una observación codifica el indicador", () => {
   assert.equal(rutaObservacion("011000001", "A/B C", "2020"), "/admin/observaciones/011000001/A%2FB%20C/2020");
+});
+
+test("la confirmación captura una clave natural válida y normaliza el periodo", () => {
+  const { clave, errores } = identidadObservacion(form({ localidad: "011000001", indicador: " POBTOT ", periodo: "02020" }));
+  assert.deepEqual(errores, undefined);
+  assert.deepEqual(clave, { localidad: "011000001", indicador: "POBTOT", periodo: "2020" });
+  assert.deepEqual(identidadObservacion(form({ indicador: " " })).errores, { indicador: "Indica la clave del indicador." });
 });
 
 const api = (status, error, message, details) => new ApiError(status, details === undefined ? { error, message } : { error, message, details });

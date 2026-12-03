@@ -31,6 +31,19 @@ export function claveNatural(f) {
   return errores;
 }
 
+// Captura una clave natural válida para operaciones que deben quedar ligadas al registro confirmado.
+export function identidadObservacion(f) {
+  const errores = claveNatural(f);
+  if (Object.keys(errores).length) return { errores };
+  return {
+    clave: {
+      localidad: f.localidad,
+      indicador: f.indicador.trim(),
+      periodo: String(Number(f.periodo.trim())),
+    },
+  };
+}
+
 function parsearValor(texto) {
   const t = texto.trim();
   return t === "" ? null : aEntero(t);

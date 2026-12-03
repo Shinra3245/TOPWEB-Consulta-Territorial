@@ -8,7 +8,7 @@ import { importarCsv } from "../services/archivos.mjs";
 import { CatalogosAdmin } from "./AdminCatalogos";
 import {
   CAMPO_ARCHIVO, ESTADOS, FORMULARIO_VACIO, RUTA_IMPORTACION, RUTA_OBSERVACIONES, claveNatural, construirAlta,
-  construirCambio, formularioDesdeDetalle, rutaObservacion, validarObservacionAdmin, validarResultadoImportacion,
+  construirCambio, formularioDesdeDetalle, identidadObservacion, rutaObservacion, validarObservacionAdmin, validarResultadoImportacion,
 } from "../utils/admin.mjs";
 import { PERIODO, rutaDetalle } from "../utils/ficha.mjs";
 
@@ -44,11 +44,15 @@ function Campo({ id, etiqueta, error, children }) {
 function FormularioObservacion({ localidades, indicadores, fuentes }) {
   const [f, setF] = useState(FORMULARIO_VACIO);
   const [locales, setLocales] = useState({});
-  const [confirmando, setConfirmando] = useState(false);
+  const [confirmando, setConfirmando] = useState(null);
   const [accion, setAccion] = useState(null);
   const op = useOperacion();
   const carga = useOperacion();
-  const set = (campo) => (e) => { setF((x) => ({ ...x, [campo]: e.target.value })); setLocales((x) => ({ ...x, [campo]: undefined })); };
+  const set = (campo) => (e) => {
+    setF((x) => ({ ...x, [campo]: e.target.value }));
+    setLocales((x) => ({ ...x, [campo]: undefined }));
+    if (["localidad", "indicador", "periodo"].includes(campo)) setConfirmando(null);
+  };
   const errorDe = (c) => locales[c] ?? op.error?.campos?.[c] ?? carga.error?.campos?.[c];
   const propiedades = (c) => ({ id: `obs-${c}`, "aria-invalid": errorDe(c) ? true : undefined, "aria-describedby": errorDe(c) ? `obs-${c}-error` : undefined });
 
@@ -62,7 +66,7 @@ function FormularioObservacion({ localidades, indicadores, fuentes }) {
   }, [carga.fase, carga.resultado]);
 
   function enviar(tipo) {
-    setConfirmando(false);
+    setConfirmando(null);
     setAccion(tipo);
     const construir = tipo === "crear" ? construirAlta(f) : construirCambio(f);
     if (construir.errores) { setLocales(construir.errores); return; }
@@ -74,12 +78,18 @@ function FormularioObservacion({ localidades, indicadores, fuentes }) {
         : cliente(rutaObservacion(f.localidad, f.indicador.trim(), f.periodo.trim()), { method: "PATCH", body: cuerpo, signal }).then(validarObservacionAdmin));
   }
   function eliminar() {
+    if (!confirmando) return;
     setAccion("eliminar");
-    setConfirmando(false);
-    const errores = claveNatural(f);
-    if (Object.keys(errores).length) { setLocales(errores); return; }
+    const clave = confirmando;
+    setConfirmando(null);
     op.ejecutar((cliente, signal) =>
-      cliente(rutaObservacion(f.localidad, f.indicador.trim(), f.periodo.trim()), { method: "DELETE", signal }).then(() => ({ eliminada: true })));
+      cliente(rutaObservacion(clave.localidad, clave.indicador, clave.periodo), { method: "DELETE", signal }).then(() => ({ eliminada: true })));
+  }
+  function solicitarEliminacion() {
+    const { clave, errores } = identidadObservacion(f);
+    if (errores) { setLocales(errores); return; }
+    setLocales({});
+    setConfirmando(clave);
   }
   function cargar() {
     const errores = claveNatural(f);
@@ -137,11 +147,12 @@ function FormularioObservacion({ localidades, indicadores, fuentes }) {
           <Button type="button" variant="outline" onClick={() => enviar("modificar")} disabled={enviando || !op.autenticada}>Guardar cambios</Button>
           <Button type="button" variant="outline" onClick={cargar} loading={carga.fase === "enviando"} disabled={enviando || !op.autenticada}>Cargar la existente</Button>
           {!confirmando
-            ? <Button type="button" variant="outline" onClick={() => setConfirmando(true)} disabled={enviando || !op.autenticada}>Eliminar…</Button>
+            ? <Button type="button" variant="outline" onClick={solicitarEliminacion} disabled={enviando || !op.autenticada}>Eliminar…</Button>
             : (
-              <span className="admin-confirmar" role="group" aria-label="Confirmar eliminación">
+              <span className="admin-confirmar" role="group" aria-label={`Confirmar eliminación de ${confirmando.localidad} ${confirmando.indicador} ${confirmando.periodo}`}>
+                <span>Se eliminará {localidades.find((l) => l.clave_oficial === confirmando.localidad)?.nombre ?? confirmando.localidad} · {confirmando.indicador} · {confirmando.periodo}.</span>
                 <Button type="button" onClick={eliminar}>Confirmar eliminación</Button>
-                <Button type="button" variant="outline" onClick={() => setConfirmando(false)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setConfirmando(null)}>Cancelar</Button>
               </span>
             )}
         </div>

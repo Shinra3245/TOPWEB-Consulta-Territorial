@@ -282,3 +282,25 @@ PR #10 (Jesús, rama `docs/justificacion-sectorial`, 22 archivos) contra `main` 
 ## T20 — límites de cuerpo, documentación condicionada y tasa (3 de diciembre de 2026)
 
 [SEGURIDAD-OPERACION](SEGURIDAD-OPERACION.md). Implementado: límite de cuerpo por streaming (`TOPWEB_MAX_BODY_BYTES`, 1 MiB; 413 `PAYLOAD_TOO_LARGE`; CORS coherente; contrato OpenAPI/YAML actualizado; CSV y sus reglas sin cambios) y `TOPWEB_DOCS` (`auto`: docs desactivadas con `TOPWEB_ENV=production`). Pruebas: `test_limites_t20.py` (20 casos, incluido el Content-Length que miente por llamada ASGI directa y CORS), uvicorn real con curl (3 MB con y sin chunked → 413; producción: `/docs`, `/redoc`, `/openapi.json` → 404), y 191 pruebas de limites/admin/auditoría en PostgreSQL 17 desechable. **Limitación de tasa: no implementada** (un contador en memoria sería engañoso con varios procesos); requisito y alternativas documentados. No probado: proxy inverso, despliegue, conexiones lentas, Firebase real.
+
+## Revisión adversarial de aportes frontend de Andrés (3 de diciembre de 2026)
+
+Revisión independiente solicitada con Codex Astra (esfuerzo low), contrastada con pruebas locales y navegador sobre PostgreSQL 17 desechable y SDK/tokens Firebase simulados. No es una prueba de penetración de un despliegue ni valida Firebase real.
+
+- **Corregido — borrado de observaciones:** la confirmación ahora captura localidad, indicador y periodo; presenta esa clave y se cancela si el usuario cambia cualquiera de los tres campos. Prueba unitaria `la confirmación captura una clave natural válida y normaliza el periodo`; interacción de navegador: abrir confirmación para `110070001 / POBTOT / 2020`, cambiar el indicador y comprobar que desaparece la confirmación. No se envió DELETE en esa prueba.
+- **Corregido — dependencia vulnerable:** `pip-audit` encontró avisos conocidos en `python-multipart==0.0.20` (incluido DoS por cabeceras de partes multipart sin límite). Se actualizó el pin a `0.0.34`, versión cuyo changelog incluye límites y correcciones posteriores. Referencias: [avisos de seguridad upstream](https://github.com/Kludex/python-multipart/security), [changelog](https://github.com/Kludex/python-multipart/blob/main/CHANGELOG.md). Después de actualizar, `pip-audit -r backend/requirements.txt` no encontró vulnerabilidades conocidas; `npm audit --audit-level=high` informó 0 vulnerabilidades.
+- **Pendiente de decisión/contrato — visibilidad admin:** una cuenta de consulta ve el formulario admin tras autenticarse; si intenta escribir, la API responde 403 y no modifica datos. El requisito de T11 también pide ocultar las acciones. El cliente no debe decidirlo por claims; falta acordar una capacidad/respuesta de permisos servida y autorizada por backend antes de ocultar controles. La autorización efectiva permanece en servidor.
+- El revisor no reportó otros defectos reproducibles en las áreas inspeccionadas: cliente Bearer, borrado de estado entre sesiones, enlaces de fuente restringidos a HTTP/HTTPS, consulta, comparación y CSV. Esto no sustituye las validaciones pendientes enumeradas en T12.
+
+### Capturas del recorrido
+
+Las cuatro capturas se tomaron con el código de esta rama, datos T02 en PostgreSQL temporal y usuario/token de demostración simulado. Documentan apariencia y flujo; **no acreditan Firebase real, aceptación de T03 ni despliegue**.
+
+| Vista | Captura |
+|---|---|
+| Detalle de Celaya, escritorio | [detalle-escritorio.png](evidencias/andres-revision-2026-12-03/detalle-escritorio.png) |
+| Comparación Celaya/Gasca, escritorio | [comparacion-escritorio.png](evidencias/andres-revision-2026-12-03/comparacion-escritorio.png) |
+| Administración, escritorio | [administracion-escritorio.png](evidencias/andres-revision-2026-12-03/administracion-escritorio.png) |
+| Comparación, móvil 390 px | [comparacion-movil-390.png](evidencias/andres-revision-2026-12-03/comparacion-movil-390.png) |
+
+Verificación tras las correcciones: frontend 124/124 y `npm run build` correcto; suite backend/integración 492 pasadas, 15 omitidas (casos que requieren PostgreSQL/configuración opcional), con `python-multipart==0.0.34`; ambas auditorías de dependencias sin avisos conocidos. El build aún muestra aviso de chunk JavaScript >500 kB. La aceptación T03, una cuenta Firebase real y el ocultamiento de admin para consulta permanecen pendientes.
