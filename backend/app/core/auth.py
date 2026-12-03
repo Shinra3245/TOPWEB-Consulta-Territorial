@@ -6,7 +6,8 @@ y la resolución de rol son desarrollo propio de TOPWEB.
 Reglas (fail-closed):
 - Sin `Authorization` -> 401 AUTH_REQUIRED; formato distinto de `Bearer <token>` -> 401 AUTH_INVALID.
 - Firma RS256 contra los certificados públicos del proyecto, `aud` = FIREBASE_PROJECT_ID,
-  `iss` = https://securetoken.google.com/<project>, `exp`/`iat`/`auth_time` y `sub` no vacío.
+  `iss` = https://securetoken.google.com/<project>; `exp` futuro, `iat` y `auth_time` pasados
+  (los tres obligatorios, numéricos finitos, no booleanos) y `sub` cadena no vacía de hasta 128.
   Token inválido o vencido -> 401 AUTH_INVALID.
 - El rol sale SOLO de la tabla `usuarios` (por UID). Se ignoran los claims personalizados.
   UID sin registro -> 403 FORBIDDEN; rol insuficiente -> 403 FORBIDDEN.
@@ -19,6 +20,7 @@ siguen siendo las del contrato); quedan listas para las rutas futuras. Nunca se 
 
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass
 from typing import Callable, Optional, Protocol
@@ -108,6 +110,10 @@ class CurrentUser:
     correo: str
 
 
+def _is_finite_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def _invalid(message: str = "El token de autenticación no es válido o ha vencido.") -> APIError:
     return APIError(status_code=401, error="AUTH_INVALID", message=message)
 
@@ -142,20 +148,19 @@ class FirebaseTokenVerifier:
                 algorithms=["RS256"],
                 audience=self.project_id,
                 issuer=ISSUER_PREFIX + self.project_id,
-                options={"require": ["exp", "iat", "sub", "aud", "iss"], "verify_iat": False, "verify_exp": False},
+                options={"require": ["exp", "iat", "auth_time", "sub", "aud", "iss"], "verify_iat": False, "verify_exp": False},
             )
         except (jwt.PyJWTError, ValueError):
             raise _invalid() from None
 
         now = self._clock()
-        exp, iat = claims.get("exp"), claims.get("iat")
-        auth_time = claims.get("auth_time")
+        exp, iat, auth_time = claims.get("exp"), claims.get("iat"), claims.get("auth_time")
         sub = claims.get("sub")
-        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (exp, iat)):
+        # Reglas oficiales de Firebase: exp en el futuro; iat y auth_time en el pasado.
+        # Los tres deben ser números finitos (no bool, NaN ni Infinity).
+        if not all(_is_finite_number(v) for v in (exp, iat, auth_time)):
             raise _invalid()
-        if exp <= now or iat > now:
-            raise _invalid()
-        if auth_time is not None and (not isinstance(auth_time, (int, float)) or auth_time > now):
+        if exp <= now or iat > now or auth_time > now:
             raise _invalid()
         if not isinstance(sub, str) or not 1 <= len(sub) <= 128:
             raise _invalid()

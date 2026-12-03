@@ -210,7 +210,7 @@ tests/backend/test_unconfigured_endpoints.py ..                          [100%]
 
 En esta etapa base (`base` / B1), el sistema se mantiene deliberadamente desacoplado de infraestructura externa. Los siguientes componentes deben ser resueltos en los bloques posteriores:
 
-> **T05 (implementado):** modelos SQLAlchemy, migración Alembic `0001`, verificación de ID tokens Firebase y rol por UID (`app/core/auth.py`, sin conectar a rutas). `/ready` y los scaffolds se mantienen en 503 `NOT_CONFIGURED`. Pruebas: tokens y certificados simulados localmente; integridad en SQLite (simulación) y, con `TEST_DATABASE_URL`, en PostgreSQL real con la migración. Pendiente: proyecto Firebase real, PostgreSQL de despliegue, sonda `/ready` real, repositorios y rutas protegidas. Los apartados siguientes son el plan original.
+> **T05 (implementado):** modelos SQLAlchemy, migración Alembic `0001`, verificación de ID tokens Firebase y rol por UID (`app/core/auth.py`, sin conectar a rutas). `/ready` y los scaffolds se mantienen en 503 `NOT_CONFIGURED`. T05 es parcial (sin rutas protegidas, sin /ready real, sin token Firebase real). Pruebas: tokens y certificados simulados localmente; integridad en SQLite (simulación) y, con `TEST_DATABASE_URL`, en PostgreSQL real con la migración. Pendiente: proyecto Firebase real, PostgreSQL de despliegue, sonda `/ready` real, repositorios y rutas protegidas. Los apartados siguientes son el plan original.
 
 1. **Persistencia PostgreSQL (Fase B3)**:
    - Configuración de la base de datos relacional y cadena de conexión `DATABASE_URL`.

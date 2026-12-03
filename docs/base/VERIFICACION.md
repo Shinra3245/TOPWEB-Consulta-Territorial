@@ -77,9 +77,11 @@ La rama local `feature-resto` integra el contrato de API publicado en `684991b`.
 
 | Comprobación | Resultado |
 |---|---|
-| `python -m pytest tests/backend` (SQLite en memoria, **simulación**; sin `TEST_DATABASE_URL`) | 98 aprobadas, 1 omitida (la de deriva de migración) |
-| Mismo comando con `TEST_DATABASE_URL` apuntando a un PostgreSQL 17 desechable local (contenedor `postgres:17-alpine` en 127.0.0.1, eliminado al terminar) | 99 aprobadas: migración `0001` aplicada, sin deriva entre modelos y esquema, `downgrade`/`upgrade` correctos |
+| `python -m pytest tests/backend` (SQLite en memoria, **simulación**; sin `TEST_DATABASE_URL`) | 111 aprobadas, 1 omitida (la de deriva de migración) tras endurecer los claims temporales (`auth_time` obligatorio; NaN/Infinity, booleanos, ausencia y futuro rechazados) |
+| Mismo comando con `TEST_DATABASE_URL` apuntando a un PostgreSQL 17 desechable local (contenedor `postgres:17-alpine` en 127.0.0.1, eliminado al terminar) | 112 aprobadas (conteo de la ronda anterior: 99): migración `0001` aplicada, sin deriva entre modelos y esquema, `downgrade`/`upgrade` correctos |
 | `alembic upgrade head` / `current` / `downgrade base` desde `backend/` contra ese PostgreSQL | correcto |
 | `python -I scripts/verificar_contrato.py` | válido; 1 implementada, 3 scaffolds, 18 propuestas (sin cambios) |
 
 Qué es real y qué simulado: la **integridad** (CHECK/UNIQUE/FK) se comprobó en PostgreSQL real local. La **verificación de tokens** usa JWT firmados con una clave RSA generada en la prueba y un proveedor de certificados simulado: no se contactó a Google ni a ningún proyecto Firebase, y por tanto la compatibilidad con tokens reales de `consulta-territorial-topweb` está **sin comprobar**. No hay PostgreSQL de despliegue ni se eligió proveedor. Ninguna ruta productiva evalúa `Authorization` aún; `/ready` sigue en 503 `NOT_CONFIGURED`.
+
+**T05 es parcial.** Falta: (1) rutas — ninguna ruta productiva usa `get_current_user`/`require_role`; (2) readiness — `/ready` sigue en 503 `NOT_CONFIGURED` y no sondea BD ni identidad; (3) token real — nunca se verificó un ID token emitido por el proyecto Firebase real. El proyecto `consulta-territorial-topweb` se informa como creado, sin comprobación desde este repositorio.

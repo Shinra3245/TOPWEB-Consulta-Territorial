@@ -89,7 +89,20 @@ def test_formato_invalido_401(c, h):
     make_token(uid="u" * 129),
     make_token(drop=("sub",)),
     make_token(drop=("exp",)),
-    make_token(extra={"auth_time": 9999999999}),
+    make_token(extra={"auth_time": 9999999999}),   # auth_time en el futuro
+    make_token(drop=("auth_time",)),               # auth_time ausente
+    make_token(drop=("iat",)),
+    make_token(extra={"exp": float("nan")}),
+    make_token(extra={"exp": float("inf")}),
+    make_token(extra={"iat": float("nan")}),
+    make_token(extra={"iat": float("-inf")}),
+    make_token(extra={"auth_time": float("nan")}),
+    make_token(extra={"auth_time": float("inf")}),
+    make_token(extra={"exp": True}),
+    make_token(extra={"iat": True}),
+    make_token(extra={"auth_time": True}),
+    make_token(extra={"auth_time": "123"}),
+    make_token(extra={"exp": "9999999999"}),
     make_token(key="secreto-hmac-de-32-bytes-o-mas-xxxxxxxx", alg="HS256"),
 ])
 def test_token_invalido_401(c, usuarios, token):

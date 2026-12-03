@@ -1,6 +1,6 @@
 # Entornos, variables y Firebase independiente
 
-Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. No hay proyecto Firebase ni base PostgreSQL creados; no se ha probado ninguna conexión externa. Ningún valor de este archivo es secreto.
+Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. El equipo informa que el proyecto Firebase independiente `consulta-territorial-topweb` ya fue creado; este repositorio no lo verifica ni lo usa: no se ha hecho ninguna conexión ni prueba contra él (ni contra Google). No hay base PostgreSQL de despliegue. Ningún valor de este archivo es secreto.
 
 ## Variables
 
@@ -31,7 +31,7 @@ No ejecutado. Requiere una cuenta del equipo y decisión sobre quién es propiet
 6. Crear proyectos separados (o al menos aislamiento claro) para desarrollo y producción; para pruebas automáticas, preferir el emulador o tokens firmados localmente, no cuentas reales.
 7. Crear al menos una cuenta `consulta` y una `administrador` de prueba con correos del equipo; documentar el procedimiento, no las contraseñas.
 
-El backend (`app/core/auth.py`) verifica la firma RS256 contra los certificados públicos de Google, `aud` = `FIREBASE_PROJECT_ID`, `iss` = `https://securetoken.google.com/<projectId>`, `exp`, `iat`, `auth_time` y `sub`; busca el UID en PostgreSQL y niega (403) si no existe o el rol no alcanza; no confía en claims personalizados ni en el cliente. **Estado:** implementado y probado con tokens firmados localmente (Firebase simulado) y con PostgreSQL desechable; **no** probado contra un proyecto Firebase real (no existe aún en el repositorio) y **no conectado** a ninguna ruta productiva todavía. Los certificados públicos se descargan de Google con caché según `Cache-Control`; si no se alcanzan, responde 503 `AUTH_UNAVAILABLE`.
+El backend (`app/core/auth.py`) verifica la firma RS256 contra los certificados públicos de Google, `aud` = `FIREBASE_PROJECT_ID`, `iss` = `https://securetoken.google.com/<projectId>`, `exp`, `iat`, `auth_time` y `sub`; busca el UID en PostgreSQL y niega (403) si no existe o el rol no alcanza; no confía en claims personalizados ni en el cliente. Reglas temporales según la documentación oficial de Firebase: `exp` en el futuro, `iat` y `auth_time` en el pasado; los tres son obligatorios, numéricos, finitos y no booleanos. **Estado:** implementado y probado con tokens firmados localmente (Firebase simulado) y con PostgreSQL desechable; **no** probado con tokens reales del proyecto `consulta-territorial-topweb` y **no conectado** a ninguna ruta productiva todavía. Los certificados públicos se descargan de Google con caché según `Cache-Control`; si no se alcanzan, responde 503 `AUTH_UNAVAILABLE`.
 
 ## Reproducción del entorno de desarrollo
 
