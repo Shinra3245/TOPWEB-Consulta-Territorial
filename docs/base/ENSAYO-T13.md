@@ -5,6 +5,12 @@ el dataset T02 real (20 localidades, 3 indicadores, 60 observaciones, 2 fuentes)
 humanos**: no hay red, TLS, proxy, balanceador, múltiples procesos ni carga de un navegador real. Los números son de este equipo y de
 esta carga; no se pueden extrapolar a otro entorno.
 
+## Identificación de las mediciones
+
+Las cifras de carga se midieron el 2026-12-03 (07:09 UTC) sobre la base `ae54cbb` con la **primera versión** de los scripts (sin confirmar en git en ese
+momento) y **no se repitieron** después de endurecer los scripts en T13b; el respaldo/restauración sí se repitió con los scripts endurecidos
+(commit `46645ce`). Detalle y condiciones: `docs/base/evidencias/t13/LEEME.md`.
+
 ## Entorno (real, de `docs/base/evidencias/t13/carga/entorno.json`)
 
 AMD Ryzen 5 5625U (12 hilos), 15 GB, Linux 7.3.6 (Fedora 44), Python 3.14.10, FastAPI 0.142.1, uvicorn 0.54.0, SQLAlchemy 2.1.9, psycopg 3.3.9,
@@ -57,6 +63,17 @@ Resultado (evidencias en `docs/base/evidencias/t13/respaldo/`, hashes recortados
 No se probó: restauración en otra versión de PostgreSQL, respaldo continuo/PITR, respaldo de un sistema con carga activa, volúmenes realistas
 (60 observaciones), cifrado, retención, destino remoto, tiempo máximo tolerable de recuperación ni el procedimiento operativo humano. El archivo
 `.dump` queda en el equipo local y no se versiona. **Nada de esto sustituye un plan de respaldo de producción.**
+
+## Controles de seguridad de los scripts (T13b)
+
+- Ninguna ruta ni valor se interpola dentro de código: los resúmenes se escriben con `escribir_resumen.py` y `ejecutar.sh` pasa todo por `argv`; los heredocs llevan comillas.
+  Probado con rutas con espacios, comillas, `$(...)`, comillas invertidas, `;`, saltos de línea y caracteres no ASCII.
+- Las URL con clave viajan por entorno (`TOPWEB_VERIF_ORIGEN`/`TOPWEB_VERIF_DESTINO`, `TOPWEB_CARGA_DB`), no por `argv`, y no se imprimen; la clave del contenedor
+  pasa por el entorno de `docker` (no aparece en `ps`). Un argumento con `://` se rechaza.
+- Antes de enviar tokens o credenciales se exige que la API (`http://` + loopback) y las bases sean **locales**; el servidor de carga además **rechaza una base que ya tenga
+  usuarios o localidades**: solo se usan bases recién creadas, y los contenedores son nuevos con puerto y clave propios.
+- `tokens.json` se crea con permiso 0600, vida de 1 h y se borra siempre al salir (éxito, error, Ctrl-C, `TERM`, `HUP`), junto con los contenedores.
+- Pruebas en `tests/backend/test_carga_t13.py`; las que usan Docker real (ruta hostil con `respaldo.sh`, interrupción de `ejecutar.sh`) se activan con `TOPWEB_PRUEBAS_DOCKER=1`.
 
 ## Reproducir
 
