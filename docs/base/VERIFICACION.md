@@ -242,3 +242,7 @@ Extremos probados (en PostgreSQL con el dataset real modificado de forma efímer
 - Backend: 355 pasadas y 11 omitidas en SQLite; 366 pasadas en PostgreSQL 17 desechable. Navegador: Chrome headless (escritorio y 390 px) con SDK simulado: alta de indicador y de fuente, 422 por campo, 403 con cuenta de consulta, 409 al eliminar una localidad con observaciones, cancelar una baja y ausencia de `href` peligroso. La inspección encontró y corrigió un identificador duplicado (`cat-fuentes-titulo`) entre el encabezado y el campo.
 - No verificado: login/token Firebase reales; Chrome interactivo; lectores de pantalla. Reglas CSV provisionales: pendientes de acuerdo, no aceptadas. Sin auditoría de cambios ni control de versión optimista (el último PATCH gana).
 
+## T12 — auditoría (3 de diciembre de 2026)
+
+Informe completo: [AUDITORIA-T12.md](AUDITORIA-T12.md). Corregido: un NUL en textos producía `503` engañoso en PostgreSQL (ahora `422`); documentación de errores desactualizada. Pruebas nuevas: `tests/backend/test_auditoria_t12.py`; recorridos de navegador reproducibles en `tests/navegador/` con salidas en `docs/base/evidencias/t12/`. Todo con tokens simulados; no se validó Firebase real, usuarios humanos, despliegue ni respaldo. Reglas CSV: siguen provisionales y no aceptadas.
+

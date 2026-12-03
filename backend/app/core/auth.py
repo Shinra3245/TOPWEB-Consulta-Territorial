@@ -14,8 +14,8 @@ Reglas (fail-closed):
 - Sin FIREBASE_PROJECT_ID, certificados inalcanzables -> 503 AUTH_UNAVAILABLE;
   sin DATABASE_URL o BD caída -> 503 DEPENDENCY_UNAVAILABLE.
 
-Estas dependencias NO están conectadas a las rutas actuales (health/ready/localidades/fuentes
-siguen siendo las del contrato); quedan listas para las rutas futuras. Nunca se registra el token.
+Las rutas de consulta, fichas y administración dependen de estas dependencias (`lector` y el rol administrador);
+solo `/health` y `/ready` son públicas. Nunca se registra el token.
 """
 
 from __future__ import annotations

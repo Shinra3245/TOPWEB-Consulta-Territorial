@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Path, Query
+from pydantic import AfterValidator
+
+from app.schemas.admin import sin_nul
 from sqlalchemy.orm import Session
 
 from app.api.v1.consulta_deps import RESPUESTAS_AUTH, get_session
@@ -35,7 +38,7 @@ def _periodo_o_404(session: Session, periodo: int) -> None:
 
 @router.get("/localidades", response_model=LocalidadesResponse, responses=RESPUESTAS_AUTH)
 def get_localidades(
-    q: Annotated[Optional[str], Query(min_length=1, max_length=100, description="Búsqueda parcial por nombre o CVEGEO, sin distinguir mayúsculas ni acentos.")] = None,
+    q: Annotated[Optional[str], Query(min_length=1, max_length=100, description="Búsqueda parcial por nombre o CVEGEO, sin distinguir mayúsculas ni acentos."), AfterValidator(sin_nul)] = None,
     session: Session = Depends(get_session),
 ):
     return {"localidades": repo.listar_localidades(session, q)}
