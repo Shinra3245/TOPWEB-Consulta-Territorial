@@ -282,3 +282,7 @@ PR #10 (Jesús, rama `docs/justificacion-sectorial`, 22 archivos) contra `main` 
 ## T20 — límites de cuerpo, documentación condicionada y tasa (3 de diciembre de 2026)
 
 [SEGURIDAD-OPERACION](SEGURIDAD-OPERACION.md). Implementado: límite de cuerpo por streaming (`TOPWEB_MAX_BODY_BYTES`, 1 MiB; 413 `PAYLOAD_TOO_LARGE`; CORS coherente; contrato OpenAPI/YAML actualizado; CSV y sus reglas sin cambios) y `TOPWEB_DOCS` (`auto`: docs desactivadas con `TOPWEB_ENV=production`). Pruebas: `test_limites_t20.py` (20 casos, incluido el Content-Length que miente por llamada ASGI directa y CORS), uvicorn real con curl (3 MB con y sin chunked → 413; producción: `/docs`, `/redoc`, `/openapi.json` → 404), y 191 pruebas de limites/admin/auditoría en PostgreSQL 17 desechable. **Limitación de tasa: no implementada** (un contador en memoria sería engañoso con varios procesos); requisito y alternativas documentados. No probado: proxy inverso, despliegue, conexiones lentas, Firebase real.
+
+## T21 — rediseño visual sobre ATLAS (3 de diciembre de 2026)
+
+Detalle y límites en [FRONTEND](FRONTEND.md#rediseño-visual-sobre-atlas-t21-3-de-diciembre-de-2026). `npm test` 123 pruebas, `npm run build`, auditoría de DOM del arnés T12 sin hallazgos y capturas en escritorio/móvil con PostgreSQL desechable y tokens simulados. No probado: Firebase real, lector de pantalla.

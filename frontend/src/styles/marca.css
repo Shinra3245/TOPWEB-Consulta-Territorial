@@ -1,0 +1,98 @@
+/* Marca Consulta Territorial sobre la base visual de ATLAS (@9047da8): logo, vista previa, pie y vistas internas. */
+.brand { gap: 8px; }
+.brand .brand-mark { width: 40px; height: 40px; border-radius: 10px; }
+.brand-text { display: flex; flex-direction: column; justify-content: center; color: var(--navy); line-height: 1; }
+.brand-text strong { font-size: 15px; font-weight: 800; letter-spacing: .22em; line-height: 1.12; }
+.brand-text small { margin-top: 3px; color: #35617f; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.brand-light { padding: 3px 12px 3px 6px; }
+.preview-top .brand-light { padding: 2px 10px 2px 5px; }
+.preview-top .brand-mark { width: 30px; height: 30px; }
+.preview-top .brand-text strong { font-size: 11px; }
+.preview-top .brand-text small { display: none; }
+.preview-photo { position: relative; overflow: hidden; }
+.preview-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.feature-illustration-texto { display: grid; min-height: 64px; place-items: center; border-radius: 10px; background: #eaf6fa; }
+.feature-illustration-texto small { position: static; background: transparent; color: #0b4f6c; }
+.audience-grid-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.audience-card-rol { display: flex; align-items: flex-start; gap: 18px; padding: 26px; }
+.audience-card-rol .audience-copy { padding: 0; }
+@media (max-width: 720px) { .audience-grid-roles { grid-template-columns: 1fr; } }
+
+/* Pie */
+.site-footer { margin-top: auto; background: linear-gradient(105deg, #062c50, #073b67 56%, #06294c); color: #e8f4fc; }
+.site-footer-inner { width: min(1370px, calc(100% - 96px)); margin-inline: auto; display: grid; grid-template-columns: 1fr auto; gap: 14px 30px; padding-block: 30px; align-items: center; }
+.footer-project { display: grid; gap: 4px; }
+.footer-project strong { font-size: 18px; letter-spacing: -.02em; color: #fff; }
+.footer-project span, .footer-credit { margin: 0; color: #b9d6e8; font-size: 12px; line-height: 1.6; }
+.footer-navigation { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.footer-navigation a { display: inline-flex; min-height: 40px; align-items: center; color: #fff; font-size: 13px; font-weight: 700; }
+.footer-navigation a:hover { color: #8ee3ed; }
+.footer-credit { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid #ffffff24; }
+.footer-credit a { color: #8ee3ed; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 720px) {
+  .site-footer-inner { width: calc(100% - 32px); grid-template-columns: 1fr; }
+}
+
+/* Vistas internas: misma cabecera de página que ATLAS (sin tipografía editorial) */
+.page { padding-block: 32px 64px; }
+.page-index { border-bottom: 0; padding-block: 0 6px; color: var(--teal-dark); font-size: 12px; letter-spacing: .18em; }
+.page-index > span { color: var(--teal-dark); font: 800 12px/1 Manrope, sans-serif; letter-spacing: .1em; }
+.page-index > span::after { content: " ·"; }
+.page-index i { display: none; }
+.eyebrow { text-transform: uppercase; }
+.page h1 { font-size: clamp(30px, 3.2vw, 46px); line-height: 1.15; }
+.page .lead { font-size: 17px; max-width: 62ch; }
+
+/* Acceso: composición de ATLAS (Access.jsx @9047da8) con la fotografía de Celaya como fondo */
+.access-page { position: relative; flex: 1; overflow: hidden; background: #f2f9ff; }
+.access-backdrop { position: absolute; inset: 0; background: linear-gradient(90deg, #f5faffee 8%, #f2f9ffd9 45%, #eaf6ff99), url("/images/celaya-alameda.webp") center 40% / cover; }
+.access-grid { position: relative; width: min(1280px, calc(100% - 96px)); margin-inline: auto; padding-block: 56px 72px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, 480px); gap: 48px; align-items: center; }
+.access-chip { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 22px; padding: 8px 14px; border-radius: 99px; background: #fff; box-shadow: var(--shadow); color: #0b4f6c; font-size: 13px; font-weight: 800; }
+.access-intro h1 { margin-bottom: 18px; color: var(--navy); font-size: clamp(34px, 4.4vw, 62px); line-height: 1.08; }
+.access-intro .lead { max-width: 46ch; color: #35617f; font-size: 18px; }
+.access-benefits { display: grid; gap: 18px; margin: 28px 0 0; padding: 0; list-style: none; }
+.access-benefits li { display: flex; align-items: flex-start; gap: 16px; }
+.access-benefits .icon-disc { width: 52px; height: 52px; flex: none; }
+.access-benefits strong, .access-benefits small { display: block; }
+.access-benefits strong { color: var(--navy); font-size: 16px; }
+.access-benefits small { margin-top: 3px; color: #4e657d; font-size: 14px; line-height: 1.5; }
+.access-card { padding: 32px 34px 26px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px #0b2f5624; }
+.access-card::before { content: ""; display: block; width: 52px; height: 4px; margin-bottom: 20px; border-radius: 4px; background: var(--teal-dark); }
+.access-card-logo { display: none; }
+.access-card h2 { margin: 12px 0 6px; color: var(--navy); font-size: 32px; font-weight: 800; }
+.status-seal { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; background: #e9f6fa; color: #0b4f6c; font-size: 12px; font-weight: 800; }
+.status-seal span { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.auth-form, .auth-session { display: grid; gap: 10px; margin-top: 16px; }
+.auth-form label { color: var(--navy); font-size: 14px; font-weight: 800; }
+.auth-form input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #c7d8e4; border-radius: 10px; background: #fff; color: var(--navy); }
+.auth-form input:focus-visible { outline: 3px solid #15a7be; outline-offset: 1px; }
+.auth-form .button, .auth-session .button { justify-self: stretch; min-height: 50px; }
+.access-return { width: 100%; margin-top: 12px; }
+.access-secondary { display: block; margin-top: 16px; color: var(--teal-dark); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.access-card-foot { display: flex; align-items: center; gap: 7px; margin-top: 18px; color: #4e657d; font-size: 12px; font-weight: 700; }
+@media (max-width: 960px) {
+  .access-grid { width: calc(100% - 32px); grid-template-columns: 1fr; gap: 28px; padding-block: 32px 48px; }
+  .access-card { padding: 24px 20px; }
+  .access-benefits { display: none; }
+}
+
+/* Tarjetas y controles de las vistas internas con la forma de ATLAS */
+.search-field, .comparison-select select, .prototype-field input, .prototype-field select, .campo-admin textarea { border-radius: 10px; }
+.comparison-selectors, .comparison-select { border-radius: 14px; }
+.comparison-select { border-color: #dce7ef; background: #fff; box-shadow: var(--shadow); }
+.comparison-selectors { gap: 16px; border: 0; }
+.locality-list { gap: 12px; border-top: 0; }
+.locality-list li { border: 0; }
+.locality-list button { border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+.locality-list button:hover { border-color: #8ccfd9; background: #f1fafc; }
+.locality-list button[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 3px 0 var(--teal), var(--shadow); background: #eaf7fa; }
+.error-box { border-radius: 14px; }
+.status-list { border-top: 0; gap: 10px; }
+.status-list li { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 14px 16px; }
+.map-frame { border-radius: 14px; box-shadow: var(--shadow); }
+.table-scroll, .prototype-card, .prototype-report { border-radius: 14px; }
+.comparison-sheet-heading, .comparison-preview { border-top-color: var(--teal-dark); }
+.eyebrow > span:not(:empty) { display: inline; width: auto; height: auto; margin-inline: 7px; border-radius: 0; background: transparent; color: var(--teal-dark); }
+.comparison-selectors { background: transparent; }
+.comparison-select select { border-color: #c7d8e4; }
+.comparison-table thead { background: var(--navy); }

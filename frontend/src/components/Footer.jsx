@@ -1,7 +1,8 @@
 import React from "react";
 
 const RUTAS_FOOTER = [
-  ["Estado", "#/"],
+  ["Inicio", "#/"],
+  ["Estado", "#/estado"],
   ["Catálogo", "#/catalogo"],
   ["Mapa", "#/mapa"],
   ["Comparar", "#/comparar"],
