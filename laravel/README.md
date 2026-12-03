@@ -12,11 +12,12 @@ Base técnica del proyecto conforme a la propuesta académica entregada (Laravel
 | Encabezados de seguridad (CSP, `nosniff`, `X-Frame-Options`, HSTS bajo HTTPS) | Implementado y probado |
 | Negativa a arrancar en `production`/`staging` con `APP_DEBUG=true`, sin `APP_KEY`, sin `pgsql` o sin `https://` | Implementado y probado |
 | Modelos y migraciones PostgreSQL (usuarios, localidades, indicadores, fuentes, observaciones) — ver [docs/MODELO.md](docs/MODELO.md) | Implementado y probado en PostgreSQL desechable |
+| Middleware `firebase` y `rol:…` (verificación de ID token y rol desde PostgreSQL) — ver [docs/AUTENTICACION.md](docs/AUTENTICACION.md) | Probado solo con tokens simulados; aún no protege rutas productivas |
 | Imagen Docker PHP 8.4 + Apache + `pdo_pgsql`, usuario sin privilegios | Construida y verificada localmente |
 
 ## Qué NO incluye (fases futuras, no terminadas)
 
-Catálogo de localidades, mapa, comparación, fichas PDF, autenticación con Firebase, autorización por roles `consulta`/`administrador` (el rol ya se guarda, pero no se aplica), importación CSV y despliegue en Render/Cloudflare. No hay rutas de inicio de sesión ni datos sembrados; las rutas `storage/{path}` de Laravel están desactivadas.
+Catálogo de localidades, mapa, comparación, fichas PDF, validación con Firebase real, rutas protegidas productivas y administración, importación CSV y despliegue en Render/Cloudflare. No hay rutas de inicio de sesión ni datos sembrados; las rutas `storage/{path}` de Laravel están desactivadas.
 
 ## Ejecución local sin Docker
 
