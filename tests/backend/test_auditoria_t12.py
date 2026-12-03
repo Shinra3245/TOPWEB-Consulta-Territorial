@@ -294,3 +294,17 @@ def test_csv_con_nul_no_produce_500(app_api):
     csv = "clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente\n011000001,Árbol,IND_A\u0000,2021,persona,1,DISPONIBLE,F1\n"
     r = c.post("/api/v1/admin/importaciones/observaciones", headers=H("u-a"), files={"archivo": ("a.csv", csv.encode(), "text/csv")})
     assert r.status_code == 422 and r.json()["details"][0]["fila"] == 2, (r.status_code, r.text[:200])
+
+
+def test_la_evidencia_versionada_no_contiene_tokens_ni_credenciales():
+    """Los JSON de evidencia y los scripts del arnés no deben llevar JWT, URL con clave ni claves privadas."""
+    import re
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[2]
+    archivos = list((raiz / "docs/base/evidencias/t12").glob("*.json")) + list((raiz / "tests/navegador").glob("*"))
+    assert archivos
+    prohibido = re.compile(r"eyJ[A-Za-z0-9_-]{10,}|postgres(?:ql)?://[^\s\"'<>]*:[^\s\"'<>@]+@(?!HOST)|BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{20,}")
+    for f in archivos:
+        if f.is_file():
+            assert not prohibido.search(f.read_text(encoding="utf-8", errors="ignore")), f.name
