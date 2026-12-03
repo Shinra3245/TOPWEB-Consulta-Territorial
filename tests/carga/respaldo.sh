@@ -3,7 +3,7 @@
 # (claves aleatorias, puertos libres); ninguna base existente se toca. Verifica integridad tras restaurar.
 # Uso: PY=/ruta/venv/bin/python tests/carga/respaldo.sh [directorio_salida]
 source "$(dirname "$0")/lib.sh"
-SALIDA="${1:-$(mktemp -d)}"; mkdir -p "$SALIDA"
+SALIDA="${1:-$(mktemp -d)}"; mkdir -p -- "$SALIDA"; SALIDA="$(cd -- "$SALIDA" && pwd)"
 now() { date +%s.%N; }
 pg_nuevo origen; migrar "$PG_origen_URL"
 (cd "$RAIZ/backend" && DATABASE_URL="$PG_origen_URL" "$PY" -m app.services.carga_dataset > "$SALIDA/carga_dataset.log" 2>&1)
@@ -21,7 +21,8 @@ pg_nuevo destino
 T2=$(now); docker exec -i "$PG_destino_CONT" pg_restore -U postgres --exit-on-error --no-owner -d postgres < "$SALIDA/respaldo.dump"; T3=$(now)
 
 # 3) verificación: contenido, esquema, secuencias y respuestas de la API idénticos; sin huérfanas ni restricciones sin validar
-"$PY" "$RAIZ/tests/carga/verificar_restauracion.py" "$PG_origen_URL" "$PG_destino_URL" > "$SALIDA/verificacion.json" && VERIF=0 || VERIF=$?
+# las URL (con clave) pasan por el entorno, nunca por argv
+TOPWEB_VERIF_ORIGEN="$PG_origen_URL" TOPWEB_VERIF_DESTINO="$PG_destino_URL" "$PY" "$RAIZ/tests/carga/verificar_restauracion.py" > "$SALIDA/verificacion.json" && VERIF=0 || VERIF=$?
 
 # 4) las secuencias siguen siendo utilizables tras restaurar (un alta no colisiona); se revierte
 SEC=$(docker exec "$PG_destino_CONT" psql -U postgres -tA -c "begin; insert into localidades(clave_oficial,nombre,municipio) values ('999999999','prueba','prueba') returning id; rollback;" | grep -E '^[0-9]+$' | head -1)
@@ -31,19 +32,20 @@ MAXID=$(docker exec "$PG_destino_CONT" psql -U postgres -tA -c "select max(id) f
 docker exec "$PG_destino_CONT" psql -U postgres -q -c "create database ctrl template postgres"
 docker exec "$PG_destino_CONT" psql -U postgres -d ctrl -q -c "delete from observaciones where id=(select min(id) from observaciones)"
 CTRL_URL="${PG_destino_URL%/postgres}/ctrl"
-"$PY" "$RAIZ/tests/carga/verificar_restauracion.py" "$PG_origen_URL" "$CTRL_URL" --esperar-diferencias > "$SALIDA/control_negativo.json" && CTRL=0 || CTRL=$?
+TOPWEB_VERIF_ORIGEN="$PG_origen_URL" TOPWEB_VERIF_DESTINO="$CTRL_URL" "$PY" "$RAIZ/tests/carga/verificar_restauracion.py" --esperar-diferencias > "$SALIDA/control_negativo.json" && CTRL=0 || CTRL=$?
 
 # 6) el origen no cambió
 docker exec "$PG_origen_CONT" psql -U postgres -tA -F, -c "select 'localidades',count(*) from localidades union all select 'indicadores',count(*) from indicadores union all select 'observaciones',count(*) from observaciones union all select 'fuentes',count(*) from fuentes union all select 'usuarios',count(*) from usuarios" > "$SALIDA/filas_origen_despues.csv"
 cmp -s "$SALIDA/filas_origen.csv" "$SALIDA/filas_origen_despues.csv" && ORIG=igual || ORIG=CAMBIO
 
-"$PY" - "$SALIDA/respaldo.json" <<PYEOF
-import json, sys
-json.dump({"formato": "pg_dump -Fc (comprimido) con PostgreSQL 17", "tamano_bytes": $TAM, "sha256": "$SHA",
-  "segundos_respaldo": round($T1 - $T0, 2), "segundos_restauracion": round($T3 - $T2, 2),
-  "verificacion_exit": $VERIF, "control_negativo_detectado": $CTRL == 0, "origen_sin_cambios": "$ORIG" == "igual",
-  "alta_tras_restaurar_id": "$SEC", "max_id_localidades": "$MAXID",
-  "filas": [l.split(",") for l in open("$SALIDA/filas_origen.csv").read().split()]}, open(sys.argv[1], "w"), indent=1)
-PYEOF
+# resumen: valores por argv (clave=valor); la ruta de salida nunca se interpola dentro de código
+"$PY" "$RAIZ/tests/carga/escribir_resumen.py" "$SALIDA/respaldo.json" "$SALIDA/filas_origen.csv" \
+  "formato=pg_dump -Fc (comprimido) con PostgreSQL 17" "tamano_bytes=$TAM" "sha256=$SHA" \
+  "segundos_respaldo=$("$PY" -c 'import sys; print(round(float(sys.argv[2]) - float(sys.argv[1]), 2))' "$T0" "$T1")" \
+  "segundos_restauracion=$("$PY" -c 'import sys; print(round(float(sys.argv[2]) - float(sys.argv[1]), 2))' "$T2" "$T3")" \
+  "verificacion_exit=$VERIF" "control_negativo_detectado=$([ "$CTRL" = 0 ] && echo true || echo false)" \
+  "origen_sin_cambios=$([ "$ORIG" = igual ] && echo true || echo false)" \
+  "alta_tras_restaurar_id=$SEC" "max_id_localidades=$MAXID" "commit_base=$(git -C "$RAIZ" rev-parse --short HEAD)" \
+  "arbol_de_trabajo=$([ -z "$(git -C "$RAIZ" status --porcelain -- backend frontend tests/carga tests/backend)" ] && echo "sin cambios" || echo "CON CAMBIOS sin confirmar")"
 cat "$SALIDA/respaldo.json"; echo "Salida en $SALIDA (el .dump contiene datos de prueba; no se versiona)"
 [ "$VERIF" = 0 ] && [ "$CTRL" = 0 ] && [ "$ORIG" = igual ]

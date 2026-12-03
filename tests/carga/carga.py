@@ -11,7 +11,9 @@ import math
 import random
 import statistics
 import threading
+import sys
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
 PERIODO = 2020
@@ -101,6 +103,9 @@ def main():
     ap.add_argument("--segundos", type=int, default=30); ap.add_argument("--usuarios", type=int, default=20)
     ap.add_argument("--calentamiento", type=int, default=5); ap.add_argument("--salida", required=True)
     a = ap.parse_args()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import seguridad
+    seguridad.exigir_base_http_local(a.base)  # ANTES de leer los tokens: nunca se envían fuera de loopback
     tokens = json.load(open(a.tokens))
     u = urlparse(a.base)
     c = http.client.HTTPConnection(u.hostname, u.port, timeout=30)

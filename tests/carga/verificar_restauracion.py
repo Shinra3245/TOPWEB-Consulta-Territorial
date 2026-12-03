@@ -1,6 +1,7 @@
 """Compara una base ORIGEN con una RESTAURADA: filas, contenido, catálogo del esquema, secuencias y respuestas de la API.
 
-Uso: python verificar_restauracion.py <url_origen> <url_restaurada> [--esperar-diferencias]
+Uso: TOPWEB_VERIF_ORIGEN=<url> TOPWEB_VERIF_DESTINO=<url> python verificar_restauracion.py [--esperar-diferencias]
+Las URL (con clave) se leen SOLO del entorno, deben ser locales y nunca se imprimen; por argv se rechazan.
 Con --esperar-diferencias el éxito es detectar al menos una (control negativo del verificador). Solo lectura sobre ambas bases.
 Imprime JSON sin credenciales; sale con 0 si el resultado es el esperado.
 """
@@ -21,6 +22,7 @@ from app.core.config import normalize_database_url  # noqa: E402
 from app.core.database import get_session_factory  # noqa: E402
 from app.main import create_app  # noqa: E402
 from tests.backend.firebase_helpers import PROJECT_ID, FakeCertificates, make_token  # noqa: E402
+from tests.carga import seguridad  # noqa: E402
 
 
 def huella_tablas(eng):
@@ -108,7 +110,9 @@ def checks_actuan(eng):
 
 
 def main():
-    origen, destino = sys.argv[1], sys.argv[2]
+    seguridad.rechazar_urls_en_argv()
+    origen = seguridad.url_desde_entorno("TOPWEB_VERIF_ORIGEN", "base de origen")
+    destino = seguridad.url_desde_entorno("TOPWEB_VERIF_DESTINO", "base restaurada")
     esperar_dif = "--esperar-diferencias" in sys.argv
     eo, ed = (create_engine(normalize_database_url(u)) for u in (origen, destino))
     r = {"tablas_origen": huella_tablas(eo), "tablas_restaurada": huella_tablas(ed)}
