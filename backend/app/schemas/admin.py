@@ -13,6 +13,7 @@ from app.schemas.observacion import EstadoObservacion
 Texto = lambda n: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=n)]  # noqa: E731
 Cvegeo = Annotated[str, Field(pattern=r"^[0-9]{9}$")]
 BIGINT_MAX = 9223372036854775807
+MAX_TEXTO_LARGO = 10_000  # nota, descripción y universo: acotados para que la ficha PDF siga siendo razonable
 
 
 class _Estricto(BaseModel):
@@ -61,15 +62,15 @@ class LocalidadCambio(_Estricto):
 
 class IndicadorEntrada(_Estricto):
     clave: Texto(50)
-    descripcion: Texto(10_000)
+    descripcion: Texto(MAX_TEXTO_LARGO)
     unidad: Texto(100)
-    universo: Texto(10_000)
+    universo: Texto(MAX_TEXTO_LARGO)
 
 
 class IndicadorCambio(_Estricto):
-    descripcion: Optional[Texto(10_000)] = None
+    descripcion: Optional[Texto(MAX_TEXTO_LARGO)] = None
     unidad: Optional[Texto(100)] = None
-    universo: Optional[Texto(10_000)] = None
+    universo: Optional[Texto(MAX_TEXTO_LARGO)] = None
 
     @model_validator(mode="after")
     def _validar(self):
@@ -99,7 +100,7 @@ def _fecha(v):
 
 class FuenteEntrada(_Estricto):
     codigo: Texto(50)
-    institucion: Texto(255)
+    institucion: Texto(200)
     titulo: Texto(255)
     enlace: Optional[Texto(2000)] = None
     edicion: Optional[Texto(100)] = None
@@ -114,7 +115,7 @@ class FuenteEntrada(_Estricto):
 
 
 class FuenteCambio(_Estricto):
-    institucion: Optional[Texto(255)] = None
+    institucion: Optional[Texto(200)] = None
     titulo: Optional[Texto(255)] = None
     enlace: Optional[Texto(2000)] = None
     edicion: Optional[Texto(100)] = None
@@ -159,7 +160,7 @@ class ObservacionEntrada(_Estricto):
     valor: Optional[int] = Field(default=None, strict=True)
     estado: EstadoObservacion
     fuente: Texto(100)
-    nota: Optional[str] = None
+    nota: Optional[str] = Field(default=None, max_length=MAX_TEXTO_LARGO)
 
     @model_validator(mode="after")
     def _regla(self):
@@ -173,7 +174,7 @@ class ObservacionCambio(_Estricto):
     valor: Optional[int] = Field(default=None, strict=True)
     estado: Optional[EstadoObservacion] = None
     fuente: Optional[Texto(100)] = None
-    nota: Optional[str] = None
+    nota: Optional[str] = Field(default=None, max_length=MAX_TEXTO_LARGO)
 
     @model_validator(mode="after")
     def _validar(self):

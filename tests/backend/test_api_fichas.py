@@ -7,6 +7,7 @@ si está disponible, con `pdftotext` de poppler como segundo lector independient
 
 import datetime as dt
 import io
+import re
 import shutil
 import subprocess
 
@@ -230,7 +231,87 @@ def test_cors_expone_content_disposition(api):
     assert "content-disposition" in r.headers["access-control-expose-headers"].lower()
 
 
-def test_t_limpia_controles_y_caracteres_no_latin1():
-    assert fichas._t("a\x00b\x07c") == "a b c"
-    assert fichas._t("日本😀") == "???" or "?" in fichas._t("日本😀")
+def test_t_sin_perdida_silenciosa():
+    assert fichas._t("a\x00b\x07c") == "a[U+0000]b[U+0007]c"  # controles visibles, no descartados
+    assert fichas._t("日😀") == "[U+65E5][U+1F600]"
     assert fichas._t("<b>&") == "&lt;b&gt;&amp;"
+    assert fichas._t("e\u0301") == "é"  # NFC: la marca combinante se compone, no se pierde
+    assert fichas._t("áéíóúñÑüÜ¿¡€–“”…") == "áéíóúñÑüÜ¿¡€–“”…"  # Latin-1 y puntuación habitual: tal cual
+
+
+def _tokens(n: int, pref: str) -> str:
+    return " ".join(f"{pref}{i:05d}" for i in range(n))
+
+
+def _todo(r) -> str:
+    return plano(texto(r))
+
+
+def test_filas_mas_altas_que_una_pagina_no_ocultan_nada(api, session):
+    """Nota, descripción y universo de 10 000 caracteres (el máximo): sin 500 y con todos los fragmentos presentes."""
+    nota, desc, univ = _tokens(1400, "NOTA")[:10000], _tokens(1400, "DESC")[:10000], _tokens(1400, "UNIV")[:10000]
+    enlace = "https://ejemplo.invalid/" + "x" * 1976
+    assert len(nota) == len(desc) == len(univ) == 10000 and len(enlace) == 2000
+    ind = session.query(Indicador).filter_by(clave="IND_A").one()
+    ind.descripcion, ind.universo = desc, univ
+    fu = session.query(Fuente).filter_by(codigo="F_UNO").one()
+    fu.enlace, fu.edicion, fu.institucion, fu.titulo = enlace, "E" * 100, "I" * 200, "T" * 255
+    ob = session.query(Observacion).filter_by(valor=1234567).one()
+    ob.estado, ob.valor, ob.nota = "SIN_DATO", None, nota
+    session.commit()
+    for ruta in (RUTAS[0].replace("011000001", "011000002"), RUTAS[1]):
+        r = api.get(ruta, headers=h())
+        t = _todo(r)
+        paginas = len(PdfReader(io.BytesIO(r.content)).pages)
+        assert paginas >= 6, paginas
+        for prefijo, esperado in (("NOTA", nota), ("DESC", desc), ("UNIV", univ)):
+            if prefijo == "NOTA" and "011000002" not in ruta and "comparacion" not in ruta:
+                continue
+            for tok in esperado.split():
+                assert tok in t, (ruta, tok)
+        # texto continuo sin espacios (enlace, edición, institución, título): ninguna parte se pierde
+        # (se quitan los pies «Página x de y» y las cabeceras repetidas que se intercalan entre páginas)
+        limpio = re.sub(r"Página \d+ de \d+|Código Institución Título Edición Enlace Fecha de consulta"
+                        r"|Indicador Unidad Universo (?:Valor \(estado\) Fuente Nota|A: \d+ B: \d+)", "", t)
+        sin_espacios = limpio.replace(" ", "")
+        # el enlace sin espacios cruza páginas: se comprueba que no falte ningún carácter (y su inicio)
+        assert "https://ejemplo.invalid/" in sin_espacios and sin_espacios.count("x") >= 1976
+        assert "E" * 100 in sin_espacios and "I" * 200 in sin_espacios and "T" * 255 in sin_espacios
+        assert "(cont.)" in t
+
+
+def test_limites_validados_en_admin_acordes_al_contrato(api):
+    ad = {"Authorization": f"Bearer {make_token('u-a')}"}
+    base = {"localidad": "011000001", "indicador": "IND_B", "periodo": 2021, "valor": None, "estado": "SIN_DATO", "fuente": "F_UNO"}
+    assert api.post("/api/v1/admin/observaciones", json={**base, "nota": "n" * 10001}, headers=ad).status_code == 422
+    assert api.post("/api/v1/admin/observaciones", json={**base, "nota": "ñ" * 10000}, headers=ad).status_code == 201
+    assert api.patch("/api/v1/admin/observaciones/011000001/IND_B/2021", json={"nota": "n" * 10001}, headers=ad).status_code == 422
+    ind = {"clave": "IND_L", "descripcion": "d", "unidad": "u", "universo": "u"}
+    assert api.post("/api/v1/admin/indicadores", json={**ind, "descripcion": "d" * 10001}, headers=ad).status_code == 422
+    assert api.post("/api/v1/admin/indicadores", json={**ind, "universo": "u" * 10001}, headers=ad).status_code == 422
+    fu = {"codigo": "F_L", "institucion": "i", "titulo": "t", "fecha_consulta": "2026-01-05"}
+    assert api.post("/api/v1/admin/fuentes", json={**fu, "institucion": "i" * 201}, headers=ad).status_code == 422
+    assert api.post("/api/v1/admin/fuentes", json={**fu, "enlace": "e" * 2001}, headers=ad).status_code == 422
+    assert api.post("/api/v1/admin/fuentes", json={**fu, "institucion": "i" * 200, "enlace": "e" * 2000, "titulo": "t" * 255, "edicion": "e" * 100}, headers=ad).status_code == 201
+    # el valor máximo aceptado por la API se imprime completo
+
+
+def test_el_maximo_de_la_api_se_imprime_completo(api):
+    ad = {"Authorization": f"Bearer {make_token('u-a')}"}
+    nota = _tokens(1400, "MAX")[:10000]
+    r = api.post("/api/v1/admin/observaciones", json={"localidad": "011000003", "indicador": "IND_A", "periodo": 2020,
+                 "valor": None, "estado": "NO_APLICA", "fuente": "F_UNO", "nota": nota}, headers=ad)
+    assert r.status_code == 201
+    t = _todo(api.get(IND.format("011000003", 2020), headers=h()))
+    assert all(tok in t for tok in nota.split()) and "NO_APLICA" in t
+
+
+def test_cualquier_texto_admitido_genera_pdf(api, session):
+    raros = "日本語 😀 \x07 \u202e \u200b e\u0301 ﷽ <para> &amp; </b>"
+    session.add(Localidad(clave_oficial="011000005", nombre=raros, municipio=raros))
+    session.add(Indicador(clave="IND_R", descripcion=raros * 5, unidad=raros, universo=raros * 5))
+    session.commit()
+    for ruta in (IND.format("011000005", 2020), COMP.format("011000005", "011000001", 2020)):
+        t = _todo(api.get(ruta, headers=h()))
+        assert "[U+65E5]" in t and "[U+1F600]" in t and "[U+0007]" in t and "<para>" in t and "&amp;" in t
+        assert "?" not in t.replace("¿Qué?", "")  # nada se sustituye por «?»
