@@ -26,8 +26,8 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 | `POST /admin/fuentes`; `PATCH`/`DELETE /admin/fuentes/{codigo}` | administrador | **implementada** (T09) |
 | `POST /admin/observaciones`; `PATCH`/`DELETE /admin/observaciones/{cvegeo}/{indicador}/{periodo}` | administrador | **implementada** (T09) |
 | `POST /admin/importaciones/observaciones` (multipart CSV) | administrador | **implementada** (T09) |
-| `GET /fichas/localidades/{cvegeo}/pdf?periodo=` | consulta, administrador | propuesta |
-| `GET /fichas/comparacion/pdf?localidad_a=&localidad_b=&periodo=` | consulta, administrador | propuesta |
+| `GET /fichas/localidades/{cvegeo}/pdf?periodo=` | consulta, administrador | **implementada** (T10) |
+| `GET /fichas/comparacion/pdf?localidad_a=&localidad_b=&periodo=` | consulta, administrador | **implementada** (T10) |
 
 **`/health` y `/ready` sin prefijo:** el backend monta ambos también en la raíz para sondas de infraestructura. En el YAML se documentan una sola vez bajo `/api/v1` con `x-alias-raiz`, y el verificador comprueba que el alias exista. La API de negocio solo vive bajo `/api/v1`.
 
@@ -75,7 +75,7 @@ Consecuencias: `universo` y `nota` requieren ampliar `ObservacionRead` y el mode
 | `PATCH` | modificaciones admin | **no permitido** (preflight 400, comprobado) | al implementar modificaciones, si se mantiene `PATCH` |
 | `DELETE` | bajas admin | **no permitido** | al implementar bajas, si se mantiene `DELETE` |
 
-Descarga de PDF por `fetch` entre orígenes distintos: leer el nombre de archivo de `Content-Disposition` requiere `expose_headers=["Content-Disposition"]` (hoy no configurado); con el proxy de Vite en desarrollo no hace falta. Decisión por tomar antes de desplegar orígenes distintos.
+Descarga de PDF por `fetch` entre orígenes distintos: leer el nombre de archivo de `Content-Disposition` requiere `expose_headers=["Content-Disposition"]` (configurado desde T10); con el proxy de Vite en desarrollo no hace falta. Decisión por tomar antes de desplegar orígenes distintos.
 
 ## Errores
 

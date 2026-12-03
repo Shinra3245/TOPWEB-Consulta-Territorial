@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Accept", "Authorization"],
+        expose_headers=["Content-Disposition"],
     )
 
     # Manejo estructurado de excepciones y códigos de contrato

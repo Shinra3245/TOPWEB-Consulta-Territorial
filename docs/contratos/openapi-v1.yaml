@@ -574,7 +574,7 @@ paths:
       tags: [fichas]
       summary: Ficha PDF individual
       operationId: getFichaLocalidad
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `consulta` o `administrador`. Misma lectura que `GET /localidades/{cvegeo}`. El PDF
         muestra por separado el periodo de los datos y la fecha de emisión. Los errores son JSON,
@@ -595,7 +595,7 @@ paths:
       tags: [fichas]
       summary: Ficha PDF comparativa A/B
       operationId: getFichaComparacion
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `consulta` o `administrador`. Mismos parámetros y reglas que `GET /comparaciones`."
       parameters:
         - name: localidad_a

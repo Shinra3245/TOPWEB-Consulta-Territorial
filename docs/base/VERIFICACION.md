@@ -183,3 +183,21 @@ Cubierto: 401 (sin token, token inválido), 403 (rol `consulta` y UID sin regist
 
 **Revisión del PR #15 (3 de diciembre de 2026).** Corregido: un `valor` de miles de dígitos pasaba la expresión regular y `int()` lanzaba `ValueError` (límite de conversión de Python) → 500; ahora la longitud se acota (máx. 19 dígitos) antes de convertir y la fila da `422 VALOR_INVALIDO` sin escribir nada. Probado con 100 000 dígitos dentro de 2 MiB, `BIGINT_MAX` exacto (válido), un dígito más, ceros a la izquierda, dígitos no ASCII, campo de 200 000 caracteres, NUL y negativos, con rollback total. Caída de la base durante consultas, durante la validación de la importación y en el commit: `503 DEPENDENCY_UNAVAILABLE` sin SQL, parámetros ni datos de conexión en la respuesta, sin cambios persistidos y con recuperación posterior (simulada con excepciones `OperationalError` inyectadas, **no** con una caída real de PostgreSQL). Los archivos multipart (`FormData`/`UploadFile`) se cierran en éxito, 422, 415 y 503. Resultados: SQLite simulado 327 aprobadas, 11 omitidas; PostgreSQL 17 desechable 338 aprobadas; contrato válido (19/3). Siguen siendo **provisionales y pendientes de acuerdo del equipo** (no aceptados): 2 MiB, 20 000 filas, BOM, 100 errores y el rechazo de estados no `DISPONIBLE` por falta de `nota`. Excepción documentada y probada: JSON malformado sin credenciales → 400 antes que 401.
 
+## T10 — fichas PDF (3 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `python -m pytest tests` (SQLite en memoria, **simulación**; tokens Firebase simulados) | 343 aprobadas, 11 omitidas (concurrencia real, solo PostgreSQL) |
+| Mismo comando con `TEST_DATABASE_URL` a PostgreSQL 17 desechable local (`postgres:17-alpine` en 127.0.0.1, eliminado al terminar) | 354 aprobadas |
+| `python -I scripts/verificar_contrato.py` | válido; 21 implementadas, 1 propuesta (`GET /indicadores`) |
+| `cd frontend && npm test` | 72/72 (sin cambios en el frontend) |
+
+PDFs reales: se descargan por la API, se abren y se extrae su texto con `pypdf` (dependencia de desarrollo) y, cuando existe, con `pdftotext`/`pdfinfo` de poppler como segundo lector independiente. Cubierto: 401 (sin token, token inválido) y 403 (UID sin registro) en JSON; ambos roles descargan; 404 (localidad, periodo), 400 (A = B), 422 y 503 sin fugas, siempre JSON; contenido (CVEGEO con cero inicial, acentos, periodo y fecha de emisión por separado, unidad, universo, estado, fuente, nota, fuentes con fecha de consulta, cero ≠ faltante, faltantes explícitos, localidad sin filas en el periodo, comparación simétrica sin ganador ni porcentajes); paginación con 80 indicadores (varias páginas, cabecera repetida, «Página x de y»); texto adverso (marcado, `&`, emoji, CJK) sin romper el PDF.
+
+**Límites / no verificado**
+- Tokens simulados; ningún PDF se generó con Firebase real ni se probó el recorrido en navegador. El frontend no tiene aún botón de descarga (la maqueta sigue deshabilitada).
+- Fuente Helvetica sin incrustar: CJK/emoji aparecen como «?». No se validó accesibilidad (PDF/UA), impresión ni apariencia visual más allá de la extracción de texto; no se inspeccionó el PDF a ojo.
+- Sin tope de tamaño ni caché; sin firma ni sello. `Content-Disposition` expuesto en CORS (decisión del contrato resuelta aquí; el equipo puede revisarla).
+- La fecha de emisión es la del servidor (`date.today()`, zona del servidor), sin hora.
+- Los PDF contienen metadatos de fecha de creación de reportlab (no son byte a byte reproducibles).
+

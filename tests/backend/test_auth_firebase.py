@@ -205,7 +205,8 @@ def test_rutas_de_consulta_protegidas_y_sin_rutas_extra(client, monkeypatch):
     paths = client.get("/openapi.json").json()["paths"]
     assert {p for p in paths if "/admin/" not in p} == {
         "/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/localidades/{cvegeo}",
-        "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready"}
+        "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready",
+        "/api/v1/fichas/localidades/{cvegeo}/pdf", "/api/v1/fichas/comparacion/pdf"}
     # las rutas administrativas (T09) existen solo bajo /api/v1/admin y exigen rol administrador
     assert {p for p in paths if "/admin/" in p} == {
         "/api/v1/admin/localidades", "/api/v1/admin/localidades/{cvegeo}", "/api/v1/admin/indicadores",
