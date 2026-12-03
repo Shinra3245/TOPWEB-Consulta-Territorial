@@ -1,0 +1,1373 @@
+{
+  "info": {
+    "name": "Consulta Territorial · API v1 · ESCRITURAS (DESTRUCTIVA)",
+    "description": "Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. Además exige permitir_escrituras=true. NUNCA la apunte a una base con datos que importen.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cvegeo_a",
+      "value": "110070001",
+      "type": "string"
+    },
+    {
+      "key": "cvegeo_b",
+      "value": "110070143",
+      "type": "string"
+    },
+    {
+      "key": "periodo",
+      "value": "2020",
+      "type": "string"
+    },
+    {
+      "key": "permitir_escrituras",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "token_consulta",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_administrador",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "03 Administración (escrituras)",
+      "item": [
+        {
+          "name": "1 Crear fuente ficticia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 201', function () { pm.expect([201]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/fuentes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "fuentes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"FUENTE_FICTICIA\",\n  \"institucion\": \"Institución ficticia\",\n  \"titulo\": \"Fuente ficticia de ejemplo\",\n  \"enlace\": null,\n  \"edicion\": null,\n  \"fecha_consulta\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2 Crear indicador ficticio",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 201', function () { pm.expect([201]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/indicadores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "indicadores"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clave\": \"IND_FICTICIO\",\n  \"descripcion\": \"Indicador ficticio de ejemplo\",\n  \"unidad\": \"unidad ficticia\",\n  \"universo\": \"Universo ficticio de ejemplo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3 Crear localidad ficticia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 201', function () { pm.expect([201]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clave_oficial\": \"110079003\",\n  \"nombre\": \"Localidad Ficticia Tres\",\n  \"municipio\": \"Celaya\",\n  \"latitud\": null,\n  \"longitud\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4 Crear observación ficticia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 201', function () { pm.expect([201]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/observaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "observaciones"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"localidad\": \"110079003\",\n  \"indicador\": \"IND_FICTICIO\",\n  \"periodo\": 2020,\n  \"valor\": 0,\n  \"estado\": \"DISPONIBLE\",\n  \"fuente\": \"FUENTE_FICTICIA\",\n  \"nota\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5 Crear fuente duplicada (409)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 409', function () { pm.expect([409]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/fuentes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "fuentes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"FUENTE_FICTICIA\",\n  \"institucion\": \"Institución ficticia\",\n  \"titulo\": \"Fuente ficticia de ejemplo\",\n  \"enlace\": null,\n  \"edicion\": null,\n  \"fecha_consulta\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6 Cambiar fuente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/fuentes/FUENTE_FICTICIA",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "fuentes",
+                "FUENTE_FICTICIA"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Fuente ficticia (editada)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7 Cambiar indicador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/indicadores/IND_FICTICIO",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "indicadores",
+                "IND_FICTICIO"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción ficticia editada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "8 Cambiar localidad",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades/110079003",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades",
+                "110079003"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Localidad Ficticia Tres (editada)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9 Cambiar observación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/observaciones/110079003/IND_FICTICIO/2020",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "observaciones",
+                "110079003",
+                "IND_FICTICIO",
+                "2020"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 Borrar localidad con observaciones (409)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 409', function () { pm.expect([409]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades/110079003",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades",
+                "110079003"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Importación CSV (escrituras)",
+      "item": [
+        {
+          "name": "1 Importar CSV inválido (422, sin escritura)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 422', function () { pm.expect([422]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/importaciones/observaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "importaciones",
+                "observaciones"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "ejemplos/importacion-ficticia-invalida.csv"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2 Importar CSV válido (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 201', function () { pm.expect([201]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/importaciones/observaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "importaciones",
+                "observaciones"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "ejemplos/importacion-ficticia-valida.csv"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3 Reimportar el mismo CSV (422 por fila duplicada en la base)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 422', function () { pm.expect([422]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/importaciones/observaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "importaciones",
+                "observaciones"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "ejemplos/importacion-ficticia-valida.csv"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar observación 2020",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/observaciones/110079003/IND_FICTICIO/2020",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "observaciones",
+                "110079003",
+                "IND_FICTICIO",
+                "2020"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar observación 2021",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/observaciones/110079003/IND_FICTICIO/2021",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "observaciones",
+                "110079003",
+                "IND_FICTICIO",
+                "2021"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar observación 2022",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/observaciones/110079003/IND_FICTICIO/2022",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "observaciones",
+                "110079003",
+                "IND_FICTICIO",
+                "2022"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar localidad ficticia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades/110079003",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades",
+                "110079003"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar indicador ficticio",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/indicadores/IND_FICTICIO",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "indicadores",
+                "IND_FICTICIO"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limpieza: borrar fuente ficticia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 204', function () { pm.expect([204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/fuentes/FUENTE_FICTICIA",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "fuentes",
+                "FUENTE_FICTICIA"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05b Rechazos esperados con POST (no escriben)",
+      "item": [
+        {
+          "name": "Rol consulta en /admin → 403 FORBIDDEN (no escribe)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 403', function () { pm.expect([403]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clave_oficial\": \"110079003\",\n  \"nombre\": \"Localidad Ficticia Tres\",\n  \"municipio\": \"Celaya\",\n  \"latitud\": null,\n  \"longitud\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cuerpo inválido con administrador → 422 (no escribe)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 422', function () { pm.expect([422]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clave_oficial\": \"12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CSV con tipo no admitido → 415 (no escribe)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).",
+                  "if (pm.variables.get('permitir_escrituras') !== 'true') { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 415', function () { pm.expect([415]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/importaciones/observaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "importaciones",
+                "observaciones"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "text",
+                  "value": "no es un archivo",
+                  "contentType": "text/plain"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

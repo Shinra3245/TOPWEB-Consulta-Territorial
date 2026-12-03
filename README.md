@@ -34,7 +34,7 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 ## Documentación del proyecto
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
-- [Colección Postman](docs/postman/README.md) (generada desde el OpenAPI; sin secretos; validada con un ejecutor propio, no con Postman ni Newman).
+- [Colección Postman](docs/postman/README.md) (generada desde el OpenAPI, sin secretos; lectura y escrituras destructivas en colecciones separadas; validada con Newman 6.2.3 y tokens simulados, no en la GUI de Postman).
 - [Guía reproducible](docs/base/GUIA-REPRODUCIBLE.md) (instalación, desarrollo, datos, CSV, fichas) y [matriz RF/RNF → código, prueba, evidencia y pendientes](docs/base/MATRIZ-RF-RNF.md).
 - [Contrato HTTP `/api/v1` (aceptado por el equipo; las 22 operaciones están implementadas)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).

@@ -91,7 +91,7 @@ Se valida todo el archivo antes de guardar; un error (por fila y campo) o un dup
 
 ## 6b. Colección Postman
 
-[docs/postman/README.md](../postman/README.md): colección importable generada desde el OpenAPI, variables vacías y escrituras desactivadas por defecto. Validada con un ejecutor propio (no Postman ni Newman) y tokens simulados.
+[docs/postman/README.md](../postman/README.md): colección de solo lectura y colección destructiva aparte (`base_url` vacía y compuerta), generadas desde el OpenAPI, variables vacías. Validadas con Newman 6.2.3 aislado y tokens simulados; no en la GUI de Postman.
 
 ## 7. Respaldo, restauración y carga (ensayo, no operación)
 

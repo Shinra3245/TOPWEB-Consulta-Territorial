@@ -3,6 +3,7 @@
 Reproduce lo que la colección declara: variables de colección, auth Bearer/noauth, cuerpos raw JSON y formdata (archivo o texto),
 la compuerta `permitir_escrituras` y el estado HTTP esperado (se lee de la prueba `pm.expect([...]).to.include(pm.response.code)`).
 No ejecuta otros scripts de Postman: los `pm.test` de JSON/PDF se emulan con comprobaciones equivalentes (Content-Type).
+La colección destructiva se omite por completo sin --escrituras (emula la compuerta; Postman usa skipRequest).
 Uso: python ejecutar_coleccion.py --coleccion C.json --base-url URL --tokens tokens.json [--escrituras] [--dir-trabajo DIR]
 La URL debe ser local (loopback). No imprime tokens.
 """

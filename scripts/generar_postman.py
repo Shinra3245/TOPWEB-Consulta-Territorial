@@ -14,6 +14,8 @@ OPENAPI = RAIZ / "docs/contratos/openapi-v1.yaml"
 SALIDA = RAIZ / "docs/postman"
 COLECCION = SALIDA / "consulta-territorial.postman_collection.json"
 ENTORNO = SALIDA / "consulta-territorial-local.postman_environment.json"
+COLECCION_ESC = SALIDA / "consulta-territorial-ESCRITURAS-DESTRUCTIVAS.postman_collection.json"
+ENTORNO_ESC = SALIDA / "consulta-territorial-ESCRITURAS-DESTRUCTIVAS.postman_environment.json"
 
 COMPUERTA = (
     "// Escritura protegida: no se ejecuta salvo que permitir_escrituras sea \"true\" (solo contra una base DESECHABLE).\n"
@@ -30,10 +32,12 @@ R = []
 
 
 def r(carpeta, nombre, op, rol, esperado, ruta, query=None, cuerpo=None, escritura=False, csv=None, texto=None):
+    escritura = escritura or carpeta in (C3, C4, C5B)
     R.append(dict(carpeta=carpeta, nombre=nombre, op=op, rol=rol, esperado=esperado, ruta=ruta, query=query or {}, cuerpo=cuerpo,
                   escritura=escritura, csv=csv, texto=texto))
 
 
+C5B = "05b Rechazos esperados con POST (no escriben)"
 C0, C1, C2, C3, C4, C5 = "00 Estado", "01 Lectura", "02 Fichas PDF", "03 Administración (escrituras)", "04 Importación CSV (escrituras)", "05 Errores esperados"
 r(C0, "Health (público)", "getHealth", None, 200, "/health")
 r(C0, "Ready (público; 200 o 503 según configuración)", "getReady", None, (200, 503), "/ready")
@@ -71,26 +75,30 @@ r(C4, "Limpieza: borrar indicador ficticio", "deleteIndicador", A, 204, "/admin/
 r(C4, "Limpieza: borrar fuente ficticia", "deleteFuente", A, 204, "/admin/fuentes/FUENTE_FICTICIA", escritura=True)
 r(C5, "Sin Authorization → 401 AUTH_REQUIRED", "listLocalidades", None, 401, "/localidades")
 r(C5, "Token inválido → 401 AUTH_INVALID", "listLocalidades", "invalido", 401, "/localidades")
-r(C5, "Rol consulta en /admin → 403 FORBIDDEN (no escribe)", "createLocalidad", "consulta", 403, "/admin/localidades", cuerpo=LOC)
+r(C5B, "Rol consulta en /admin → 403 FORBIDDEN (no escribe)", "createLocalidad", "consulta", 403, "/admin/localidades", cuerpo=LOC)
 r(C5, "Localidad inexistente → 404", "getLocalidad", "consulta", 404, "/localidades/999999999", {"periodo": "{{periodo}}"})
 r(C5, "CVEGEO inválido → 422", "getLocalidad", "consulta", 422, "/localidades/abc")
 r(C5, "Comparar la misma localidad → 400 INVALID_COMPARISON", "compareLocalidades", "consulta", 400, "/comparaciones",
   {"localidad_a": "{{cvegeo_a}}", "localidad_b": "{{cvegeo_a}}", "periodo": "{{periodo}}"})
 r(C5, "Periodo inexistente → 404", "getLocalidad", "consulta", 404, "/localidades/{{cvegeo_a}}", {"periodo": "1900"})
-r(C5, "Cuerpo inválido con administrador → 422 (no escribe)", "createLocalidad", A, 422, "/admin/localidades", cuerpo={"clave_oficial": "12"})
-r(C5, "CSV con tipo no admitido → 415 (no escribe)", "importObservaciones", A, 415, "/admin/importaciones/observaciones",
+r(C5B, "Cuerpo inválido con administrador → 422 (no escribe)", "createLocalidad", A, 422, "/admin/localidades", cuerpo={"clave_oficial": "12"})
+r(C5B, "CSV con tipo no admitido → 415 (no escribe)", "importObservaciones", A, 415, "/admin/importaciones/observaciones",
   texto="no es un archivo")
 
 
-def construir():
+def construir(destructiva):
     api = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))
     ops = {o["operationId"]: (m.upper(), p) for p, v in api["paths"].items() for m, o in v.items() if isinstance(o, dict) and "operationId" in o}
     cubiertas = {x["op"] for x in R}
     faltan = set(ops) - cubiertas
     assert not faltan, f"operaciones del OpenAPI sin petición: {sorted(faltan)}"
+    for x in R:
+        assert (ops[x["op"]][0] != "GET") == x["escritura"], x["nombre"]  # todo mutador va a la colección destructiva y con compuerta
     carpetas = {}
     for x in R:
         metodo, plantilla = ops[x["op"]]
+        if (metodo != "GET") != destructiva:
+            continue
         patron = plantilla.split("{")[0]
         assert x["ruta"].startswith(patron.rstrip("/")) , (x["nombre"], plantilla)
         esperado = [x["esperado"]] if isinstance(x["esperado"], int) else list(x["esperado"])
@@ -120,37 +128,40 @@ def construir():
         if x["texto"]:
             req["body"] = {"mode": "formdata", "formdata": [{"key": "archivo", "type": "text", "value": x["texto"], "contentType": "text/plain"}]}
         carpetas.setdefault(x["carpeta"], []).append({"name": x["nombre"], "event": eventos, "request": req})
+    base = "" if destructiva else "http://127.0.0.1:8018/api/v1"
+    var = [{"key": "base_url", "value": base, "type": "string"},
+           {"key": "cvegeo_a", "value": "110070001", "type": "string"}, {"key": "cvegeo_b", "value": "110070143", "type": "string"},
+           {"key": "periodo", "value": "2020", "type": "string"}]
+    if destructiva:
+        var.append({"key": "permitir_escrituras", "value": "false", "type": "string"})
+    var += [{"key": "token_consulta", "value": "", "type": "string"}, {"key": "token_administrador", "value": "", "type": "string"}]
+    desc = ("Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. ")
+    desc += ("COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. "
+             "Además exige permitir_escrituras=true. NUNCA la apunte a una base con datos que importen." if destructiva
+             else "Solo peticiones GET: no modifica datos. Las escrituras están en otra colección (ESCRITURAS-DESTRUCTIVAS).")
     return {
-        "info": {
-            "name": "Consulta Territorial · API v1",
-            "description": "Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. "
-                           "Datos ficticios; sin secretos: pegue sus propios tokens en el entorno. Las escrituras no corren salvo permitir_escrituras=true.",
-            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-        },
-        "variable": [
-            {"key": "base_url", "value": "http://127.0.0.1:8018/api/v1", "type": "string"},
-            {"key": "cvegeo_a", "value": "110070001", "type": "string"},
-            {"key": "cvegeo_b", "value": "110070143", "type": "string"},
-            {"key": "periodo", "value": "2020", "type": "string"},
-            {"key": "permitir_escrituras", "value": "false", "type": "string"},
-            {"key": "token_consulta", "value": "", "type": "string"},
-            {"key": "token_administrador", "value": "", "type": "string"},
-        ],
+        "info": {"name": "Consulta Territorial · API v1 · ESCRITURAS (DESTRUCTIVA)" if destructiva else "Consulta Territorial · API v1 · solo lectura",
+                 "description": desc, "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+        "variable": var,
         "item": [{"name": n, "item": items} for n, items in carpetas.items()],
     }
 
 
-def entorno():
+def entorno(destructiva):
     def v(k, val="", secreto=False):
         return {"key": k, "value": val, "type": "secret" if secreto else "default", "enabled": True}
-    return {"id": "consulta-territorial-local", "name": "Consulta Territorial · local (plantilla sin secretos)", "_postman_variable_scope": "environment",
-            "values": [v("base_url", "http://127.0.0.1:8018/api/v1"), v("token_consulta", "", True), v("token_administrador", "", True),
-                       v("permitir_escrituras", "false"), v("cvegeo_a", "110070001"), v("cvegeo_b", "110070143"), v("periodo", "2020")]}
+    vals = [v("base_url", "" if destructiva else "http://127.0.0.1:8018/api/v1"), v("token_consulta", "", True), v("token_administrador", "", True)]
+    if destructiva:
+        vals.append(v("permitir_escrituras", "false"))
+    vals += [v("cvegeo_a", "110070001"), v("cvegeo_b", "110070143"), v("periodo", "2020")]
+    return {"id": "ct-destructivo" if destructiva else "ct-lectura",
+            "name": "Consulta Territorial · ESCRITURAS destructivas (plantilla: base_url vacía)" if destructiva else "Consulta Territorial · lectura local (plantilla sin secretos)",
+            "_postman_variable_scope": "environment", "values": vals}
 
 
 def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
-    salidas = {COLECCION: construir(), ENTORNO: entorno()}
+    salidas = {COLECCION: construir(False), ENTORNO: entorno(False), COLECCION_ESC: construir(True), ENTORNO_ESC: entorno(True)}
     ok = True
     for ruta, dato in salidas.items():
         texto = json.dumps(dato, ensure_ascii=False, indent=2) + "\n"
@@ -159,7 +170,7 @@ def main():
                 print("DESACTUALIZADO", ruta.relative_to(RAIZ)); ok = False
         else:
             ruta.write_text(texto, encoding="utf-8")
-    print("coleccion: %d peticiones" % len(R) if ok else "regenerar con: python -I scripts/generar_postman.py")
+    print("peticiones: %d (solo lectura: %d)" % (len(R), sum(1 for x in R if not x["escritura"])) if ok else "regenerar con: python -I scripts/generar_postman.py")
     return 0 if ok else 1
 
 

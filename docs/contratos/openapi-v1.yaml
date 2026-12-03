@@ -371,7 +371,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: "#/components/schemas/Fuente"}
+            schema: {$ref: "#/components/schemas/FuenteEntrada"}
       responses:
         "201":
           description: Creada.
@@ -869,7 +869,22 @@ components:
           type: [string, "null"]
           format: date
           pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-          description: "Propuesta: fecha real de consulta, solo fecha ISO AAAA-MM-DD (sin hora). El esquema Pydantic actual es `str` libre; la restricción requiere cambiarlo y es una decisión abierta."
+          description: "Fecha real de consulta, ISO AAAA-MM-DD (sin hora). En la RESPUESTA el modelo `FuenteRead` la declara `str | null`, aunque la columna es NOT NULL; en la ENTRADA (`FuenteEntrada`) es obligatoria y no nula."
+    FuenteEntrada:
+      type: object
+      additionalProperties: false
+      required: [codigo, institucion, titulo, fecha_consulta]
+      description: |
+        Alta administrativa (`POST /admin/fuentes`). A diferencia de la respuesta `Fuente`, `fecha_consulta` es
+        **obligatoria y no nula** (la columna de la base no admite null; con null o sin ella responde 422);
+        `enlace` y `edicion` son opcionales. Verificado contra `app.openapi()` (`FuenteEntrada`).
+      properties:
+        codigo: {type: string, minLength: 1, maxLength: 50}
+        institucion: {type: string, minLength: 1, maxLength: 200}
+        titulo: {type: string, minLength: 1, maxLength: 255}
+        enlace: {type: [string, "null"], maxLength: 2000}
+        edicion: {type: [string, "null"], maxLength: 100}
+        fecha_consulta: {type: string, format: date, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
     FuenteCambio:
       type: object
       additionalProperties: false
@@ -955,7 +970,7 @@ components:
     ObservacionEntrada:
       type: object
       additionalProperties: false
-      required: [localidad, indicador, periodo, valor, estado, fuente]
+      required: [localidad, indicador, periodo, estado, fuente]
       description: |
         Alta administrativa. `unidad` es opcional: si se envía debe coincidir con la del indicador
         (en el CSV, `unidad` es columna obligatoria con la misma validación). `universo` nunca se
@@ -965,7 +980,7 @@ components:
         indicador: {type: string, minLength: 1, maxLength: 50}
         unidad: {type: string, minLength: 1, maxLength: 100}
         periodo: {$ref: "#/components/schemas/Periodo"}
-        valor: {type: [integer, "null"], minimum: 0, description: "Entero estricto (no texto ni decimal); null si el estado no es DISPONIBLE."}
+        valor: {type: [integer, "null"], minimum: 0, description: "Opcional (por omisión null). Entero estricto (no texto ni decimal); obligatorio con estado DISPONIBLE; null si el estado no es DISPONIBLE."}
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100}
         nota: {type: [string, "null"], maxLength: 10000}
