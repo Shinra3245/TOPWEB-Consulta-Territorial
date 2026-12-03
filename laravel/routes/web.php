@@ -4,6 +4,7 @@ use App\Http\Controllers\SaludController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'inicio')->name('inicio');
+Route::view('/consulta', 'consulta')->name('consulta');
 
 Route::get('/salud', [SaludController::class, 'vida'])->name('salud');
 Route::get('/salud/bd', [SaludController::class, 'baseDatos'])->name('salud.bd');
