@@ -1,0 +1,36 @@
+{
+ "formato": "pg_dump -Fc (comprimido) con PostgreSQL 17",
+ "tamano_bytes": 21609,
+ "sha256": "c1263c3ad5f2…",
+ "segundos_respaldo": 0.15,
+ "segundos_restauracion": 0.17,
+ "verificacion_exit": 0,
+ "control_negativo_detectado": true,
+ "origen_sin_cambios": true,
+ "alta_tras_restaurar_id": 23,
+ "max_id_localidades": 20,
+ "commit_base": "46645ce",
+ "arbol_de_trabajo": "sin cambios",
+ "filas": [
+  [
+   "localidades",
+   "20"
+  ],
+  [
+   "indicadores",
+   "3"
+  ],
+  [
+   "observaciones",
+   "60"
+  ],
+  [
+   "fuentes",
+   "2"
+  ],
+  [
+   "usuarios",
+   "2"
+  ]
+ ]
+}

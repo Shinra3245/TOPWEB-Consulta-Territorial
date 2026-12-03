@@ -1,0 +1,17 @@
+{
+ "fecha": "2026-12-03T07:09:10Z",
+ "so": "Linux-7.3.6-200.fc44.x86_64-x86_64-with-glibc2.43",
+ "cpu": "AMD Ryzen 5 5625U with Radeon Graphics",
+ "nucleos_logicos": 12,
+ "memoria_mb": 15280,
+ "python": "3.14.10",
+ "fastapi": "0.142.1",
+ "uvicorn": "0.54.0",
+ "sqlalchemy": "2.1.9",
+ "psycopg": "3.3.9",
+ "postgresql": "17.12",
+ "commit": "ae54cbb",
+ "api": "un proceso uvicorn, sin --workers, mismo equipo que el cliente de carga y que PostgreSQL (contenedor)",
+ "pool_sqlalchemy": "pool_size=10, max_overflow=20",
+ "red": "loopback 127.0.0.1"
+}

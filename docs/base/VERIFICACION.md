@@ -246,3 +246,7 @@ Extremos probados (en PostgreSQL con el dataset real modificado de forma efímer
 
 Informe completo: [AUDITORIA-T12.md](AUDITORIA-T12.md). Corregido: un NUL en textos producía `503` engañoso en PostgreSQL (ahora `422`); documentación de errores desactualizada. Pruebas nuevas: `tests/backend/test_auditoria_t12.py`; recorridos de navegador reproducibles en `tests/navegador/` con salidas en `docs/base/evidencias/t12/`. Todo con tokens simulados; no se validó Firebase real, usuarios humanos, despliegue ni respaldo. Reglas CSV: siguen provisionales y no aceptadas.
 
+## T13 — carga de 20 usuarios y respaldo/restauración (3 de diciembre de 2026)
+
+Informe y límites: [ENSAYO-T13.md](ENSAYO-T13.md); evidencias en `docs/base/evidencias/t13/`. Equipo único, PostgreSQL 17 desechable, tokens simulados, dataset T02: p95 con 20 usuarios sin pausa de 146 ms (catálogo), 173 ms (detalle), 211 ms (comparación), 592 ms (PDF de detalle) y 656 ms (PDF de comparación), 0 errores; con pausa de 1 a 3 s, 16 a 36 ms. Respaldo `pg_dump -Fc` restaurado en un PostgreSQL independiente con contenido, esquema y respuestas de la API idénticos. **No acredita producción, Firebase real ni usuarios humanos.**
+

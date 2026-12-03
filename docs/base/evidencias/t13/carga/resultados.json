@@ -1,0 +1,204 @@
+{
+ "localidades_en_catalogo": 20,
+ "fases": [
+  {
+   "fase": "catalogo",
+   "duracion_s": 30.0,
+   "usuarios": 20,
+   "operaciones": {
+    "catalogo": {
+     "solicitudes": 5179,
+     "errores": 0,
+     "rps": 172.4,
+     "p50_ms": 114.5,
+     "p95_ms": 146.0,
+     "p99_ms": 169.3,
+     "max_ms": 217.0,
+     "media_ms": 115.9
+    }
+   }
+  },
+  {
+   "fase": "detalle",
+   "duracion_s": 30.1,
+   "usuarios": 20,
+   "operaciones": {
+    "detalle": {
+     "solicitudes": 4393,
+     "errores": 0,
+     "rps": 146.1,
+     "p50_ms": 135.2,
+     "p95_ms": 172.8,
+     "p99_ms": 195.2,
+     "max_ms": 245.7,
+     "media_ms": 136.7
+    }
+   }
+  },
+  {
+   "fase": "comparacion",
+   "duracion_s": 30.1,
+   "usuarios": 20,
+   "operaciones": {
+    "comparacion": {
+     "solicitudes": 3606,
+     "errores": 0,
+     "rps": 119.9,
+     "p50_ms": 165.4,
+     "p95_ms": 210.7,
+     "p99_ms": 231.0,
+     "max_ms": 294.1,
+     "media_ms": 166.7
+    }
+   }
+  },
+  {
+   "fase": "pdf_detalle",
+   "duracion_s": 30.2,
+   "usuarios": 20,
+   "operaciones": {
+    "pdf_detalle": {
+     "solicitudes": 1299,
+     "errores": 0,
+     "rps": 43.0,
+     "p50_ms": 472.0,
+     "p95_ms": 592.0,
+     "p99_ms": 653.1,
+     "max_ms": 755.0,
+     "media_ms": 463.3
+    }
+   }
+  },
+  {
+   "fase": "pdf_comparacion",
+   "duracion_s": 30.4,
+   "usuarios": 20,
+   "operaciones": {
+    "pdf_comparacion": {
+     "solicitudes": 1219,
+     "errores": 0,
+     "rps": 40.0,
+     "p50_ms": 502.9,
+     "p95_ms": 655.9,
+     "p99_ms": 712.1,
+     "max_ms": 781.1,
+     "media_ms": 498.1
+    }
+   }
+  },
+  {
+   "fase": "mixta_sin_pausa",
+   "duracion_s": 60.0,
+   "usuarios": 20,
+   "operaciones": {
+    "catalogo": {
+     "solicitudes": 1326,
+     "errores": 0,
+     "rps": 22.1,
+     "p50_ms": 149.4,
+     "p95_ms": 210.3,
+     "p99_ms": 235.0,
+     "max_ms": 270.3,
+     "media_ms": 151.4
+    },
+    "comparacion": {
+     "solicitudes": 1720,
+     "errores": 0,
+     "rps": 28.6,
+     "p50_ms": 192.4,
+     "p95_ms": 261.1,
+     "p99_ms": 290.5,
+     "max_ms": 363.2,
+     "media_ms": 196.4
+    },
+    "detalle": {
+     "solicitudes": 3076,
+     "errores": 0,
+     "rps": 51.2,
+     "p50_ms": 166.5,
+     "p95_ms": 229.1,
+     "p99_ms": 262.7,
+     "max_ms": 358.8,
+     "media_ms": 169.5
+    },
+    "pdf_comparacion": {
+     "solicitudes": 255,
+     "errores": 0,
+     "rps": 4.2,
+     "p50_ms": 217.3,
+     "p95_ms": 278.5,
+     "p99_ms": 298.7,
+     "max_ms": 315.2,
+     "media_ms": 217.2
+    },
+    "pdf_detalle": {
+     "solicitudes": 422,
+     "errores": 0,
+     "rps": 7.0,
+     "p50_ms": 198.6,
+     "p95_ms": 261.5,
+     "p99_ms": 286.8,
+     "max_ms": 299.6,
+     "media_ms": 201.5
+    }
+   }
+  },
+  {
+   "fase": "mixta_con_pausa_1a3s",
+   "duracion_s": 62.6,
+   "usuarios": 20,
+   "operaciones": {
+    "catalogo": {
+     "solicitudes": 125,
+     "errores": 0,
+     "rps": 2.0,
+     "p50_ms": 10.1,
+     "p95_ms": 16.1,
+     "p99_ms": 158.9,
+     "max_ms": 186.5,
+     "media_ms": 14.0
+    },
+    "comparacion": {
+     "solicitudes": 148,
+     "errores": 0,
+     "rps": 2.4,
+     "p50_ms": 14.8,
+     "p95_ms": 20.3,
+     "p99_ms": 177.4,
+     "max_ms": 209.2,
+     "media_ms": 19.1
+    },
+    "detalle": {
+     "solicitudes": 282,
+     "errores": 0,
+     "rps": 4.5,
+     "p50_ms": 12.0,
+     "p95_ms": 21.3,
+     "p99_ms": 207.9,
+     "max_ms": 211.8,
+     "media_ms": 19.6
+    },
+    "pdf_comparacion": {
+     "solicitudes": 17,
+     "errores": 0,
+     "rps": 0.3,
+     "p50_ms": 30.4,
+     "p95_ms": 36.2,
+     "p99_ms": 36.2,
+     "max_ms": 36.2,
+     "media_ms": 30.3
+    },
+    "pdf_detalle": {
+     "solicitudes": 32,
+     "errores": 0,
+     "rps": 0.5,
+     "p50_ms": 28.3,
+     "p95_ms": 36.0,
+     "p99_ms": 210.6,
+     "max_ms": 210.6,
+     "media_ms": 34.0
+    }
+   }
+  }
+ ]
+}
