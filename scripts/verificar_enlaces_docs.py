@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 
 RAIZ = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
-OMITIR = {"node_modules", ".git", ".venv", "dist", "__pycache__"}
+OMITIR = {"node_modules", ".git", ".venv", "dist", "__pycache__", "vendor"}
 ENLACE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 ENLACE_IMG = re.compile(r"\!\[[^\]]*\]\(([^)\s]+)\)")
 

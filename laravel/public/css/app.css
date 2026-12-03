@@ -1,0 +1,9 @@
+:root{--fondo:#f7f7f5;--texto:#1d2420;--sutil:#5b655f;--acento:#1f6f54}
+@media (prefers-color-scheme:dark){:root{--fondo:#151a17;--texto:#e7ece9;--sutil:#a4aea8;--acento:#6fcca6}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
+main{max-width:42rem;margin:0 auto;padding:3rem 1rem}
+h1{font-size:1.75rem;margin:0 0 .5rem}
+p,li{color:var(--sutil)}
+a{color:var(--acento)}
+code{font-size:.9em}
