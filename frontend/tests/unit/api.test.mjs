@@ -68,3 +68,12 @@ test("/ready: estados 200 y 503 se expresan sin sobreafirmar la identidad", () =
   assert.equal(describirReady({}), null);
   assert.equal(describirReady(null), null);
 });
+
+test("estadoDeRecurso distingue forbidden, dependency_unavailable y not_configured", () => {
+  const rech = (e) => ({ status: "rejected", reason: e });
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "FORBIDDEN", 403))).estado, "forbidden");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "AUTH_INVALID", 401))).estado, "auth_required");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "DEPENDENCY_UNAVAILABLE", 503))).estado, "dependency_unavailable");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "AUTH_UNAVAILABLE", 503))).estado, "not_configured");
+  assert.equal(estadoDeRecurso(rech(new APIError("m", "NOT_CONFIGURED", 503))).estado, "not_configured");
+});

@@ -53,7 +53,7 @@ export function Estado({ consulta }) {
         </section>
       )}
       <Notice tone="warning">
-        Funciones pendientes de implementar: autenticación, consulta de indicadores, administración y exportación CSV/PDF.
+        Funciones pendientes de implementar: administración, importación CSV y fichas PDF. El acceso con Firebase solo funciona si el entorno define el proyecto, y aún no se ha probado con un proyecto real.
         Esta pantalla no afirma que estén disponibles.
       </Notice>
     </main>

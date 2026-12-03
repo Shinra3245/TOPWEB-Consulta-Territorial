@@ -1,5 +1,6 @@
 """Contrato de integración frontend <-> backend T07, con el cliente REAL del frontend.
 
+Incluye el ciclo login/logout del módulo real `sesionFirebase.mjs` con un SDK Firebase simulado.
 Levanta la API (uvicorn, 127.0.0.1, puerto libre) con Firebase SIMULADO y la base de pruebas, y ejecuta
 `tests/integracion/cliente_contrato.mjs` con Node contra el código de `FRONTEND_DIR` (por defecto
 `frontend/` de este checkout; apuntar a otro worktree, p. ej. feature/t06-firebase-cliente, para compararlo).
@@ -88,8 +89,14 @@ def test_contrato_con_cliente_real_del_frontend(servidor):
     assert r["comparacion_misma"]["codigo"] == "INVALID_COMPARISON" and r["comparacion_misma"]["http"] == 400
     assert r["detalle_periodo_inexistente"]["codigo"] == "PERIODO_NOT_FOUND"
     assert r["token_invalido"]["http"] == 401
-    # 403 (usuario Firebase sin registro): la rama t06 lo distingue como «forbidden»; main aún lo agrupa en auth_required
-    assert r["sin_registro"]["http"] == 403 and r["sin_registro"]["estado"] in {"forbidden", "auth_required"}
+    assert r["sin_registro"]["http"] == 403 and r["sin_registro"]["estado"] == "forbidden"
+    # ciclo de sesión con el módulo real y un SDK Firebase simulado: sin sesión no hay Bearer ni red
+    c = r["ciclo_sesion"]
+    assert c["antes_de_entrar"] == {"estado": "auth_required", "codigo": "AUTH_REQUIRED"}
+    assert c["sesion_iniciada"] == "ok"
+    assert c["tras_cerrar"] == {"estado": "auth_required", "codigo": "AUTH_REQUIRED"}
+    assert c["sin_red_sin_token"] is True
+    assert r["sin_configuracion"] == {"configurada": False, "rechaza": "FIREBASE_NOT_CONFIGURED"}
 
 
 def test_503_de_dependencias_segun_el_frontend(servidor):
@@ -99,5 +106,4 @@ def test_503_de_dependencias_segun_el_frontend(servidor):
     r = ejecutar(base)
     print("\nRESULTADO_503 " + json.dumps({"frontend": str(FRONTEND_DIR), "con_token_localidades": r["con_token_localidades"]}))
     assert r["con_token_localidades"]["http"] == 503 and r["con_token_localidades"]["codigo"] == "DEPENDENCY_UNAVAILABLE"
-    # main distingue «dependency_unavailable»; ramas anteriores a T05 lo muestran como «not_configured» (impreciso)
-    assert r["con_token_localidades"]["estado"] in {"dependency_unavailable", "not_configured"}
+    assert r["con_token_localidades"]["estado"] == "dependency_unavailable"

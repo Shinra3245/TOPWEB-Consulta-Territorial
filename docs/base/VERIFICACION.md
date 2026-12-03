@@ -143,3 +143,20 @@ Esta actualización registra la aceptación de T01 indicada en el plan operativo
 **No verificado:** inicio/cierre de sesión contra un proyecto Firebase real, emisión y renovación de tokens, backend con verificación de token/roles, API con catálogo/datos aceptados, permisos 401/403 de servidor. El proyecto Firebase y las variables no están configurados; el backend permanece fail-closed.
 
 > Nota (integración T06 sobre main 726473a): lo que esa sección llama «no verificado» sobre backend con verificación de token/roles ya existe desde T05/T07 (probado con tokens simulados); el inicio de sesión real sigue sin verificar.
+
+### T06: integración del cliente Firebase de Andrés sobre main (2 de diciembre de 2026)
+
+Se reutilizó con `git cherry-pick` el commit `321abcc` de `feature/t06-firebase-cliente` (autoría de AndyMonjaras conservada) sobre `main` en `726473a`. Conflictos resueltos: `estado.mjs` (se conservan **ambos** estados `forbidden` y `dependency_unavailable`), `README.md`, `ENTORNOS.md`, `FRONTEND.md`, `openapi-v1.yaml` y `VERIFICACION.md` (texto de las dos ramas, con el estado vigente de T05/T07); el renombre `API-v1-propuesta.md` → `API-v1.md` de esa rama se aplicó sobre el contenido actual del documento (sin perder las filas implementadas de T05/T07). Sin cambios de contrato HTTP ni de backend.
+
+| Comprobación | Resultado |
+|---|---|
+| `cd frontend && npm ci && npm test` | 66/66 (64 de la rama + clasificación de `forbidden`/`dependency_unavailable`/`not_configured`; la prueba de `describirReady` de T05 se conserva) |
+| `cd frontend && npm run build` | correcto; JS 489.23 kB (gzip 150.29 kB), CSS 43.33 kB; sin claves en el paquete (variables `VITE_FIREBASE_*` vacías) |
+| `cd frontend && npm audit --audit-level=high` | 0 vulnerabilidades |
+| `python -m pytest tests/backend` (SQLite simulado) | 186 aprobadas, 8 omitidas |
+| Mismo comando con PostgreSQL 17 desechable local (eliminado al terminar) | 194 aprobadas |
+| `python -I scripts/verificar_contrato.py` | válido; 6 implementadas, 16 propuestas |
+
+**Integración con tokens simulados** (`tests/backend/test_integracion_frontend.py`, cliente real del frontend contra la API local): sin sesión → 401 «Requiere acceso»; usuario sin registro → 403 «Sin permiso»; con token simulado de usuario registrado → 20 localidades, 2 fuentes, detalle y comparación; 503 `DEPENDENCY_UNAVAILABLE` → «Dependencia no disponible»; ciclo con el módulo real `sesionFirebase.mjs` y un **SDK Firebase simulado**: antes de entrar no hay Bearer, tras iniciar sesión el Bearer abre la API, tras cerrar sesión no hay token y **no se hace ninguna petición**; sin configuración el inicio de sesión se rechaza (`FIREBASE_NOT_CONFIGURED`).
+
+**No verificado:** inicio y cierre de sesión contra un proyecto Firebase **real** (no hay proyecto ni variables en el repositorio; no se dispone de cuenta ni token real), emisión/renovación de tokens reales, compatibilidad de los ID tokens reales con la verificación del backend, y la interfaz en navegador (no se repitió la revisión Chromium de esa rama sobre este código fusionado). **No hay recorrido funcional probado hasta contar con un token Firebase real.**
