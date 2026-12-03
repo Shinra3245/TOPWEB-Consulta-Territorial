@@ -167,9 +167,16 @@ def test_los_scripts_no_interpolan_ni_pasan_claves_por_argv():
     assert "-e POSTGRES_PASSWORD " in (CARGA / "lib.sh").read_text(encoding="utf-8")
 
 
+def _senales_por_defecto():
+    # Un proceso lanzado en segundo plano desde un shell no interactivo hereda SIGINT ignorado, y bash no puede
+    # atrapar una señal ignorada al entrar: se restablecen para que la prueba no dependa de cómo se lanzó pytest.
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_DFL)
+
+
 def _bash(script, *args):
     return subprocess.run(["bash", "-c", script, "bash", *args], capture_output=True, text=True, timeout=30,
-                          env={**os.environ, "PY": sys.executable})
+                          env={**os.environ, "PY": sys.executable}, preexec_fn=_senales_por_defecto)
 
 
 @pytest.mark.parametrize("final", ["exit 3", "kill -TERM $$; sleep 5", "kill -INT $$; sleep 5", "kill -HUP $$; sleep 5", "false"])
@@ -348,7 +355,8 @@ def test_interrumpir_el_ensayo_con_carpeta_con_datos_conserva_lo_del_usuario_y_b
     base = tmp_path / "salida con espacios y 'comillas'"
     antes = _sembrar(base)
     p = subprocess.Popen([str(CARGA / "ejecutar.sh"), str(base), "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         env={**os.environ, "PY": sys.executable}, start_new_session=True)
+                         env={**os.environ, "PY": sys.executable}, start_new_session=True,
+                         preexec_fn=_senales_por_defecto)
     tokens = None
     try:
         for _ in range(240):

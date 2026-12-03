@@ -250,3 +250,13 @@ Informe completo: [AUDITORIA-T12.md](AUDITORIA-T12.md). Corregido: un NUL en tex
 
 Informe y límites: [ENSAYO-T13.md](ENSAYO-T13.md); evidencias en `docs/base/evidencias/t13/`. Equipo único, PostgreSQL 17 desechable, tokens simulados, dataset T02: p95 con 20 usuarios sin pausa de 146 ms (catálogo), 173 ms (detalle), 211 ms (comparación), 592 ms (PDF de detalle) y 656 ms (PDF de comparación), 0 errores; con pausa de 1 a 3 s, 16 a 36 ms. Respaldo `pg_dump -Fc` restaurado en un PostgreSQL independiente con contenido, esquema y respuestas de la API idénticos. **No acredita producción, Firebase real ni usuarios humanos.**
 
+
+## T14 — guía reproducible, matriz RF/RNF y copia limpia (3 de diciembre de 2026)
+
+Documentos nuevos: [GUIA-REPRODUCIBLE](GUIA-REPRODUCIBLE.md) y [MATRIZ-RF-RNF](MATRIZ-RF-RNF.md). Se corrigieron textos desactualizados: `AGENTS.md` aún decía que no existían login, administración, CSV ni PDF, y `API-v1.md` contaba 6 operaciones implementadas (son 22). Nuevo: `scripts/verificar_enlaces_docs.py` (enlaces locales de los `.md`, sin red; prueba en `tests/backend/test_enlaces_docs.py`).
+
+Copia limpia (`git clone --no-hardlinks` de `f134f2c`, venv nuevo, `npm ci`; el árbol quedó limpio): pytest SQLite **427 pasadas, 13 omitidas y 2 fallidas**. Las 2 fallas (`test_carga_t13.py`, trampas de señal INT) ocurrían solo si pytest se lanzaba desde un proceso en segundo plano de un shell no interactivo, que hereda SIGINT ignorado y bash no puede atrapar una señal ignorada. Las pruebas ahora restablecen las señales antes de lanzar el subproceso. `verificar_contrato.py`: 22 implementadas, 0 propuestas. Dataset: «20 localidades, 60 observaciones» (`--solo-validar`). `npm ci` sin vulnerabilidades y `npm run build` correcto.
+
+Pasos de la guía ejecutados con PostgreSQL 17 desechable (`postgres:17-alpine`, 127.0.0.1, contenedor eliminado): `alembic upgrade head` (0001 → 0002), carga T02 (2 fuentes, 3 indicadores, 20 localidades, 60 observaciones; segunda carga sin cambios), API real: `/health` 200, `/ready` 200, `/localidades` sin token 401. Suite completa con `TEST_DATABASE_URL`: 440 pasadas y 2 omitidas (las 2 de Docker real, que requieren `TOPWEB_PRUEBAS_DOCKER=1`). Una primera ejecución dio 1 falla en `test_contrato_con_cliente_real_del_frontend` que **no se reprodujo** (pasó sola y en una segunda corrida completa); no se encontró la causa y coincidió con detener un servidor de la guía en el puerto 8018.
+
+**No verificado en T14:** Firebase real, usuarios humanos, despliegue, respaldo/restauración operativos, Postman, aceptación docente, aceptación de las reglas CSV (siguen provisionales y no aceptadas), `npm audit`.
