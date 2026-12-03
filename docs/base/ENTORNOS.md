@@ -1,6 +1,6 @@
 # Entornos, variables y Firebase independiente
 
-Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. El equipo informa que el proyecto Firebase independiente `consulta-territorial-topweb` ya fue creado; este repositorio no lo verifica ni lo usa: no se ha hecho ninguna conexión ni prueba contra él (ni contra Google). No hay base PostgreSQL de despliegue. Ningún valor de este archivo es secreto.
+Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. El proyecto Firebase independiente `consulta-territorial-topweb` existe (confirmado por el equipo); este repositorio no lo verifica ni lo usa: no se ha hecho ninguna conexión ni prueba contra él (ni contra Google). No hay base PostgreSQL de despliegue. Ningún valor de este archivo es secreto.
 
 ## Variables
 
