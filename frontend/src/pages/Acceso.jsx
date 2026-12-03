@@ -126,7 +126,7 @@ export function Acceso() {
         <a className="button button-primary access-return" href="#/catalogo">
           Revisar catálogo <ArrowRight size={18} aria-hidden="true" />
         </a>
-        <a className="access-secondary" href="#/prototipos">Ver las maquetas administrativas y de ficha</a>
+        <a className="access-secondary" href="#/prototipos">Ver la maqueta de administración</a>
         <div className="access-card-foot"><LockKeyhole size={15} aria-hidden="true" /> IDENTIDAD FIREBASE · ROLES EN SERVIDOR</div>
       </section>
       <div className="access-footer"><span>01 — 03</span><span>POBLACIÓN · VIVIENDA · SERVICIOS BÁSICOS</span></div>

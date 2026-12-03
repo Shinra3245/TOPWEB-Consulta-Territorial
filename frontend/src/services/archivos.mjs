@@ -37,6 +37,8 @@ export async function descargarFicha(request, ruta, parametros, nombre, signal) 
   }
   const query = construirQuery(parametros);
   const blob = await request(query ? `${ruta}?${query}` : ruta, { pdf: true, signal });
+  // Una respuesta que llega tarde (la sesión cambió o se canceló) no debe guardar ningún archivo.
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Descarga cancelada.", "AbortError");
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

@@ -230,3 +230,27 @@
   .site-footer-inner { gap: 10px; }
   .table-scroll { margin-inline: -2px; }
 }
+
+/* Fichas (T08) */
+.ficha-obs { margin-block: 20px 0; }
+.ficha-obs h3, .ficha-obs h4 { margin-block: 18px 8px; }
+.obs-valor { display: block; color: var(--navy); font-size: 15px; }
+.obs-estado, .obs-fuente, .obs-nota, .obs-faltante { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.obs-faltante { font-style: italic; }
+.ficha-fuentes { padding-left: 18px; font-size: 13px; overflow-wrap: anywhere; }
+.ficha-descarga { margin-block: 18px 6px; }
+.ficha-descarga-estado { min-height: 1.4em; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.ficha-descarga-error { margin-top: 6px; padding: 10px 12px; border-left: 3px solid var(--rust); background: #f6e9e4; font-size: 13px; }
+@media (max-width: 800px) {
+  .ficha-descarga .button { width: 100%; justify-content: center; }
+}
+/* En pantallas angostas cada fila de la ficha se apila como tarjeta: A y B se ven sin desplazar. */
+@media (max-width: 800px) {
+  .ficha-tabla, .ficha-tabla tbody, .ficha-tabla tr, .ficha-tabla th, .ficha-tabla td { display: block; min-width: 0; }
+  .ficha-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ficha-tabla tr { padding: 10px 0; border-bottom: 2px solid var(--line); }
+  .ficha-tabla th[scope="row"] { border: 0; padding: 4px 9px; }
+  .ficha-tabla td { border: 0; padding: 6px 9px; overflow-wrap: anywhere; }
+  .ficha-tabla td::before { content: attr(data-label); display: block; color: var(--navy); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+}
+.enlace-invalido { overflow-wrap: anywhere; font-family: monospace; font-size: 12px; }

@@ -1,9 +1,8 @@
 import React from "react";
 import { AvisoCatalogo } from "./Catalogo";
 import { Notice } from "../components/UI";
+import { FichaComparacion } from "../components/Ficha";
 import { resolverComparacion } from "../utils/seleccion.mjs";
-
-const INDICADORES = ["POBTOT", "VIVPAR_HAB", "VPH_C_ELEC"];
 
 function SelectorLocalidad({ lado, localidades, valor, otraClave, onChange, disabled }) {
   const etiqueta = lado === "a" ? "Localidad A" : "Localidad B";
@@ -61,36 +60,12 @@ export function Comparacion({ consulta, search, onSelect }) {
         </div>
         {!seleccion.comparable && (
           <p className="comparison-empty">
-            <span>Elige dos localidades para preparar la consulta. Los conteos, fuentes y estados aparecerán cuando la API publique observaciones.</span>
+            <span>Elige dos localidades distintas para consultar sus observaciones del periodo 2020, con unidad, universo, fuente y estado.</span>
             <strong>Falta seleccionar A y B</strong>
           </p>
         )}
-        {seleccion.comparable && (
-          <Notice tone="warning" role="status">
-            La API todavía no configura observaciones. No se muestran valores ni fuentes de ejemplo.
-          </Notice>
-        )}
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabla de observaciones comparativas">
-            <table className="comparison-table">
-              <thead>
-                <tr>
-                  <th scope="col">Indicador</th>
-                  <th scope="col">{seleccion.a?.nombre ?? "Localidad A"}</th>
-                  <th scope="col">{seleccion.b?.nombre ?? "Localidad B"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {INDICADORES.map((indicador) => (
-                  <tr key={indicador}>
-                    <th scope="row">{indicador}</th>
-                    <td>{seleccion.comparable ? "Observación pendiente de API" : "Por seleccionar"}</td>
-                    <td>{seleccion.comparable ? "Observación pendiente de API" : "Por seleccionar"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-        </div>
-        <p className="comparison-footnote">No se calculan porcentajes entre universos ni se asigna un ganador.</p>
+        {seleccion.comparable && <FichaComparacion a={seleccion.a} b={seleccion.b} />}
+        <p className="comparison-footnote">Periodo de los datos: 2020. Los valores de A y B se muestran lado a lado; no se calculan porcentajes entre universos ni se asigna un ganador.</p>
       </section>
     </main>
   );

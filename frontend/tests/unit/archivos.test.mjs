@@ -122,3 +122,12 @@ test("descargarFicha rechaza rutas con query y nombre de archivo ausente", async
   );
   assert.equal(llamadas.length, 0);
 });
+
+test("descargarFicha no guarda nada si la respuesta llega tarde tras cancelar", async () => {
+  const control = new AbortController();
+  const request = async () => { control.abort(); return new Blob(["%PDF-1.4"], { type: "application/pdf" }); }; // ignora la señal
+  const { descargas } = await conDescargaSimulada(async () => {
+    await assert.rejects(descargarFicha(request, "/fichas/x/pdf", { periodo: 2020 }, "f.pdf", control.signal), (e) => e.name === "AbortError");
+  });
+  assert.equal(descargas.length, 0);
+});
