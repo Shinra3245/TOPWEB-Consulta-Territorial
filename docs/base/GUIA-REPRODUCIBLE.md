@@ -59,7 +59,8 @@ python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8018   
 cd frontend && npm run dev                                                                 # http://127.0.0.1:5188, proxy /api → 8018
 ```
 
-- Sin `FIREBASE_PROJECT_ID` los endpoints protegidos responden 503 `AUTH_UNAVAILABLE`; sin sesión, 401. Es el comportamiento esperado, no un fallo.
+- Orden de las dependencias (`get_current_user`: primero el Bearer, luego el verificador): **sin cabecera `Authorization` → 401 `AUTH_REQUIRED`**, aunque falte `FIREBASE_PROJECT_ID`; **con un Bearer y sin `FIREBASE_PROJECT_ID` → 503 `AUTH_UNAVAILABLE`**. Ambos son comportamiento esperado, no un fallo (prueba: `tests/backend/test_orden_auth_t14.py`).
+- Pruebas que esperan `/ready` = 503: no exportar `FIREBASE_PROJECT_ID` junto con `DATABASE_URL` en el shell que lanza pytest (con ambas y una base migrada `/ready` da 200).
 - Sin `VITE_FIREBASE_*` la interfaz avisa que el acceso no está configurado: **no se puede iniciar sesión real desde este repositorio**.
 - `GET /api/v1/health` es público y siempre debe dar 200; `/api/v1/ready` da 200 solo con BD migrada y `FIREBASE_PROJECT_ID` definido.
 
