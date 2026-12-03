@@ -31,6 +31,10 @@ class LocalidadesResponse(BaseModel):
     localidades: list[LocalidadRead]
 
 
+class IndicadoresResponse(BaseModel):
+    indicadores: list[IndicadorRead]
+
+
 class FuentesResponse(BaseModel):
     fuentes: list[FuenteRead]
 

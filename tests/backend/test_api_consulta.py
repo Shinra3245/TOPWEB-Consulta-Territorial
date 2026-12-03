@@ -21,7 +21,7 @@ from app.services.carga_dataset import cargar, leer_dataset
 from .conftest import BACKEND_DIR, USING_POSTGRES
 from .firebase_helpers import PROJECT_ID, FakeCertificates, make_token
 
-RUTAS = ["/api/v1/localidades", "/api/v1/fuentes",
+RUTAS = ["/api/v1/localidades", "/api/v1/fuentes", "/api/v1/indicadores",
          "/api/v1/localidades/011000001?periodo=2020",
          "/api/v1/comparaciones?localidad_a=011000001&localidad_b=011000002&periodo=2020"]
 
@@ -252,10 +252,22 @@ def test_openapi_coincide_con_contrato():
     raiz = BACKEND_DIR.parent
     p = subprocess.run([sys.executable, "-I", str(raiz / "scripts/verificar_contrato.py")], capture_output=True, text=True, cwd=raiz)
     assert p.returncode == 0, p.stderr + p.stdout
-    assert "'implementada': 21" in p.stdout
+    assert "'implementada': 22" in p.stdout
 
 
 def test_openapi_rutas_y_sin_header_authorization_expuesto(client):
     o = client.get("/openapi.json").json()
-    for p in ("/api/v1/localidades", "/api/v1/localidades/{cvegeo}", "/api/v1/comparaciones", "/api/v1/fuentes"):
+    for p in ("/api/v1/localidades", "/api/v1/localidades/{cvegeo}", "/api/v1/comparaciones", "/api/v1/fuentes", "/api/v1/indicadores"):
         assert {"401", "403", "503"} <= set(o["paths"][p]["get"]["responses"]), p
+
+
+def test_indicadores_lista_ordenada_vacia_y_sin_inventar(api, ficticio):
+    r = api.get("/api/v1/indicadores", headers=auth())
+    assert r.status_code == 200 and set(r.json()) == {"indicadores"}
+    inds = r.json()["indicadores"]
+    assert [i["clave"] for i in inds] == ["IND_A", "IND_B", "IND_C"]
+    assert inds[0] == {"clave": "IND_A", "descripcion": "Ind A", "unidad": "persona", "universo": "Universo A"}
+
+
+def test_indicadores_catalogo_vacio_es_200_lista_vacia(api):
+    assert api.get("/api/v1/indicadores", headers=auth()).json() == {"indicadores": []}

@@ -183,3 +183,46 @@ def test_administracion_t11_con_modulos_reales_del_frontend(servidor):
     assert r["logout_en_vuelo"] == {"fase": "reposo", "clave": None, "resultado": None, "error": None}
     assert r["logout_tras_error"]["antes"] == "error"
     assert r["logout_tras_error"]["despues"]["error"] is None and r["logout_tras_error"]["despues"]["fase"] == "reposo"
+
+
+def test_catalogos_t11b_con_modulos_reales_del_frontend(servidor):
+    """T11b: GET /indicadores y administración de localidades, indicadores y fuentes (tokens SIMULADOS)."""
+    base, _ = servidor
+    p = subprocess.run(
+        ["node", str(RAIZ / "tests/integracion/admin_catalogos_t11b.mjs"), str(FRONTEND_DIR), base,
+         make_token("u-a"), make_token("u-c"), make_token("u-sin-registro")],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert p.returncode == 0, p.stderr
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    print("\nRESULTADO_T11B " + json.dumps({"frontend": str(FRONTEND_DIR), **r}, ensure_ascii=False))
+    assert r["indicadores_iniciales"]["fase"] == "ok" and r["indicadores_iniciales"]["claves"] == ["POBTOT", "VIVPAR_HAB", "VPH_C_ELEC"]
+    assert r["indicadores_consulta"] == {"fase": "ok"}
+    assert r["indicadores_sin_token"]["status"] == 401
+    # indicadores
+    assert r["ind_alta"] == {"fase": "ok"} and r["ind_dup"]["tipo"] == "conflicto"
+    assert r["ind_422"]["tipo"] == "validacion" and {"descripcion", "universo"} <= set(r["ind_422"]["campos"])
+    assert "IND_NUEVO" in r["ind_lista"]
+    assert r["ind_cambio_cuerpo"] == {"unidad": "viviendas"} and r["ind_cambio"] == {"fase": "ok"} and r["ind_cambio_leido"] == "viviendas"
+    assert r["ind_borrar_con_obs_409"]["tipo"] == "conflicto"
+    assert r["ind_baja"] == {"fase": "ok"} and r["ind_baja_404"]["status"] == 404 and "IND_NUEVO" not in r["ind_tras_baja"]
+    # fuentes
+    assert r["fue_alta"] == {"fase": "ok"}
+    assert r["fue_enlace"] == {"guardado": "javascript:alert(1)", "hipervinculo": None, "https": "https://www.inegi.org.mx/x"}
+    # el servidor valida la fecha antes de armar el campo: el error llega a nivel de cuerpo y la interfaz lo muestra en el aviso general
+    assert r["fue_futura_422"]["tipo"] == "validacion" and "futura" in r["fue_futura_mensaje"]
+    assert r["fue_dup"]["tipo"] == "conflicto" and r["fue_cambio"] == {"fase": "ok"}
+    assert r["fue_vaciar_enlace_local"] == ["enlace"]
+    assert r["fue_borrar_con_obs_409"]["tipo"] == "conflicto" and r["fue_baja"] == {"fase": "ok"}
+    # localidades
+    assert r["loc_alta"] == {"fase": "ok"} and r["loc_nueva"] == {"clave": "001000001", "tipo": "string", "lat": 20.5}
+    assert r["loc_422"]["tipo"] == "validacion" and "clave_oficial" in r["loc_422"]["campos"]
+    assert r["loc_dup"]["tipo"] == "conflicto"
+    assert r["loc_cambio_cuerpo"] == {"latitud": None, "longitud": None} and r["loc_cambio"] == {"fase": "ok"} and r["loc_sin_coord"] == [None, None]
+    assert r["loc_solo_una_422"]["status"] == 422
+    assert r["loc_borrar_con_obs_409"]["tipo"] == "conflicto"
+    assert r["loc_baja"] == {"fase": "ok"} and r["loc_baja_404"]["status"] == 404
+    # permisos y sesión
+    assert r["consulta_403"] == [403, 403, 403] and r["sin_registro_403"]["tipo"] == "prohibido"
+    assert r["sin_token_401"]["status"] == 401
+    assert r["salida"]["antes"] == "ok" and r["salida"]["despues"] == {"fase": "reposo", "clave": None, "resultado": None, "error": None}
