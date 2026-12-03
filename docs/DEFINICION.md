@@ -49,11 +49,18 @@ La utilidad anterior es una hipótesis de uso. El expediente documental aporta s
 
 Predicción o calificación de riesgos, permisos, dictámenes, análisis predial, ganador automático, cobertura estatal, ML, asistente de IA, planes comerciales, pagos, cuotas por suscripción y registro público abierto.
 
-### Alcance académico frente a ampliaciones de ATLAS
+### Primera versión académica y ampliación ATLAS solicitada
 
-El alcance anterior es el de la propuesta académica entregada y no cambia con la arquitectura. Las capacidades propias de ATLAS —motor territorial `engine/`, ML, asistente de IA, planes, cuotas y bundle de 755 localidades— no forman parte de él. Cualquier incorporación futura de alguna de ellas sería una **ampliación** que requiere acuerdo expreso y no cuenta como cumplimiento del alcance.
+Las exclusiones anteriores rigen la **primera versión académica**, que es la que se acredita ante el profesor: no incluye ML, predicción o calificación de riesgos ni suscripciones, planes o pagos.
 
-Una función presente en ATLAS no entra automáticamente en TOPWEB. Se retirarán rutas, imports y dependencias activas de lo excluido, no solamente sus botones.
+Además, el usuario solicitó incorporar **todas las pantallas y funciones de ATLAS** y desarrollar un flujo de fuentes y ML. Es un **alcance adicional posterior** a la primera versión, no implementado. Cada pantalla o función se incorporará tras:
+
+- inventario de lo que existe en ATLAS y de sus dependencias;
+- validación de su pertinencia, permisos y límites dentro de TOPWEB;
+- procedencia documentada de cualquier dato concreto que use (por ejemplo, el bundle territorial de ATLAS solo se cargará con fuente y aceptación registradas);
+- evaluación de viabilidad técnica y de tiempo.
+
+Los componentes de ML se presentarán, si se construyen, como análisis exploratorios con sus límites; no se prometen predicciones ni se emitirán dictámenes de riesgo o aptitud para construir. En ningún caso se usarán credenciales, usuarios, secretos ni servicios productivos de ATLAS: lo que se reutiliza es código y diseño, con atribución.
 
 ## 4. Arquitectura objetivo acordada
 
@@ -81,7 +88,7 @@ Se usará Firebase Authentication como proveedor de identidad en **un proyecto i
 
 En la arquitectura objetivo, Laravel consultará PostgreSQL (`pdo_pgsql`) con migraciones de Laravel; el modelo del dominio aún no existe en `laravel/`. El código previo usa SQLAlchemy y Alembic.
 
-No se usará el bundle territorial de 755 localidades ni Firestore como segunda fuente de autorización. Los servicios de catálogo, detalle, comparación, importación y PDF compartirán validaciones del dominio.
+Firestore no será fuente de autorización (los roles viven en PostgreSQL). Datos territoriales adicionales, como el bundle de ATLAS, solo entrarán dentro de la ampliación y con procedencia aceptada. Los servicios de catálogo, detalle, comparación, importación y PDF compartirán validaciones del dominio.
 
 ### Estructura de destino prevista
 
@@ -111,9 +118,9 @@ La tabla describe la reutilización realizada en el código previo React/FastAPI
 | Backend | Patrón FastAPI, errores, esquemas y configuración. | Persistencia PostgreSQL, servicios del nuevo dominio, administración e importador. |
 | Ficha | Diseño de Report y estilos de impresión. | PDF real desde servidor, individual y comparativo, con consistencia y paginación comprobadas. |
 | Pruebas | Infraestructura de Node, pytest y Playwright. | Casos y fixtures del producto nuevo; los resultados de ATLAS no se trasladan como pruebas TOPWEB. |
-| Despliegue | Patrón de build frontend y contenedor backend. | Configuración, BD, recursos, dominio y variables propios; sin descarga del bundle ATLAS. |
+| Despliegue | Patrón de build frontend y contenedor backend. | Configuración, BD, recursos, dominio y variables propios; sin depender de servicios ni descargas de ATLAS en ejecución. |
 
-El motor `engine/`, ML, asistente IA, planes y cuotas no se trasladarán a la primera versión. La matriz detallada y los acoplamientos están en el [análisis previo](base/PROCEDENCIA.md).
+El motor `engine/`, ML, asistente IA, planes y cuotas no forman parte de la primera versión; su incorporación corresponde a la ampliación ATLAS descrita en la sección 3. La matriz detallada y los acoplamientos están en el [análisis previo](base/PROCEDENCIA.md).
 
 ## 6. Modelo y reglas del dato
 

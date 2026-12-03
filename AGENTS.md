@@ -11,7 +11,7 @@ Consulta Territorial: 20 localidades de Celaya, municipio 11007, tres conteos IT
 
 No probado: Firebase real (proyecto `consulta-territorial-topweb`), usuarios humanos, despliegue, respaldo operativo. Detalle y límites: README, `docs/base/MATRIZ-RF-RNF.md` y `docs/base/VERIFICACION.md`.
 
-El alcance académico es el de `docs/DEFINICION.md` §3. Motor `engine/`, ML, asistente IA, planes y cuotas de ATLAS son ampliaciones fuera de alcance que requieren acuerdo expreso.
+La primera versión académica (`docs/DEFINICION.md` §3) excluye ML, riesgos y suscripciones. La incorporación de todas las pantallas y funciones de ATLAS y un flujo de fuentes y ML está **solicitada como alcance adicional posterior**, no implementada: avanzar por inventario, validación, permisos, procedencia de datos y viabilidad; no prometer predicciones. Nunca usar credenciales, usuarios ni servicios de ATLAS.
 
 Los roles se resuelven en el servidor desde la tabla `usuarios` por UID, nunca por una selección del cliente. No presentar pruebas con tokens simulados como validación de Firebase real. Las reglas CSV (2 MiB, 20 000 filas, BOM, 100 errores, solo `DISPONIBLE`) son provisionales, pendientes de acuerdo del equipo y no aceptadas.
 
