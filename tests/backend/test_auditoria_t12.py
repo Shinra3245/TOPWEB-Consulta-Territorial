@@ -231,7 +231,7 @@ def test_cuerpo_json_muy_grande_o_profundo(app_api):
     c, _ = app_api
     h = H("u-a")
     r = c.post("/api/v1/admin/fuentes", headers=h, content=b'{"codigo":"' + b"a" * (8 * 1024 * 1024) + b'"}', )
-    assert r.status_code < 500, r.status_code
+    assert r.status_code == 413 and r.json()["error"] == "PAYLOAD_TOO_LARGE"  # T20: ya hay tope (antes solo se comprobaba que no fuera 5xx)
     r = c.post("/api/v1/admin/fuentes", headers={**h, "Content-Type": "application/json"}, content=b"[" * 100000 + b"]" * 100000)
     assert r.status_code < 500, r.status_code
     r = c.post("/api/v1/admin/fuentes", headers={**h, "Content-Type": "application/json"}, content=b'{"codigo": ')

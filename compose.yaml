@@ -42,6 +42,8 @@ services:
       <<: *bd
       TOPWEB_ENV: development
       TOPWEB_CORS_ORIGINS: ${TOPWEB_CORS_ORIGINS:-}
+      TOPWEB_MAX_BODY_BYTES: ${TOPWEB_MAX_BODY_BYTES:-}   # vacío = 1 MiB por omisión
+      TOPWEB_DOCS: ${TOPWEB_DOCS:-}                       # vacío = auto (activa salvo TOPWEB_ENV=production)
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}   # vacío por omisión: sin él, las rutas protegidas responden 503 AUTH_UNAVAILABLE
     ports:
       - "127.0.0.1:${API_PUERTO:-8018}:8018"

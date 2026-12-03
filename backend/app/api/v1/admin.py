@@ -32,7 +32,10 @@ router = APIRouter(prefix="/admin", tags=["administracion"])
 
 R_404 = {404: {"model": ErrorResponse, "description": "El recurso no existe (NOT_FOUND)."}}
 R_409 = {409: {"model": ErrorResponse, "description": "Duplicado o recurso referenciado (CONFLICT)."}}
-R_400 = {400: {"model": ErrorResponse, "description": "JSON malformado (BAD_REQUEST)."}}
+R_400 = {
+    400: {"model": ErrorResponse, "description": "JSON malformado (BAD_REQUEST)."},
+    413: {"model": ErrorResponse, "description": "Cuerpo mayor al límite configurado, contado en streaming (PAYLOAD_TOO_LARGE)."},
+}
 RESP = {**RESPUESTAS_AUTH}
 
 CvegeoP = Annotated[str, Path(pattern=r"^[0-9]{9}$")]

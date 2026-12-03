@@ -108,6 +108,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         if exc.status_code == 404:
             error_code = "NOT_FOUND"
             message = "Ruta o recurso no encontrado."
+        elif exc.status_code == 413:
+            error_code = "PAYLOAD_TOO_LARGE"
+            message = "El cuerpo de la solicitud excede el tamaño permitido."
         elif exc.status_code == 405:
             error_code = "METHOD_NOT_ALLOWED"
             message = "Método HTTP no permitido para esta ruta."
