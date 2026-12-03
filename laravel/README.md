@@ -11,11 +11,12 @@ Base técnica del proyecto conforme a la propuesta académica entregada (Laravel
 | `GET /salud/bd` — ejecuta `select 1` real en PostgreSQL; 503 genérico si falla | Implementado y probado |
 | Encabezados de seguridad (CSP, `nosniff`, `X-Frame-Options`, HSTS bajo HTTPS) | Implementado y probado |
 | Negativa a arrancar en `production`/`staging` con `APP_DEBUG=true`, sin `APP_KEY`, sin `pgsql` o sin `https://` | Implementado y probado |
+| Modelos y migraciones PostgreSQL (usuarios, localidades, indicadores, fuentes, observaciones) — ver [docs/MODELO.md](docs/MODELO.md) | Implementado y probado en PostgreSQL desechable |
 | Imagen Docker PHP 8.4 + Apache + `pdo_pgsql`, usuario sin privilegios | Construida y verificada localmente |
 
 ## Qué NO incluye (fases futuras, no terminadas)
 
-Modelo de datos y migraciones del dominio, catálogo de localidades, mapa, comparación, fichas PDF, autenticación con Firebase, roles `consulta`/`administrador`, importación CSV y despliegue en Render/Cloudflare. No hay usuarios, rutas de inicio de sesión ni datos de ejemplo; las rutas `storage/{path}` de Laravel están desactivadas.
+Catálogo de localidades, mapa, comparación, fichas PDF, autenticación con Firebase, autorización por roles `consulta`/`administrador` (el rol ya se guarda, pero no se aplica), importación CSV y despliegue en Render/Cloudflare. No hay rutas de inicio de sesión ni datos sembrados; las rutas `storage/{path}` de Laravel están desactivadas.
 
 ## Ejecución local sin Docker
 
@@ -53,7 +54,8 @@ Los puertos se publican solo en `127.0.0.1`. La imagen arranca en `APP_ENV=produ
 
 ```sh
 cd laravel
-vendor/bin/phpunit      # usa SQLite en memoria; no requiere PostgreSQL ni red
+vendor/bin/phpunit      # SQLite en memoria; omite la suite Postgres
+docker compose --profile pruebas run --rm --build pruebas   # incluye PostgreSQL real desechable
 vendor/bin/pint --test  # estilo
 ```
 

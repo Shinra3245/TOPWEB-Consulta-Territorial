@@ -8,6 +8,19 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-
 COPY . .
 RUN APP_ENV=build composer dump-autoload --no-dev --optimize --classmap-authoritative
 
+# Etapa SOLO para pruebas: incluye dependencias de desarrollo. Uso: perfil `pruebas` de compose.yaml.
+FROM php:8.4-cli-bookworm AS pruebas
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev unzip \
+ && docker-php-ext-install pdo_pgsql && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
+COPY . .
+RUN APP_ENV=testing composer dump-autoload
+CMD ["vendor/bin/phpunit"]
+
+# Etapa final (por omisión): imagen de ejecución sin dependencias de desarrollo.
 FROM php:8.4-apache-bookworm AS app
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpq-dev \

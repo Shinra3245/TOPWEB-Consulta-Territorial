@@ -6,7 +6,7 @@ Leer primero `README.md`, `docs/DEFINICION.md` y las guías de `docs/base/`. La 
 
 Consulta Territorial: 20 localidades de Celaya, municipio 11007, tres conteos ITER 2020 (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`). **Arquitectura objetivo acordada: Laravel/Blade + PostgreSQL**, Firebase Authentication como identidad y publicación prevista en Render/Cloudflare; la propuesta académica entregada prevalece sobre el estado anterior documentado.
 
-- `laravel/`: base nueva y **parcial** (portada Blade, `/salud`, `/salud/bd`, guardia de configuración, Docker con `pdo_pgsql`, PHPUnit). Sin modelo, autenticación, roles ni catálogo: no declararlos terminados.
+- `laravel/`: base nueva y **parcial** (portada Blade, `/salud`, `/salud/bd`, guardia de configuración, Docker con `pdo_pgsql`, PHPUnit) y modelo relacional PostgreSQL (`laravel/docs/MODELO.md`). Sin autenticación, autorización por roles, carga de datos ni catálogo: no declararlos terminados.
 - `frontend/` (React/Vite/Leaflet) y `backend/` (FastAPI/SQLAlchemy/Alembic): **código previo**. Implementado y probado **solo con tokens Firebase simulados y PostgreSQL desechable**: consulta, comparación, fichas PDF, administración e importación CSV. No está migrado a Laravel; no afirmar que la migración esté hecha ni retirarlo sin encargo.
 
 No probado: Firebase real (proyecto `consulta-territorial-topweb`), usuarios humanos, despliegue, respaldo operativo. Detalle y límites: README, `docs/base/MATRIZ-RF-RNF.md` y `docs/base/VERIFICACION.md`.
