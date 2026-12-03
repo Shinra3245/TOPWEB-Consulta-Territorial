@@ -189,4 +189,4 @@ Los esquemas de lectura/escritura y errores se documentan con ejemplos ficticios
 | Implementación/configuración | Contenedor/BD/HTTPS/variables y publicación propia. | Revisión pública identificada y recorrido real comprobado. |
 | Manuales | Guía de instalación/desarrollador y uso/admin/datos. | Un integrante sigue instrucciones desde clon limpio; manual refleja versión final. |
 | Mantenimiento/monitoreo | Salud de BD/API, logs, backups y revisión de dependencias. | Comprobaciones operativas y responsables asignados. |
-| Respaldo del rubro | Expediente documental sectorial elaborado con fuentes oficiales y análisis trazable. | Sustenta pertinencia temática y contexto institucional; no incluye entrevista/encuesta ni atribuye demanda a profesionales. |
+| Respaldo del rubro | Expediente documental sectorial elaborado con fuentes oficiales y análisis trazable. | Sustenta pertinencia temática y contexto institucional; no incluye entrevista/encuesta ni atribuye demanda a profesionales. No consta que el docente lo haya revisado o aceptado. |

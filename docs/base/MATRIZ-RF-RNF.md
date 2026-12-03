@@ -38,7 +38,7 @@ Ningún requisito está marcado como «aceptado»: la aceptación docente y la d
 | Despliegue independiente y publicación accesible | **Sin probar** (sin URL pública ni servidor) |
 | Manual de usuario final | **Sin probar**: existe esta guía técnica; no hay manual de usuario revisado por una persona usuaria |
 | Colección Postman | **Existe** ([docs/postman](../postman/README.md)); validada con Newman 6.2.3 (local, tokens simulados); sin probar en la GUI de Postman |
-| Respaldo profesional o sectorial | **Pendiente** ([05-respaldo-profesional](../semana-1/05-respaldo-profesional.md)); el permiso de reutilizar ATLAS no lo sustituye |
+| Respaldo profesional o sectorial | **Sin entrevista ni encuesta** (el equipo no logró contactar a un profesionista). Hay un **expediente documental** de fuentes oficiales ([docs/justificacion](../justificacion/README.md), [05-respaldo-profesional](../semana-1/05-respaldo-profesional.md)) que sustenta pertinencia temática y contexto institucional; no prueba demanda profesional ni validación de uso, y su suficiencia ante el docente **no está comprobada** |
 | Aceptación docente | No consta en el repositorio |
 
 ## Cómo se mantiene esta matriz

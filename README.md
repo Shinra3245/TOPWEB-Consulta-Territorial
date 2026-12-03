@@ -1,6 +1,6 @@
 # Consulta Territorial — TOPWEB
 
-Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El rubro se respalda con un expediente técnico-documental de fuentes oficiales y análisis sectorial; el equipo buscó contactar a un profesionista, pero la entrega se cerrará sin entrevista ni encuesta.
+Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El equipo comunicó que el profesor aceptó la idea y permite reutilizar ATLAS (sin constancia en el repositorio). Para el rubro hay un expediente técnico-documental de fuentes oficiales y análisis sectorial ([docs/justificacion](docs/justificacion/README.md)); el equipo buscó contactar a un profesionista, pero no hubo entrevista ni encuesta, y que el docente lo considere suficiente no está comprobado.
 
 ## Estado de implementación · 28 de noviembre de 2026
 
