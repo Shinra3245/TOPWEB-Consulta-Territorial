@@ -13,9 +13,9 @@ import {
   urlDeSeleccion,
 } from "./utils/seleccion.mjs";
 import { Comparacion } from "./pages/Comparacion";
-import { Prototipos } from "./pages/Prototipos";
+import { Administracion } from "./pages/Administracion";
 
-const RUTAS_VALIDAS = ["catalogo", "mapa", "comparar", "prototipos", "acceso"];
+const RUTAS_VALIDAS = ["catalogo", "mapa", "comparar", "admin", "acceso"];
 
 function navegacionActual() {
   const [path, search = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
@@ -32,7 +32,7 @@ export default function App() {
   const localidades = consulta.localidades?.items ?? [];
   const seleccionada = resolverSeleccion(navegacion.search, localidades);
   const comparacion = resolverComparacion(navegacion.search, localidades);
-  const mostrarPie = !["comparar", "prototipos"].includes(navegacion.ruta);
+  const mostrarPie = !["comparar", "admin"].includes(navegacion.ruta);
 
   useEffect(() => {
     const alCambiar = () => setNavegacion(navegacionActual());
@@ -87,7 +87,7 @@ export default function App() {
           onSelect={seleccionarComparacion}
         />
       )}
-      {navegacion.ruta === "prototipos" && <Prototipos />}
+      {navegacion.ruta === "admin" && <Administracion consulta={consulta} />}
       {navegacion.ruta === "acceso" && <Acceso />}
       {mostrarPie && <Footer />}
     </div>

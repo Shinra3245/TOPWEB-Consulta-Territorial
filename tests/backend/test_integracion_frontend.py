@@ -38,6 +38,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="requiere N
 @pytest.fixture
 def servidor(session_factory, session):
     session.add(Usuario(firebase_uid="u-c", nombre="C", correo="c@e.com", rol="consulta"))
+    session.add(Usuario(firebase_uid="u-a", nombre="A", correo="a@e.com", rol="administrador"))
     session.commit()
     with session.begin():
         cargar(session, leer_dataset())
@@ -147,3 +148,38 @@ def test_fichas_t08_con_modulos_reales_del_frontend(servidor, tmp_path):
     assert e["sin_token"] == {"http": 401, "codigo": "AUTH_REQUIRED"}
     assert e["sin_registro"]["http"] == 403 and e["inexistente"]["http"] == 404 and e["periodo"]["codigo"] == "PERIODO_NOT_FOUND"
     assert e["mismas"]["codigo"] == "INVALID_COMPARISON" and e["periodo_ausente"] == "ApiError"  # sin periodo la API responde 422; nunca se asume un periodo
+
+
+def test_administracion_t11_con_modulos_reales_del_frontend(servidor):
+    """T11: alta/cambio/baja de observaciones e importación CSV con los módulos reales (tokens SIMULADOS)."""
+    base, _ = servidor
+    p = subprocess.run(
+        ["node", str(RAIZ / "tests/integracion/admin_t11.mjs"), str(FRONTEND_DIR), base,
+         make_token("u-a"), make_token("u-c"), make_token("u-sin-registro")],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert p.returncode == 0, p.stderr
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    print("\nRESULTADO_T11 " + json.dumps({"frontend": str(FRONTEND_DIR), **r}, ensure_ascii=False))
+    assert r["alta"] == {"fase": "ok", "valor": 0}  # el cero es un valor
+    assert r["formulario_leido"]["valor"] == "0" and r["formulario_leido"]["estado"] == "DISPONIBLE"
+    assert r["cambio"] == {"fase": "ok", "valor": None, "estado": "RESERVADO"}
+    assert r["duplicado"] == {"fase": "error", "tipo": "conflicto", "status": 409} and "No se guardó nada" in r["mensaje_409"]
+    assert r["validacion"]["tipo"] == "validacion" and r["validacion"]["status"] == 422
+    assert {"valor", "periodo"} <= set(r["validacion"]["campos"])
+    assert r["sin_token"]["tipo"] == "sesion" and r["sin_token"]["status"] == 401
+    assert r["consulta_403"]["tipo"] == "prohibido" and r["sin_registro_403"]["tipo"] == "prohibido"
+    assert "no tiene el rol de administrador" in r["mensaje_403"]
+    assert r["baja"] == {"fase": "ok"}
+    assert r["baja_inexistente"]["status"] == 404
+    assert r["csv_ok"] == {"fase": "ok", "insertadas": 2, "en_bd": [[0], [7]]}
+    e = r["csv_errores"]
+    assert e["tipo"] == "filas" and e["status"] == 422 and e["rollback"] is True and e["sin_cambios"] is True
+    assert [f[0] for f in e["filas"]] == [3, 4] and all(f[2] for f in e["filas"])
+    assert r["csv_consulta_403"]["tipo"] == "prohibido"
+    assert r["csv_sin_nota"]["filas"][0][2] == "NOTA_REQUERIDA"
+    assert r["csv_no_csv"]["status"] == 415
+    # cerrar sesión con la operación en vuelo o con un error mostrado borra todo
+    assert r["logout_en_vuelo"] == {"fase": "reposo", "clave": None, "resultado": None, "error": None}
+    assert r["logout_tras_error"]["antes"] == "error"
+    assert r["logout_tras_error"]["despues"]["error"] is None and r["logout_tras_error"]["despues"]["fase"] == "reposo"
