@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Ensayo de carga T13: 20 usuarios concurrentes, dataset T02 real, PostgreSQL 17 DESECHABLE, Firebase SIMULADO.
-# Uso: PY=/ruta/venv/bin/python tests/carga/ejecutar.sh [directorio_salida] [segundos_por_fase]
+# Uso: PY=/ruta/venv/bin/python tests/carga/ejecutar.sh [directorio_base] [segundos_por_fase]
+# Crea <directorio_base>/ensayo-XXXXXX (nuevo, 0700) y escribe ahí; no modifica nada de lo que ya haya en <directorio_base>.
 source "$(dirname "$0")/lib.sh"
-SALIDA="${1:-$(mktemp -d)}"; SEG="${2:-30}"; mkdir -p -- "$SALIDA"; SALIDA="$(cd -- "$SALIDA" && pwd)"
+# Nunca se escribe en una carpeta existente: los resultados van a una subcarpeta NUEVA (ver salida_segura en lib.sh).
+SALIDA="$(salida_segura "${1:-}")" || exit 1; SEG="${2:-30}"
 registrar_temporal "$SALIDA/tokens.json"   # se borra al salir por cualquier vía (éxito, error o interrupción)
 PUERTO="$(puerto_libre)"
 pg_nuevo carga; migrar "$PG_carga_URL"

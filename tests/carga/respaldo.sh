@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Respaldo y restauración T13 en PostgreSQL 17 DESECHABLE: origen y destino son contenedores nuevos e independientes
 # (claves aleatorias, puertos libres); ninguna base existente se toca. Verifica integridad tras restaurar.
-# Uso: PY=/ruta/venv/bin/python tests/carga/respaldo.sh [directorio_salida]
+# Uso: PY=/ruta/venv/bin/python tests/carga/respaldo.sh [directorio_base]
+# Crea <directorio_base>/ensayo-XXXXXX (nuevo, 0700) y escribe ahí (incluido respaldo.dump); no toca lo que ya haya en <directorio_base>.
 source "$(dirname "$0")/lib.sh"
-SALIDA="${1:-$(mktemp -d)}"; mkdir -p -- "$SALIDA"; SALIDA="$(cd -- "$SALIDA" && pwd)"
+# Nunca se escribe en una carpeta existente: los resultados van a una subcarpeta NUEVA (ver salida_segura en lib.sh).
+SALIDA="$(salida_segura "${1:-}")" || exit 1
 now() { date +%s.%N; }
 pg_nuevo origen; migrar "$PG_origen_URL"
 (cd "$RAIZ/backend" && DATABASE_URL="$PG_origen_URL" "$PY" -m app.services.carga_dataset > "$SALIDA/carga_dataset.log" 2>&1)

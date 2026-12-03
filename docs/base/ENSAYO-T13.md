@@ -73,13 +73,19 @@ No se probó: restauración en otra versión de PostgreSQL, respaldo continuo/PI
 - Antes de enviar tokens o credenciales se exige que la API (`http://` + loopback) y las bases sean **locales**; el servidor de carga además **rechaza una base que ya tenga
   usuarios o localidades**: solo se usan bases recién creadas, y los contenedores son nuevos con puerto y clave propios.
 - `tokens.json` se crea con permiso 0600, vida de 1 h y se borra siempre al salir (éxito, error, Ctrl-C, `TERM`, `HUP`), junto con los contenedores.
+- **No se destruyen archivos del usuario**: el argumento de salida es un directorio *base*; los scripts crean dentro una subcarpeta nueva y única
+  (`ensayo-XXXXXX`, 0700, `mktemp -d`) y escriben ahí todo (tokens, `api.log`, resultados, `respaldo.dump`). Lo que ya exista en la base
+  (incluso con los mismos nombres: `tokens.json`, `api.log`, `resultados.json`, `respaldo.dump`) no se abre, sobrescribe ni borra; el trap solo
+  borra el `tokens.json` de la subcarpeta nueva. Un destino que sea enlace simbólico (válido o roto) o un archivo se rechaza sin tocar nada.
+  `tokens.json` se crea con `O_EXCL|O_NOFOLLOW` y `respaldo.json` con modo exclusivo. Probado con carpetas sembradas de archivos centinela
+  (comparación por hash antes y después) en éxito, error temprano e interrupción con SIGINT. Límite: si un componente *intermedio* de la ruta pedida es un enlace simbólico del propio usuario, se sigue (es su ruta).
 - Pruebas en `tests/backend/test_carga_t13.py`; las que usan Docker real (ruta hostil con `respaldo.sh`, interrupción de `ejecutar.sh`) se activan con `TOPWEB_PRUEBAS_DOCKER=1`.
 
 ## Reproducir
 
 ```
-PY=/ruta/venv/bin/python tests/carga/ejecutar.sh  /tmp/salida-carga   30
-PY=/ruta/venv/bin/python tests/carga/respaldo.sh  /tmp/salida-respaldo
+PY=/ruta/venv/bin/python tests/carga/ejecutar.sh  /tmp/base-carga      30   # escribe en /tmp/base-carga/ensayo-XXXXXX
+PY=/ruta/venv/bin/python tests/carga/respaldo.sh  /tmp/base-respaldo        # escribe en /tmp/base-respaldo/ensayo-XXXXXX
 ```
 Requieren Docker (imagen `postgres:17-alpine`, ya local) y el venv del backend; no usan red externa ni cuentas, no imprimen ni guardan claves
 y borran los contenedores al terminar. Los tokens simulados se borran de la salida.

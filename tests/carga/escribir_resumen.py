@@ -28,7 +28,7 @@ def main(argv):
         datos[k] = convertir(v)
     with open(filas, encoding="utf-8") as f:
         datos["filas"] = [linea.split(",") for linea in f.read().split()]
-    with open(salida, "w", encoding="utf-8") as f:
+    with open(salida, "x", encoding="utf-8") as f:  # "x": nunca sobrescribe un archivo existente
         json.dump(datos, f, indent=1, ensure_ascii=False)
 
 

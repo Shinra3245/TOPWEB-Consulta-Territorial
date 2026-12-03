@@ -28,7 +28,6 @@ from tests.carga import seguridad  # noqa: E402
 n = int(os.environ.get("TOPWEB_CARGA_USUARIOS", "20"))
 db_url = seguridad.url_desde_entorno("TOPWEB_CARGA_DB", "base del ensayo")  # solo loopback; no se imprime
 salida = Path(os.environ["TOPWEB_CARGA_OUT"])
-salida.mkdir(parents=True, exist_ok=True)
 sf = sessionmaker(create_engine(normalize_database_url(db_url), pool_size=10, max_overflow=20), expire_on_commit=False)
 with sf() as s:
     seguridad.exigir_base_vacia(s.connection())  # nunca se reutiliza una base con datos
@@ -41,7 +40,8 @@ app = create_app()
 app.dependency_overrides[get_token_verifier] = lambda: FirebaseTokenVerifier(PROJECT_ID, FakeCertificates())
 app.dependency_overrides[get_session_factory] = lambda: sf
 # tokens simulados de vida corta (1 h), archivo 0600; ejecutar.sh los borra siempre al terminar (también ante error o interrupción)
-fd = os.open(salida / "tokens.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+# O_EXCL|O_NOFOLLOW: nunca se sobrescribe ni se sigue un archivo o enlace preexistente
+fd = os.open(salida / "tokens.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
 with os.fdopen(fd, "w") as f:
     json.dump([make_token(f"carga-{i:02d}", exp_delta=3600) for i in range(n)], f)
 uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("TOPWEB_CARGA_PORT", "8020")), log_level="warning")

@@ -203,39 +203,169 @@ def _contenedores_t13():
     return subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
 
 
+# ---------------------------------------------------------------- T13c: no destruir archivos previos del usuario
+import hashlib  # noqa: E402
+
+NOMBRES_SENTINELA = ["tokens.json", "api.log", "resultados.json", "respaldo.dump", "entorno.json", "filas.csv", "verificacion.json", "respaldo.json", "LEEME.md"]
+
+
+def _sembrar(d: Path) -> dict:
+    """Crea en `d` archivos del usuario con los nombres que los scripts usan y otros; devuelve {ruta relativa: sha256}."""
+    d.mkdir(parents=True, exist_ok=True)
+    for n in NOMBRES_SENTINELA:
+        (d / n).write_text(f"datos valiosos del usuario en {n}\n")
+    (d / "subcarpeta").mkdir()
+    (d / "subcarpeta" / "tokens.json").write_text("también del usuario\n")
+    (d / ".oculto").write_text("oculto\n")
+    return _huella(d)
+
+
+def _huella(d: Path) -> dict:
+    out = {}
+    for f in sorted(d.rglob("*")):
+        rel = str(f.relative_to(d))
+        if f.is_symlink():
+            out[rel] = "enlace->" + os.readlink(f)
+        elif f.is_file():
+            out[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    return out
+
+
+def _nuevas(d: Path, antes: dict):
+    return [p for p in d.iterdir() if p.name not in {Path(k).parts[0] for k in antes}]
+
+
+def test_salida_segura_crea_subcarpeta_nueva_y_no_toca_lo_existente(tmp_path):
+    base = tmp_path / 'base "rara" $(x)'
+    antes = _sembrar(base)
+    for _ in range(3):
+        p = _bash(f'source "{CARGA}/lib.sh"; salida_segura "$1"', str(base))
+        assert p.returncode == 0, p.stderr
+        nueva = Path(p.stdout.strip())
+        assert nueva.is_dir() and nueva.parent == base.resolve() and nueva.name.startswith("ensayo-")
+        assert oct(nueva.stat().st_mode & 0o777) == "0o700" and list(nueva.iterdir()) == []
+    subs = sorted(x.name for x in base.iterdir() if x.name.startswith("ensayo-"))
+    assert len(subs) == 3 and len(set(subs)) == 3  # únicas
+    despues = {k: v for k, v in _huella(base).items() if not k.startswith("ensayo-")}
+    assert despues == antes
+
+
+def test_salida_segura_crea_el_destino_si_no_existe_y_sin_argumento_usa_temporal(tmp_path):
+    p = _bash(f'source "{CARGA}/lib.sh"; salida_segura "$1"', str(tmp_path / "a" / "b"))
+    assert p.returncode == 0 and Path(p.stdout.strip()).is_dir() and Path(p.stdout.strip()).parent == (tmp_path / "a" / "b").resolve()
+    p = _bash(f'source "{CARGA}/lib.sh"; salida_segura ""')
+    assert p.returncode == 0 and Path(p.stdout.strip()).is_dir()
+    shutil.rmtree(p.stdout.strip(), ignore_errors=True)
+
+
+def test_salida_segura_rechaza_enlaces_simbolicos_y_archivos_sin_tocar_nada(tmp_path):
+    real = tmp_path / "real"
+    antes = _sembrar(real)
+    enlace = tmp_path / "enlace"
+    enlace.symlink_to(real, target_is_directory=True)
+    p = _bash(f'source "{CARGA}/lib.sh"; salida_segura "$1"', str(enlace))
+    assert p.returncode != 0 and "enlace simbólico" in p.stderr and p.stdout.strip() == ""
+    assert _huella(real) == antes  # ni subcarpeta nueva ni cambios
+    enlace_roto = tmp_path / "roto"
+    enlace_roto.symlink_to(tmp_path / "no-existe")
+    assert _bash(f'source "{CARGA}/lib.sh"; salida_segura "$1"', str(enlace_roto)).returncode != 0
+    assert not (tmp_path / "no-existe").exists()
+    archivo = tmp_path / "es-un-archivo"
+    archivo.write_text("mío\n")
+    p = _bash(f'source "{CARGA}/lib.sh"; salida_segura "$1"', str(archivo))
+    assert p.returncode != 0 and archivo.read_text() == "mío\n"
+
+
+def test_el_trap_solo_borra_los_tokens_de_la_subcarpeta_nueva(tmp_path):
+    base = tmp_path / "base"
+    antes = _sembrar(base)  # incluye un tokens.json del usuario
+    script = 'source "$1/lib.sh"; S="$(salida_segura "$2")" || exit 9; registrar_temporal "$S/tokens.json"; echo x > "$S/tokens.json"; kill -INT $$; sleep 5'
+    p = _bash(script, str(CARGA), str(base))
+    assert p.returncode != 0
+    despues = {k: v for k, v in _huella(base).items() if not k.startswith("ensayo-")}
+    assert despues == antes and (base / "tokens.json").read_text().startswith("datos valiosos")
+    nueva = next(x for x in base.iterdir() if x.name.startswith("ensayo-"))
+    assert not (nueva / "tokens.json").exists()
+
+
+@pytest.mark.parametrize("script", ["ejecutar.sh", "respaldo.sh"])
+def test_los_scripts_fallan_temprano_sin_tocar_los_archivos_del_usuario(tmp_path, script):
+    base = tmp_path / "datos del usuario"
+    antes = _sembrar(base)
+    p = subprocess.run([str(CARGA / script), str(base)], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PY": "/no/existe/python"})
+    assert p.returncode != 0  # falla al no encontrar Python: error antes de cualquier trabajo real
+    despues = {k: v for k, v in _huella(base).items() if not k.startswith("ensayo-")}
+    assert despues == antes
+    for n in NOMBRES_SENTINELA:
+        assert (base / n).read_text() == f"datos valiosos del usuario en {n}\n"
+    # lo único nuevo es la subcarpeta del ensayo (ninguna otra cosa)
+    assert {x.name for x in base.iterdir()} - set(NOMBRES_SENTINELA) - {"subcarpeta", ".oculto"} <= {x.name for x in base.glob("ensayo-*")}
+
+
+@pytest.mark.parametrize("script", ["ejecutar.sh", "respaldo.sh"])
+def test_los_scripts_rechazan_un_destino_enlace_simbolico(tmp_path, script):
+    real = tmp_path / "real"
+    antes = _sembrar(real)
+    enlace = tmp_path / "enlace"
+    enlace.symlink_to(real, target_is_directory=True)
+    p = subprocess.run([str(CARGA / script), str(enlace)], capture_output=True, text=True, timeout=60, env={**os.environ, "PY": sys.executable})
+    assert p.returncode != 0 and "enlace simbólico" in p.stderr
+    assert _huella(real) == antes
+
+
+def test_las_escrituras_de_los_scripts_no_sobrescriben(tmp_path):
+    existente = tmp_path / "respaldo.json"
+    existente.write_text("mío\n")
+    filas = tmp_path / "f.csv"
+    filas.write_text("a,1\n")
+    p = _correr([sys.executable, str(CARGA / "escribir_resumen.py"), str(existente), str(filas), "n=1"])
+    assert p.returncode != 0 and existente.read_text() == "mío\n"
+    texto = (CARGA / "servidor.py").read_text(encoding="utf-8")
+    assert "O_EXCL" in texto and "O_NOFOLLOW" in texto and "O_TRUNC" not in texto
+
+
 @docker
-def test_respaldo_con_ruta_de_salida_hostil(tmp_path):
-    antes = {c for c in _contenedores_t13() if c.startswith("topweb-t13-")}
-    d = tmp_path / 'salida "rara" $(touch INYECTADO) `touch INYECTADO2`; \'x\''
-    p = subprocess.run([str(CARGA / "respaldo.sh"), str(d)], capture_output=True, text=True, timeout=300, env={**os.environ, "PY": sys.executable})
+def test_respaldo_en_carpeta_con_datos_y_ruta_hostil(tmp_path):
+    antes_cont = {c for c in _contenedores_t13() if c.startswith("topweb-t13-")}
+    base = tmp_path / 'salida "rara" $(touch INYECTADO) `touch INYECTADO2`; \'x\''
+    antes = _sembrar(base)  # incluye respaldo.dump, respaldo.json, tokens.json... del usuario
+    p = subprocess.run([str(CARGA / "respaldo.sh"), str(base)], capture_output=True, text=True, timeout=300, env={**os.environ, "PY": sys.executable})
     assert p.returncode == 0, p.stderr[-800:]
-    r = json.loads((d / "respaldo.json").read_text(encoding="utf-8"))
+    assert {k: v for k, v in _huella(base).items() if not k.startswith("ensayo-")} == antes  # nada del usuario cambió
+    nueva = next(x for x in base.iterdir() if x.name.startswith("ensayo-"))
+    r = json.loads((nueva / "respaldo.json").read_text(encoding="utf-8"))
     assert r["verificacion_exit"] == 0 and r["control_negativo_detectado"] is True and r["origen_sin_cambios"] is True
+    assert (nueva / "respaldo.dump").stat().st_size > 1000
     assert not list(tmp_path.glob("**/INYECTADO*")) and not (Path.cwd() / "INYECTADO").exists()
     assert CLAVE not in p.stdout + p.stderr
-    assert not re.search(r"postgres(?:ql)?://[^\s]*:[^\s@]+@", p.stdout + p.stderr)  # ninguna URL con clave en la salida
-    assert {c for c in _contenedores_t13() if c.startswith("topweb-t13-")} == antes  # contenedores retirados
+    assert not re.search(r"postgres(?:ql)?://[^\s]*:[^\s@]+@", p.stdout + p.stderr)
+    assert {c for c in _contenedores_t13() if c.startswith("topweb-t13-")} == antes_cont
 
 
 @docker
-def test_interrumpir_el_ensayo_de_carga_borra_los_tokens(tmp_path):
-    d = tmp_path / "salida con espacios y 'comillas'"
-    p = subprocess.Popen([str(CARGA / "ejecutar.sh"), str(d), "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+def test_interrumpir_el_ensayo_con_carpeta_con_datos_conserva_lo_del_usuario_y_borra_tokens(tmp_path):
+    base = tmp_path / "salida con espacios y 'comillas'"
+    antes = _sembrar(base)
+    p = subprocess.Popen([str(CARGA / "ejecutar.sh"), str(base), "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                          env={**os.environ, "PY": sys.executable}, start_new_session=True)
-    tokens = d / "tokens.json"
+    tokens = None
     try:
         for _ in range(240):
-            if tokens.exists() and tokens.stat().st_size > 0:
+            hallados = [t for t in base.glob("ensayo-*/tokens.json") if t.stat().st_size > 0]
+            if hallados:
+                tokens = hallados[0]
                 break
             time.sleep(0.5)
-        assert tokens.exists(), "el servidor no llegó a escribir los tokens"
+        assert tokens is not None, "el servidor no llegó a escribir los tokens"
         assert oct(tokens.stat().st_mode & 0o777) == "0o600"
-        time.sleep(3)  # ya hay carga en curso
+        time.sleep(3)
         os.killpg(p.pid, signal.SIGINT)
         p.wait(timeout=60)
     finally:
         if p.poll() is None:
             os.killpg(p.pid, signal.SIGKILL)
     assert not tokens.exists(), "los tokens sobrevivieron a la interrupción"
+    assert {k: v for k, v in _huella(base).items() if not k.startswith("ensayo-")} == antes  # tokens.json, api.log... del usuario intactos
     time.sleep(2)
     assert not [c for c in _contenedores_t13() if c.startswith("topweb-t13-")]
