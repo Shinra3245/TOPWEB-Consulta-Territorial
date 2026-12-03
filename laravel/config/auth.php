@@ -1,6 +1,6 @@
 <?php
 
-// Pendiente (fase de autenticación con Firebase): aún no existe App\Models\User.
+// Pendiente (fase de autenticación con Firebase): no hay App\Models\User; App\Models\Usuario no autentica todavía.
 use App\Models\User;
 
 return [

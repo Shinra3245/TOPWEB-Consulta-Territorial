@@ -37,5 +37,32 @@ services:
     depends_on:
       db: {condition: service_healthy}
 
+  db-pruebas:                    # PostgreSQL DESECHABLE (tmpfs, sin puerto publicado) solo para pruebas
+    profiles: ["pruebas"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: consulta_pruebas
+      POSTGRES_USER: pruebas
+      POSTGRES_HOST_AUTH_METHOD: trust          # sin clave: base efímera en red interna, sin puerto publicado
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pruebas -d consulta_pruebas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pruebas:                       # docker compose --profile pruebas run --rm pruebas
+    profiles: ["pruebas"]
+    build: {context: ., target: pruebas}
+    environment:
+      TOPWEB_PRUEBAS_PG: "1"
+      DB_CONNECTION: pgsql
+      DB_HOST: db-pruebas
+      DB_PORT: 5432
+      DB_DATABASE: consulta_pruebas
+      DB_USERNAME: pruebas
+    depends_on:
+      db-pruebas: {condition: service_healthy}
+
 volumes:
   datos_pg_laravel: {}
