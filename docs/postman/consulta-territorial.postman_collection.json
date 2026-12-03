@@ -1,0 +1,736 @@
+{
+  "info": {
+    "name": "Consulta Territorial · API v1 · solo lectura",
+    "description": "Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. Solo peticiones GET: no modifica datos. Las escrituras están en otra colección (ESCRITURAS-DESTRUCTIVAS).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8018/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "cvegeo_a",
+      "value": "110070001",
+      "type": "string"
+    },
+    {
+      "key": "cvegeo_b",
+      "value": "110070143",
+      "type": "string"
+    },
+    {
+      "key": "periodo",
+      "value": "2020",
+      "type": "string"
+    },
+    {
+      "key": "token_consulta",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_administrador",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Estado",
+      "item": [
+        {
+          "name": "Health (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Ready (público; 200 o 503 según configuración)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200/503', function () { pm.expect([200, 503]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ready"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Lectura",
+      "item": [
+        {
+          "name": "Listar localidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar localidades (?q=)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades?q=Celaya",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Celaya"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de localidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades/{{cvegeo_a}}?periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades",
+                "{{cvegeo_a}}"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar indicadores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/indicadores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "indicadores"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar fuentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/fuentes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fuentes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comparar dos localidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/comparaciones?localidad_a={{cvegeo_a}}&localidad_b={{cvegeo_b}}&periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comparaciones"
+              ],
+              "query": [
+                {
+                  "key": "localidad_a",
+                  "value": "{{cvegeo_a}}"
+                },
+                {
+                  "key": "localidad_b",
+                  "value": "{{cvegeo_b}}"
+                },
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Fichas PDF",
+      "item": [
+        {
+          "name": "Ficha PDF de localidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('es un PDF', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/fichas/localidades/{{cvegeo_a}}/pdf?periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fichas",
+                "localidades",
+                "{{cvegeo_a}}",
+                "pdf"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ficha PDF comparativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('es un PDF', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/fichas/comparacion/pdf?localidad_a={{cvegeo_a}}&localidad_b={{cvegeo_b}}&periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fichas",
+                "comparacion",
+                "pdf"
+              ],
+              "query": [
+                {
+                  "key": "localidad_a",
+                  "value": "{{cvegeo_a}}"
+                },
+                {
+                  "key": "localidad_b",
+                  "value": "{{cvegeo_b}}"
+                },
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Errores esperados",
+      "item": [
+        {
+          "name": "Sin Authorization → 401 AUTH_REQUIRED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 401', function () { pm.expect([401]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Token inválido → 401 AUTH_INVALID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 401', function () { pm.expect([401]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "token-invalido-ficticio",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Localidad inexistente → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 404', function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades/999999999?periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades",
+                "999999999"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CVEGEO inválido → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 422', function () { pm.expect([422]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades/abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades",
+                "abc"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comparar la misma localidad → 400 INVALID_COMPARISON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 400', function () { pm.expect([400]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/comparaciones?localidad_a={{cvegeo_a}}&localidad_b={{cvegeo_a}}&periodo={{periodo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comparaciones"
+              ],
+              "query": [
+                {
+                  "key": "localidad_a",
+                  "value": "{{cvegeo_a}}"
+                },
+                {
+                  "key": "localidad_b",
+                  "value": "{{cvegeo_a}}"
+                },
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Periodo inexistente → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 404', function () { pm.expect([404]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/localidades/{{cvegeo_a}}?periodo=1900",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "localidades",
+                "{{cvegeo_a}}"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "1900"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
