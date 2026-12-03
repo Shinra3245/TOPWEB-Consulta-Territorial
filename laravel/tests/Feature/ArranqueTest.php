@@ -85,6 +85,6 @@ class ArranqueTest extends TestCase
         $uris = array_column(json_decode($resultado->output(), true), 'uri');
         sort($uris);
         // Superficie mínima: ninguna ruta de archivos, autenticación o administración.
-        $this->assertSame(['/', 'salud', 'salud/bd'], $uris);
+        $this->assertSame(['/', 'consulta', 'salud', 'salud/bd'], $uris);
     }
 }
