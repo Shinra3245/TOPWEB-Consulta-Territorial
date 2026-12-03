@@ -1,6 +1,6 @@
 # Entornos, variables y Firebase independiente
 
-Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. El equipo informa que el proyecto Firebase independiente `consulta-territorial-topweb` ya fue creado; este repositorio no lo verifica ni lo usa: no se ha hecho ninguna conexión ni prueba contra él (ni contra Google). No hay base PostgreSQL de despliegue. Ningún valor de este archivo es secreto.
+Documento de preparación del entorno. Describe qué variables existen **hoy** y cuáles se esperan para persistencia, identidad y despliegue. El proyecto Firebase independiente `consulta-territorial-topweb` existe (confirmado por el equipo); este repositorio no lo verifica ni lo usa: no se ha hecho ninguna conexión ni prueba contra él (ni contra Google). No hay base PostgreSQL de despliegue. Ningún valor de este archivo es secreto.
 
 ## Variables
 
@@ -17,7 +17,7 @@ Las lee el backend desde el entorno; en desarrollo también desde `backend/.env`
 | `FIREBASE_CREDENTIALS_PATH` | reservada; la verificación de ID tokens no la necesita | ruta **fuera del repositorio** a una cuenta de servicio de desarrollo | no usar credenciales reales | secreto montado por la plataforma; preferir identidad de plataforma si existe |
 | `VITE_DEV_PORT`, `VITE_API_TARGET` | usadas por `vite.config.js` | `5188`, `http://127.0.0.1:8018` | — | no aplican: en producción el build estático llama a la API por HTTPS |
 
-CORS por método: ver [contrato](../contratos/API-v1-propuesta.md#cors-por-método). Reglas: un valor distinto por entorno (nunca compartir BD, proyecto Firebase ni credenciales entre desarrollo, pruebas y producción); ningún `.env`, clave o cuenta de servicio en Git ni en logs; no usar variables, usuarios ni servicios de ATLAS. La configuración Firebase del **cliente** (clave web, `authDomain`) usará variables `VITE_*` por entorno; aún no existe.
+CORS por método: ver [contrato](../contratos/API-v1.md#cors-por-método). Reglas: un valor distinto por entorno (nunca compartir BD, proyecto Firebase ni credenciales entre desarrollo, pruebas y producción); ningún `.env`, clave o cuenta de servicio en Git ni en logs; no usar variables, usuarios ni servicios de ATLAS. El frontend acepta `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` y `VITE_FIREBASE_APP_ID` para una app web autorizada; los valores son configuración pública, pero el proyecto y los dominios deben pertenecer al equipo. En esta rama están vacíos. El cliente limita la sesión al navegador y el servidor debe verificar cada Bearer y determinar roles desde la base de datos.
 
 ## Proyecto Firebase independiente (procedimiento a ejecutar por una persona autorizada)
 

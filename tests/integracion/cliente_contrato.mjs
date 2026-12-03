@@ -52,4 +52,38 @@ if (a) {
 out.sin_registro = resumen(await rec(crearCliente(async () => tokenSin, fetchImpl)("/localidades")));
 // Token inválido -> 401
 out.token_invalido = resumen(await rec(crearCliente(async () => "no.es.jwt", fetchImpl)("/localidades")));
+// Ciclo de sesión con el módulo REAL de Andrés (sesionFirebase.mjs) y un SDK Firebase SIMULADO que emite el token
+// de prueba: inicio de sesión -> Bearer -> 200; cierre de sesión -> sin token, sin tocar la red.
+const { crearSesionFirebase } = await imp("services/sesionFirebase.mjs");
+let usuarioActual = null;
+const oyentes = new Set();
+const emitir = () => oyentes.forEach((f) => f(usuarioActual));
+const sdk = {
+  getApps: () => [], getApp: () => ({}), initializeApp: () => ({}), getAuth: () => ({}),
+  browserSessionPersistence: "session", setPersistence: async () => {},
+  onAuthStateChanged: (_a, f) => { oyentes.add(f); f(usuarioActual); return () => oyentes.delete(f); },
+  signInWithEmailAndPassword: async (_a, correo) => { usuarioActual = { email: correo, getIdToken: async () => tokenOk }; emitir(); return { user: usuarioActual }; },
+  signOut: async () => { usuarioActual = null; emitir(); },
+};
+const sesion = crearSesionFirebase({ config: { apiKey: "k", authDomain: "d", projectId: "p", appId: "a" }, sdk });
+await sesion.lista;
+let visto = null;
+sesion.suscribir((u) => { visto = u; });
+let llamadasRed = 0;
+const contado = (u, o) => { llamadasRed++; return fetchImpl(u, o); };
+const clienteSesion = crearCliente(async () => (visto ? visto.getIdToken() : null), contado);
+const antes = await rec(clienteSesion("/fuentes"));
+await sesion.iniciarSesion("prueba@example.com", "no-se-usa");
+const durante = await rec(clienteSesion("/fuentes"));
+const redAntesDeSalir = llamadasRed;
+await sesion.cerrarSesion();
+const despues = await rec(clienteSesion("/fuentes"));
+out.ciclo_sesion = {
+  antes_de_entrar: { estado: est.estadoDeRecurso(antes).estado, codigo: antes.reason?.code },
+  sesion_iniciada: est.estadoDeRecurso(durante, { lista: est.extraerFuentes }).estado,
+  tras_cerrar: { estado: est.estadoDeRecurso(despues).estado, codigo: despues.reason?.code },
+  sin_red_sin_token: redAntesDeSalir === 1 && llamadasRed === 1,
+};
+const nc = crearSesionFirebase({ config: {}, sdk });
+out.sin_configuracion = { configurada: nc.configurada, rechaza: await nc.iniciarSesion("a@b.c", "x").then(() => false, (e) => e.message) };
 console.log(JSON.stringify(out));

@@ -12,7 +12,9 @@ export function AvisoCatalogo({ consulta }) {
   if (c.estado === "not_configured")
     return <Notice tone="warning" role="status">El catálogo de localidades aún no está configurado en la API. No se muestran localidades de ejemplo.</Notice>;
   if (c.estado === "auth_required")
-    return <Notice tone="warning" role="status">La API exige acceso para consultar el catálogo; el acceso aún no está implementado.</Notice>;
+    return <Notice tone="warning" role="status">La API exige una sesión. <a className="access-secondary" href="#/acceso">Iniciar sesión</a></Notice>;
+  if (c.estado === "forbidden")
+    return <Notice tone="warning" role="status">La cuenta actual no tiene permiso para consultar este recurso. Solicita acceso al equipo.</Notice>;
   if (c.estado === "empty")
     return <Notice tone="warning" role="status">La API respondió sin localidades.</Notice>;
   return <ErrorNotice titulo="No se pudo cargar el catálogo" error={c.mensaje} reintentar={consulta.reintentar} />;

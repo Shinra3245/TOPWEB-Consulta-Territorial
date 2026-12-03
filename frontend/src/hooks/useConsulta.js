@@ -1,47 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { api } from "../services/api.mjs";
-import {
-  estadoDeRecurso,
-  extraerFuentes,
-  extraerLocalidades,
-} from "../utils/estado.mjs";
+import { crearCliente } from "../services/clienteAutenticado.mjs";
+import { useAuth } from "../context/AuthContext";
+import { claveDeSesion, crearGestorConsulta, datosVisibles } from "./gestorConsulta.mjs";
 
-const INICIAL = {
-  cargando: true,
-  health: null,
-  ready: null,
-  localidades: null,
-  fuentes: null,
-};
-
-// Consulta el estado de la API y el catálogo. No fabrica datos: cada
-// recurso queda en su estado real (ok, not_configured, error, ...).
+// Consulta el estado de la API y el catálogo. No fabrica datos y nunca muestra datos protegidos de una
+// sesión anterior: ver gestorConsulta.mjs.
 export function useConsulta() {
-  const [revision, setRevision] = useState(0);
-  const [estado, setEstado] = useState(INICIAL);
+  const { estado: estadoSesion, usuario, obtenerToken } = useAuth();
+  const gestor = useMemo(() => crearGestorConsulta({ api, crearCliente }), []);
+  const clave = claveDeSesion(estadoSesion, usuario);
+  const snapshot = useSyncExternalStore(gestor.suscribir, gestor.obtener);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const opts = { signal: controller.signal };
-    setEstado((s) => ({ ...s, cargando: true }));
-    Promise.allSettled([
-      api.health(opts),
-      api.ready(opts),
-      api.localidades(opts),
-      api.fuentes(opts),
-    ]).then(([health, ready, localidades, fuentes]) => {
-      if (controller.signal.aborted) return;
-      setEstado({
-        cargando: false,
-        health: estadoDeRecurso(health),
-        ready: estadoDeRecurso(ready),
-        localidades: estadoDeRecurso(localidades, { lista: extraerLocalidades }),
-        fuentes: estadoDeRecurso(fuentes, { lista: extraerFuentes }),
-      });
-    });
-    return () => controller.abort();
-  }, [revision]);
+    gestor.cambiarSesion({ clave, autenticada: estadoSesion === "autenticada", obtenerToken });
+  }, [gestor, clave, estadoSesion, obtenerToken]);
+  useEffect(() => () => gestor.detener(), [gestor]);
 
-  const reintentar = useCallback(() => setRevision((n) => n + 1), []);
-  return { ...estado, reintentar };
+  const reintentar = useCallback(() => gestor.reintentar(), [gestor]);
+  return { ...datosVisibles(snapshot, clave), reintentar };
 }

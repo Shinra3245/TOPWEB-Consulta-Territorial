@@ -40,7 +40,7 @@ Alcance: `ae461a0` (`main`, sincronizado con `origin/main` al iniciar) clonado c
 | `curl -X OPTIONS` con `Access-Control-Request-Method: PATCH` | **400**; `access-control-allow-methods: GET, POST, OPTIONS`. Relevante para operaciones de administración |
 | `python -I scripts/verificar_contrato.py` | ver el seguimiento siguiente |
 
-No verificado: arranque del frontend con `npm run dev` y navegador (ya cubierto el 18/11); integración con PostgreSQL (no hay conexión ni `psql`); Firebase real; permisos por rol; Docker. Estas últimas requieren persistencia, identidad y configuración de despliegue. `docs/contratos/` se integró desde el commit `684991b` en la rama local de trabajo; la propuesta mantiene pendiente la aceptación formal del equipo. Variables y proyecto Firebase: [ENTORNOS](ENTORNOS.md).
+No verificado en ese corte: arranque del frontend con `npm run dev` y navegador (ya cubierto el 18/11); integración con PostgreSQL (no hay conexión ni `psql`); Firebase real; permisos por rol; Docker. Estas últimas requieren persistencia, identidad y configuración de despliegue. En la rama previa al merge, `docs/contratos/` provenía del commit `684991b` y esperaba aceptación formal; el estado posterior al merge figura abajo. Variables y proyecto Firebase: [ENTORNOS](ENTORNOS.md).
 
 ### Revisión independiente del contrato
 
@@ -59,7 +59,7 @@ No se repitieron pytest, npm ni el arranque del API (no se tocó código de apli
 
 ### Integración y verificación actual (28 de noviembre de 2026)
 
-La rama local `feature-resto` integra el contrato de API publicado en `684991b`. La revisión directa con Claude Code Haiku High cubrió diseño/prototipos, cliente autenticado y maquetas admin/fichas; los revisores corrigieron defectos en selección, estados, cliente Bearer, validación de archivos y maquetas. Una segunda ronda independiente comprobó frontend, backend/contrato e integración smoke. La propuesta OpenAPI y este registro aún requieren aceptación humana; no se implementaron endpoints futuros como si estuvieran activos.
+La rama `feature-resto` integró el contrato de API publicado en `684991b` antes de su merge. La revisión directa con Claude Code Haiku High cubrió diseño/prototipos, cliente autenticado y maquetas admin/fichas; los revisores corrigieron defectos en selección, estados, cliente Bearer, validación de archivos y maquetas. Una segunda ronda independiente comprobó frontend, backend/contrato e integración smoke. En ese corte previo al merge, el contrato esperaba aceptación humana; el estado actualizado tras el merge se registra abajo. No se implementaron endpoints futuros como si estuvieran activos.
 
 | Comprobación | Resultado |
 |---|---|
@@ -84,7 +84,7 @@ La rama local `feature-resto` integra el contrato de API publicado en `684991b`.
 
 Qué es real y qué simulado: la **integridad** (CHECK/UNIQUE/FK) se comprobó en PostgreSQL real local. La **verificación de tokens** usa JWT firmados con una clave RSA generada en la prueba y un proveedor de certificados simulado: no se contactó a Google ni a ningún proyecto Firebase, y por tanto la compatibilidad con tokens reales de `consulta-territorial-topweb` está **sin comprobar**. No hay PostgreSQL de despliegue ni se eligió proveedor. Ninguna ruta productiva evalúa `Authorization` aún; `/ready` sigue en 503 `NOT_CONFIGURED`.
 
-**T05 es parcial.** Falta: (1) rutas — ninguna ruta productiva usa `get_current_user`/`require_role`; (2) readiness — `/ready` sigue en 503 `NOT_CONFIGURED` y no sondea BD ni identidad; (3) token real — nunca se verificó un ID token emitido por el proyecto Firebase real. El proyecto `consulta-territorial-topweb` se informa como creado, sin comprobación desde este repositorio.
+**T05 es parcial.** Falta: (1) rutas — ninguna ruta productiva usa `get_current_user`/`require_role`; (2) readiness — `/ready` sigue en 503 `NOT_CONFIGURED` y no sondea BD ni identidad; (3) token real — nunca se verificó un ID token emitido por el proyecto Firebase real. El proyecto `consulta-territorial-topweb` existe (confirmado por el equipo), sin comprobación desde este repositorio.
 
 ### T05 (continuación): readiness y permisos (2 de diciembre de 2026)
 
@@ -124,5 +124,41 @@ Cobertura: 401 (sin token, formato, firma, aud, claims) y 403 (UID sin registro;
 | 503 `DEPENDENCY_UNAVAILABLE` | «Dependencia no disponible» | **«No configurado»** (impreciso; la rama es anterior a T05) |
 | Pruebas unitarias propias | 61/61 | 64/64 |
 
-  Fusionar esa rama con este código **conflicta** en `README.md`, `docs/base/{ENTORNOS,FRONTEND,VERIFICACION}.md`, `docs/contratos/openapi-v1.yaml` y `frontend/src/utils/estado.mjs`; además esa rama renombra `API-v1-propuesta.md` a `API-v1.md`, que este PR sigue editando con el nombre anterior. Los conflictos son de texto, no de contrato HTTP. Orden recomendado: integrar T07, luego rebasar la rama de Andrés sobre main resolviendo `estado.mjs` conservando `forbidden` y `dependency_unavailable`.
-- **No verificado:** ningún inicio de sesión real (la rama requiere variables `VITE_*` de un proyecto Firebase que no existe en el repositorio) ni recorrido de interfaz en navegador; el contrato de integración está comprobado solo a nivel HTTP con tokens simulados. No debe declararse recorrido funcional hasta probar un token real emitido por el proyecto.
+  Fusionar esa rama con este código **conflicta** en `README.md`, `docs/base/{ENTORNOS,FRONTEND,VERIFICACION}.md`, `docs/contratos/openapi-v1.yaml` y `frontend/src/utils/estado.mjs`; además esa rama renombra `API-v1-propuesta.md` a `API-v1.md`, que este PR sigue editando con el nombre anterior (registro histórico: en T06 el documento quedó como `API-v1.md` y los enlaces vigentes ya lo usan). Los conflictos son de texto, no de contrato HTTP. Orden recomendado: integrar T07, luego rebasar la rama de Andrés sobre main resolviendo `estado.mjs` conservando `forbidden` y `dependency_unavailable`.
+- **No verificado:** ningún inicio de sesión real (la rama requiere las variables `VITE_*` del proyecto Firebase `consulta-territorial-topweb`, que existe pero cuyos valores no están en el repositorio) ni recorrido de interfaz en navegador; el contrato de integración está comprobado solo a nivel HTTP con tokens simulados. No debe declararse recorrido funcional hasta probar un token real emitido por el proyecto.
+
+### Cliente de acceso Firebase de Andrés (28 de noviembre de 2026; registro histórico)
+
+Base: `main` en `6e7e486`, que integra el contrato aceptado por el equipo. El cliente Firebase usa variables públicas específicas del entorno, correo/contraseña sin registro, persistencia limitada a la sesión del navegador y Bearer para catálogo/fuentes. No selecciona ni interpreta roles; el backend debe verificar tokens y permisos.
+
+Esta actualización registra la aceptación de T01 indicada en el plan operativo posterior al merge. Las notas anteriores que decían que faltaba aceptación describen el estado previo a esa confirmación y quedan supersedidas; no se cambia el contenido del contrato.
+
+| Comprobación | Resultado |
+|---|---|
+| `cd frontend && npm test` | 64/64 aprobadas, incluidas pruebas de configuración ausente, persistencia, login/logout y mensajes de error genéricos |
+| `cd frontend && npm run build` | correcto; JS 488.43 kB (gzip 150.00 kB), CSS 43.33 kB (gzip 13.13 kB) |
+| `cd frontend && npm audit --audit-level=high` | 0 vulnerabilidades reportadas |
+| Chromium headless, 360 px | 11 rutas sin overflow horizontal ni errores de consola; sin configuración Firebase se muestra aviso y no formulario ni envío de credenciales |
+
+**No verificado:** inicio/cierre de sesión contra un proyecto Firebase real, emisión y renovación de tokens, backend con verificación de token/roles, API con catálogo/datos aceptados, permisos 401/403 de servidor. El proyecto Firebase y las variables no están configurados; el backend permanece fail-closed.
+
+> Nota (integración T06 sobre main 726473a): lo que esa sección llama «no verificado» sobre backend con verificación de token/roles ya existe desde T05/T07 (probado con tokens simulados); el inicio de sesión real sigue sin verificar.
+
+### T06: integración del cliente Firebase de Andrés sobre main (2 de diciembre de 2026)
+
+Se reutilizó con `git cherry-pick` el commit `321abcc` de `feature/t06-firebase-cliente` (autoría de AndyMonjaras conservada) sobre `main` en `726473a`. Conflictos resueltos: `estado.mjs` (se conservan **ambos** estados `forbidden` y `dependency_unavailable`), `README.md`, `ENTORNOS.md`, `FRONTEND.md`, `openapi-v1.yaml` y `VERIFICACION.md` (texto de las dos ramas, con el estado vigente de T05/T07); el renombre `API-v1-propuesta.md` → `API-v1.md` de esa rama se aplicó sobre el contenido actual del documento (sin perder las filas implementadas de T05/T07). Sin cambios de contrato HTTP ni de backend.
+
+| Comprobación | Resultado |
+|---|---|
+| `cd frontend && npm ci && npm test` | 66/66 (64 de la rama + clasificación de `forbidden`/`dependency_unavailable`/`not_configured`; la prueba de `describirReady` de T05 se conserva) |
+| `cd frontend && npm run build` | correcto; JS 489.23 kB (gzip 150.29 kB), CSS 43.33 kB; sin claves en el paquete (variables `VITE_FIREBASE_*` vacías) |
+| `cd frontend && npm audit --audit-level=high` | 0 vulnerabilidades |
+| `python -m pytest tests/backend` (SQLite simulado) | 186 aprobadas, 8 omitidas |
+| Mismo comando con PostgreSQL 17 desechable local (eliminado al terminar) | 194 aprobadas |
+| `python -I scripts/verificar_contrato.py` | válido; 6 implementadas, 16 propuestas |
+
+**Integración con tokens simulados** (`tests/backend/test_integracion_frontend.py`, cliente real del frontend contra la API local): sin sesión → 401 «Requiere acceso»; usuario sin registro → 403 «Sin permiso»; con token simulado de usuario registrado → 20 localidades, 2 fuentes, detalle y comparación; 503 `DEPENDENCY_UNAVAILABLE` → «Dependencia no disponible»; ciclo con el módulo real `sesionFirebase.mjs` y un **SDK Firebase simulado**: antes de entrar no hay Bearer, tras iniciar sesión el Bearer abre la API, tras cerrar sesión no hay token y **no se hace ninguna petición**; sin configuración el inicio de sesión se rechaza (`FIREBASE_NOT_CONFIGURED`).
+
+**No verificado:** inicio y cierre de sesión contra un proyecto Firebase **real** (el proyecto `consulta-territorial-topweb` existe, pero sus variables no están en el repositorio y no se dispone de cuenta ni token real en este entorno), emisión/renovación de tokens reales, compatibilidad de los ID tokens reales con la verificación del backend, y la interfaz en navegador (no se repitió la revisión Chromium de esa rama sobre este código fusionado). **No hay recorrido funcional probado hasta contar con un token Firebase real.**
+
+**Revisión del PR #14 (2 de diciembre de 2026).** (1) Corregido: el proyecto Firebase `consulta-territorial-topweb` **existe** (confirmado por el equipo); lo que sigue sin verificarse es el inicio de sesión real y los tokens reales. (2) Enlaces: un recorrido de todos los enlaces relativos de los `.md` no encontró rotos; las únicas menciones de `API-v1-propuesta.md` son las notas históricas de esta bitácora (explicadas), y el ancla `API-v1.md#cors-por-método` de `ENTORNOS.md` existe. (3) Sesión y datos: `useConsulta` conservaba los datos del usuario anterior hasta que terminaban las cuatro solicitudes y no descartaba respuestas tardías por sesión. Ahora la lógica está en `frontend/src/hooks/gestorConsulta.mjs`: al cambiar de sesión (entrar, salir, cambiar de usuario) los datos protegidos se borran de inmediato, las solicitudes anteriores se cancelan y sus resultados se descartan por generación, y `datosVisibles` los oculta incluso en el render previo al efecto; renovar el token o reintentar con la misma sesión no borra nada. Pruebas: `frontend/tests/unit/gestorConsulta.test.mjs` (6; logout con solicitudes en vuelo y respuesta tardía, A→B antes de que B responda, orden inverso de respuestas, render previo al efecto, reintento y misma clave). Comprobado por mutación que las pruebas fallan si se quita la limpieza inmediata, el descarte por generación o el filtro de render. `npm test` 72/72, `npm run build` correcto. Siguen sin verificarse: login/token reales y el comportamiento en navegador (no hay prueba de renderizado de React, solo de la lógica).

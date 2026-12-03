@@ -9,7 +9,7 @@ npm run dev      # http://127.0.0.1:5188 ; proxy /api -> http://127.0.0.1:8018
 npm test         # node --test tests/unit/*.test.mjs
 npm run build
 ```
-Variables opcionales (ver `frontend/.env.example`): `VITE_DEV_PORT`, `VITE_API_TARGET`. Sin secretos; Firebase no está instalado ni se inicializa.
+Variables (ver `frontend/.env.example`): `VITE_DEV_PORT`, `VITE_API_TARGET` y, cuando el equipo disponga de una app Firebase independiente, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`. La configuración web es pública y específica por entorno; no agregar archivos `.env` al repositorio. La sesión se limita a la pestaña/ventana del navegador.
 
 ## Procedencia
 | Archivo nuevo | Origen ATLAS (`frontend/…`) | Cambios |
@@ -22,24 +22,26 @@ Variables opcionales (ver `frontend/.env.example`): `VITE_DEV_PORT`, `VITE_API_T
 | `src/components/Header.jsx` | `src/components/Header.jsx` | Solo navegación base, sin sesión/planes/guía |
 | `src/map/TerritoryMap.jsx` | `src/map/TerritoryMap.jsx` | Sin zonas/envolventes municipales, minimapa ni pines A/B; centro Celaya; solo puntos con coordenadas |
 | `src/hooks/useDelayedFlag.js` | `src/hooks/useDelayedFlag.js` | Sin cambios |
-| `src/main.jsx` | `src/main.jsx` | ErrorBoundary; sin AccountProvider |
-| `src/pages/Acceso.jsx` | idea de `src/pages/Access.jsx` | Pantalla pendiente rotulada, sin formulario |
+| `src/main.jsx`, `src/context/AuthContext.jsx` | `src/main.jsx` adaptado | Provider de sesión Firebase y suscripción al estado autenticado |
+| `src/services/{firebase,sesionFirebase}.mjs` | nuevo | Inicialización opcional fail-closed, correo/contraseña, cierre de sesión y token ID; sin registro |
+| `src/pages/Acceso.jsx` | idea de `src/pages/Access.jsx` | Formulario de acceso solo con configuración Firebase; sin registro ni asignación de rol |
 | `package.json`, `vite.config.js` | idem | Dependencias mínimas; puerto 5188 y proxy 8018 |
-| `package-lock.json` | idem | Copiado y regenerado con `npm install --package-lock-only` (sin firebase/blobatar/playwright) |
+| `package-lock.json` | nuevo | SDK modular de Firebase Auth y dependencias necesarias; sin Firestore, Blobatar ni Playwright |
 
 Propios (sin origen): `src/utils/localidades.mjs`, `src/utils/estado.mjs`, `src/utils/seleccion.mjs`, `src/services/{api,clienteAutenticado,archivos}.mjs`, `src/hooks/useConsulta.js`, `src/pages/{Estado,Catalogo,Mapa,Comparacion,Prototipos}.jsx`, `src/components/{EstadoRecurso,Footer}.jsx`, `src/styles/app.css`, `public/mark.svg`, `tests/unit/*`.
 
 La portada usa `public/images/celaya-alameda.webp`, versión optimizada de [Celaya - Vista a la Alameda](https://commons.wikimedia.org/wiki/File:Celaya_-_Vista_a_la_Alameda.jpg), de ViajanteVerde, bajo CC BY 4.0. El pie global conserva la atribución y el enlace a la licencia; el recorte se adapta al espacio de la interfaz.
 
-No se llevaron: login/registro, planes, cuotas, asistente, guía/tour, mascota, análisis/comparación/reportes, `engine_result`, firebase, blobatar, imágenes y logos de ATLAS, e2e playwright.
+No se llevaron: código de login/registro ni configuración Firebase de ATLAS, planes, cuotas, asistente, guía/tour, mascota, análisis/reportes, `engine_result`, blobatar, imágenes y logos de ATLAS, e2e playwright.
 
 ## Comportamiento
-- Rutas hash: `#/` (estado de API), `#/catalogo`, `#/mapa`, `#/acceso` (pendiente, sin credenciales). Catálogo y mapa pueden conservar la selección como `?localidad=<CVEGEO>`; se resuelve únicamente contra el catálogo recibido de la API.
+- Rutas hash: `#/` (estado de API), `#/catalogo`, `#/mapa`, `#/acceso` (inicio/cierre de sesión cuando Firebase está configurado; de otro modo muestra que falta configuración). Catálogo y mapa pueden conservar la selección como `?localidad=<CVEGEO>`; se resuelve únicamente contra el catálogo recibido de la API.
 - El pie global se muestra en las vistas de consulta; se omite en `#/comparar` y `#/prototipos` para mantener esas hojas de trabajo compactas.
-- `#/comparar?a=<CVEGEO>&b=<CVEGEO>` conserva dos localidades reales y distintas; catálogo y mapa comparten la ficha de localidad y su entrada a comparación A/B. Las observaciones siguen pendientes de API. `services/clienteAutenticado.mjs` exporta `crearCliente(getToken)` para Bearer, JSON, multipart y PDF; mantiene errores HTTP, representa fallos de red/JSON inválido y propaga cancelación/timeout. No se conecta a Firebase hasta configurar el proveedor independiente. `services/archivos.mjs` usa rutas y campos multipart recibidos como argumentos; no fija endpoints.
+- `#/comparar?a=<CVEGEO>&b=<CVEGEO>` conserva dos localidades reales y distintas; catálogo y mapa comparten la ficha de localidad y su entrada a comparación A/B. Las observaciones siguen pendientes de API. `services/clienteAutenticado.mjs` exporta `crearCliente(getToken)` para Bearer, JSON, multipart y PDF; mantiene errores HTTP, representa fallos de red/JSON inválido y propaga cancelación/timeout. La sesión Firebase se inicializa solo cuando hay configuración del proyecto independiente. `services/archivos.mjs` usa rutas y campos multipart recibidos como argumentos; no fija endpoints.
 - Consulta `GET /api/v1/{health,ready,localidades,fuentes}` en paralelo, con timeout, abort al desmontar y botón Reintentar/Actualizar.
+- Salud y readiness usan el cliente público; catálogo y fuentes envían Bearer Firebase solo si hay sesión (el rol nunca se infiere en el cliente). 401 → «Requiere acceso»; 403 → «Sin permiso»; 503 `DEPENDENCY_UNAVAILABLE` → «Dependencia no disponible»; 503 `NOT_CONFIGURED` → aviso honesto; error de red → `ErrorNotice`. Nunca se muestran localidades ficticias.
+- Cambio de sesión: los datos protegidos (catálogo, fuentes) se borran de inmediato al entrar, salir o cambiar de usuario y las respuestas de la sesión anterior se descartan (`hooks/gestorConsulta.mjs`).
 - Integración T07 (contrato HTTP, tokens simulados): ver `VERIFICACION.md`; el recorrido funcional queda sin declarar hasta probar un token Firebase real.
-- `503 NOT_CONFIGURED` → aviso honesto (el backend ya no lo emite en catálogo/fuentes desde T07; sin token recibirá 401 «requiere acceso»); error de red → `ErrorNotice`; 401/403 → "requiere acceso". Nunca se muestran localidades ficticias.
 - Modelo `{id, clave_oficial, nombre, municipio, latitud|null, longitud|null}`; `id` es entero positivo (en texto, solo dígitos sin ceros a la izquierda); CVEGEO es texto de nueve dígitos. Registros inválidos, `id` repetido o CVEGEO repetido se descartan y se conserva el primero. Las coordenadas `0` son válidas.
 - Mapa: puntos y pin seleccionado solo con lat/lon reales; localidad sin coordenadas se lista y se avisa; atribución OSM; si falla el mapa base el listado sigue.
 - Conteos (helpers sin vista que los consuma todavía): `formatearValor` solo acepta enteros; `observacionesParaTabla` muestra número únicamente con estado `DISPONIBLE` (0 incluido). `SIN_DATO`, `RESERVADO` y `NO_APLICA` muestran su etiqueta y nunca un cero; sin estado válido, `Sin dato`.
