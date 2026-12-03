@@ -3,7 +3,9 @@ import { Button, Notice } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { claveDeSesion } from "../hooks/gestorConsulta.mjs";
 import { useOperacion } from "../hooks/useOperacion";
+import { useCatalogo } from "../hooks/useCatalogo";
 import { importarCsv } from "../services/archivos.mjs";
+import { CatalogosAdmin } from "./AdminCatalogos";
 import {
   CAMPO_ARCHIVO, ESTADOS, FORMULARIO_VACIO, RUTA_IMPORTACION, RUTA_OBSERVACIONES, claveNatural, construirAlta,
   construirCambio, formularioDesdeDetalle, rutaObservacion, validarObservacionAdmin, validarResultadoImportacion,
@@ -39,7 +41,7 @@ function Campo({ id, etiqueta, error, children }) {
   );
 }
 
-function FormularioObservacion({ localidades }) {
+function FormularioObservacion({ localidades, indicadores, fuentes }) {
   const [f, setF] = useState(FORMULARIO_VACIO);
   const [locales, setLocales] = useState({});
   const [confirmando, setConfirmando] = useState(false);
@@ -109,7 +111,8 @@ function FormularioObservacion({ localidades }) {
           </select>
         </Campo>
         <Campo id="obs-indicador" etiqueta="Indicador (clave)" error={errorDe("indicador")}>
-          <input {...propiedades("indicador")} value={f.indicador} onChange={set("indicador")} maxLength={50} placeholder="Ej. POBTOT" autoComplete="off" />
+          <input {...propiedades("indicador")} value={f.indicador} onChange={set("indicador")} maxLength={50} placeholder="Ej. POBTOT" autoComplete="off" list="obs-indicadores" />
+          <datalist id="obs-indicadores">{indicadores.map((i) => <option key={i.clave} value={i.clave}>{i.unidad}</option>)}</datalist>
         </Campo>
         <Campo id="obs-periodo" etiqueta="Periodo (año de los datos)" error={errorDe("periodo")}>
           <input {...propiedades("periodo")} value={f.periodo} onChange={set("periodo")} inputMode="numeric" placeholder="Entre 1900 y 2100" />
@@ -123,7 +126,8 @@ function FormularioObservacion({ localidades }) {
           </select>
         </Campo>
         <Campo id="obs-fuente" etiqueta="Fuente (código)" error={errorDe("fuente")}>
-          <input {...propiedades("fuente")} value={f.fuente} onChange={set("fuente")} maxLength={100} placeholder="Código de una fuente existente" autoComplete="off" />
+          <input {...propiedades("fuente")} value={f.fuente} onChange={set("fuente")} maxLength={100} placeholder="Código de una fuente existente" autoComplete="off" list="obs-fuentes" />
+          <datalist id="obs-fuentes">{fuentes.map((x) => <option key={x.codigo} value={x.codigo}>{x.titulo}</option>)}</datalist>
         </Campo>
         <Campo id="obs-nota" etiqueta="Nota (obligatoria si no es DISPONIBLE)" error={errorDe("nota")}>
           <textarea {...propiedades("nota")} value={f.nota} onChange={set("nota")} rows={3} />
@@ -239,10 +243,25 @@ function ImportacionCsv() {
   );
 }
 
+// Se vuelve a montar al cambiar de sesión: formularios, resultados, errores y listas del usuario anterior desaparecen.
+function PanelAdmin({ consulta }) {
+  const catalogos = { localidades: useCatalogo("localidades"), indicadores: useCatalogo("indicadores"), fuentes: useCatalogo("fuentes") };
+  // Tras un cambio en un catálogo, el resto de la aplicación (catálogo y mapa) vuelve a leer del servidor.
+  const alCambiar = () => { Object.values(catalogos).forEach((c) => c.recargar()); consulta.reintentar?.(); };
+  return (
+    <>
+      <div className="prototype-layout">
+        <FormularioObservacion localidades={catalogos.localidades.items ?? []} indicadores={catalogos.indicadores.items ?? []} fuentes={catalogos.fuentes.items ?? []} />
+        <ImportacionCsv />
+      </div>
+      <CatalogosAdmin catalogos={catalogos} alCambiar={alCambiar} />
+    </>
+  );
+}
+
 export function Administracion({ consulta }) {
   const { estado, usuario } = useAuth();
   const clave = claveDeSesion(estado, usuario);
-  const localidades = consulta.localidades?.items ?? [];
   return (
     <main className="container page" id="contenido" tabIndex={-1}>
       <div className="page-index"><span>05</span> ADMINISTRACIÓN <i /> ESCRITURA EN SERVIDOR</div>
@@ -258,10 +277,7 @@ export function Administracion({ consulta }) {
           Inicia sesión para usar la administración. Sin sesión no se envía ninguna acción. <a className="access-secondary" href="#/acceso">Iniciar sesión</a>
         </Notice>
       ) : (
-        <div className="prototype-layout" key={clave}>
-          <FormularioObservacion localidades={localidades} />
-          <ImportacionCsv />
-        </div>
+        <PanelAdmin key={clave} consulta={consulta} />
       )}
     </main>
   );

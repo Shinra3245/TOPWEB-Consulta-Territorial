@@ -19,7 +19,7 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 | `GET /localidades` | consulta, administrador | **implementada**: `{"localidades": [...]}`, `?q=` opcional; 401/403/503 |
 | `GET /fuentes` | consulta, administrador | **implementada**: `{"fuentes": [...]}`; 401/403/503 |
 | `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | **implementada** |
-| `GET /indicadores` | consulta, administrador | propuesta |
+| `GET /indicadores` | consulta, administrador | implementada |
 | `GET /comparaciones?localidad_a=&localidad_b=&periodo=` | consulta, administrador | **implementada** |
 | `POST /admin/localidades`; `PATCH`/`DELETE /admin/localidades/{cvegeo}` | administrador | **implementada** (T09) |
 | `POST /admin/indicadores`; `PATCH`/`DELETE /admin/indicadores/{clave}` | administrador | **implementada** (T09) |

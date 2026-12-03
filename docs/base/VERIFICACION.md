@@ -234,3 +234,11 @@ Extremos probados (en PostgreSQL con el dataset real modificado de forma efímer
 - Navegador: Chrome headless (escritorio y 390 px) contra la API real y PostgreSQL desechable, con SDK Firebase simulado: 403 con cuenta de consulta, 422 con errores por campo, CSV con errores por fila y sin sesión sin formularios. No se hizo con Chrome interactivo ni Firebase real.
 - No verificado: login/token Firebase reales; administración de localidades, indicadores y fuentes en la interfaz (fuera de alcance). Reglas CSV provisionales: pendientes de acuerdo, no aceptadas.
 
+## T11b — catálogos administrables y GET /indicadores (3 de diciembre de 2026)
+
+- Backend: `GET /indicadores` implementado conforme al contrato (`{"indicadores": [...]}`, orden por `clave`, 401/403/422/503; sin inventar datos). `openapi-v1.yaml` y `API-v1.md` pasan de «propuesta» a «implementada»; `verificar_contrato.py`: 22 implementadas, 0 propuestas. Pruebas nuevas: lista ordenada, catálogo vacío, rutas protegidas y openapi.
+- Frontend: 123 pruebas unitarias (8 nuevas, `adminCatalogos.test.mjs`); build correcto.
+- Integración con módulos reales (`tests/integracion/admin_catalogos_t11b.mjs`, API real, tokens SIMULADOS): GET /indicadores con administrador y consulta y 401 sin red; alta, 409, 422 por campo, cambio y baja de indicadores, fuentes y localidades; 409 al borrar registros con observaciones; 404 al repetir la baja; enlace `javascript:` guardado y nunca hipervínculo; coordenadas como par y nulas; 403 de consulta y sin registro; lista borrada al salir.
+- Backend: 355 pasadas y 11 omitidas en SQLite; 366 pasadas en PostgreSQL 17 desechable. Navegador: Chrome headless (escritorio y 390 px) con SDK simulado: alta de indicador y de fuente, 422 por campo, 403 con cuenta de consulta, 409 al eliminar una localidad con observaciones, cancelar una baja y ausencia de `href` peligroso. La inspección encontró y corrigió un identificador duplicado (`cat-fuentes-titulo`) entre el encabezado y el campo.
+- No verificado: login/token Firebase reales; Chrome interactivo; lectores de pantalla. Reglas CSV provisionales: pendientes de acuerdo, no aceptadas. Sin auditoría de cambios ni control de versión optimista (el último PATCH gana).
+

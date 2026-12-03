@@ -265,3 +265,11 @@
 .admin-ok { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--navy); background: #e9efe9; font-size: 13px; overflow-wrap: anywhere; }
 .prototype-import code { overflow-wrap: anywhere; font-size: 12px; }
 @media (max-width: 800px) { .admin-acciones .button { width: 100%; justify-content: center; } }
+
+/* T11b: catálogos administrables */
+.admin-catalogos { margin-top: 36px; }
+.admin-pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.admin-ayuda { color: var(--muted); font-size: 12px; }
+.admin-catalogos h3 { margin: 20px 0 8px; }
+.admin-catalogos td a { overflow-wrap: anywhere; }
+@media (max-width: 800px) { .admin-pestanas .button { flex: 1 1 100%; justify-content: center; } .admin-catalogos .admin-confirmar .button { width: 100%; justify-content: center; } }

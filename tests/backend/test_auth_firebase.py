@@ -197,7 +197,7 @@ def test_sin_firebase_project_id_503(monkeypatch, session_factory):
 # --- Rutas productivas protegidas ------------------------------------------------------
 def test_rutas_de_consulta_protegidas_y_sin_rutas_extra(client, monkeypatch):
     monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
-    for ruta in ("/api/v1/localidades", "/api/v1/fuentes", "/api/v1/localidades/110070001?periodo=2020",
+    for ruta in ("/api/v1/localidades", "/api/v1/fuentes", "/api/v1/indicadores", "/api/v1/localidades/110070001?periodo=2020",
                  "/api/v1/comparaciones?localidad_a=110070001&localidad_b=110070143&periodo=2020"):
         assert client.get(ruta).status_code == 401, ruta
         r = client.get(ruta, headers=bearer(make_token("uid-admin")))  # sin FIREBASE_PROJECT_ID: fail-closed
@@ -205,7 +205,7 @@ def test_rutas_de_consulta_protegidas_y_sin_rutas_extra(client, monkeypatch):
     paths = client.get("/openapi.json").json()["paths"]
     assert {p for p in paths if "/admin/" not in p} == {
         "/api/v1/health", "/api/v1/ready", "/api/v1/localidades", "/api/v1/localidades/{cvegeo}",
-        "/api/v1/comparaciones", "/api/v1/fuentes", "/health", "/ready",
+        "/api/v1/comparaciones", "/api/v1/fuentes", "/api/v1/indicadores", "/health", "/ready",
         "/api/v1/fichas/localidades/{cvegeo}/pdf", "/api/v1/fichas/comparacion/pdf"}
     # las rutas administrativas (T09) existen solo bajo /api/v1/admin y exigen rol administrador
     assert {p for p in paths if "/admin/" in p} == {
