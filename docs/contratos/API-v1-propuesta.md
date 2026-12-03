@@ -6,9 +6,9 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 
 - **implementada**: existe y funciona (`GET /health` y `GET /ready`).
 - **scaffold**: la *ruta* existe, pero únicamente devuelve `503 NOT_CONFIGURED`; no acepta parámetros ni evalúa `Authorization`. El YAML describe solo ese comportamiento en `parameters`/`responses`; la operación funcional futura aparece aparte en `x-contrato-futuro`.
-- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend; su forma exacta depende de las decisiones abiertas. Hoy: 2 implementadas, 2 scaffold, 18 propuestas.
+- **propuesta**: alcance de [`DEFINICION.md`](../DEFINICION.md) sin ruta en el backend; su forma exacta depende de las decisiones abiertas. Hoy: 6 implementadas (`health`, `ready`, `localidades`, `localidades/{cvegeo}`, `comparaciones`, `fuentes`), 0 scaffold, 16 propuestas.
 
-`python -I scripts/verificar_contrato.py` (dependencias en `backend/requirements-dev.txt`) valida el YAML y exige que las operaciones implementadas/scaffold coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de esquema, y que `Localidad`, `Fuente` y `Observacion` tengan las propiedades de los modelos Pydantic (las adiciones propuestas `universo` y `nota` se informan). No valida las propuestas ni que el comportamiento futuro vaya a cumplirse.
+`python -I scripts/verificar_contrato.py` (dependencias en `backend/requirements-dev.txt`) valida el YAML y exige que las operaciones implementadas/scaffold coincidan con `app.openapi()` en métodos, parámetros, códigos de respuesta y propiedades de esquema, y que `Localidad`, `Fuente` y `Observacion` tengan las propiedades de los modelos Pydantic (`universo` y `nota` ya existen en `ObservacionRead`). No valida las propuestas ni que el comportamiento futuro vaya a cumplirse.
 
 ## Rutas
 
@@ -16,11 +16,11 @@ Cada operación del YAML se clasifica en una de tres categorías, que no deben c
 |---|---|---|
 | `GET /health` (también `/health` sin prefijo) | público | **implementada**, `200` |
 | `GET /ready` (también `/ready`) | público | **implementada**: `200` con `checks.database: ok` si PostgreSQL responde migrado y `checks.identity_configured: ok` si hay `FIREBASE_PROJECT_ID` con forma válida (**solo configuración**; `identity_verified: false`; `identity` es alias obsoleto de `identity_configured`); `503 NOT_CONFIGURED` sin configuración; `503 DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada |
-| `GET /localidades` | consulta, administrador | scaffold: `503`, **sin `q` y sin verificar token**; futuro `?q=` y `{"localidades": [...]}` |
-| `GET /fuentes` | consulta, administrador | scaffold: `503`; futuro `{"fuentes": [...]}` |
-| `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | propuesta |
+| `GET /localidades` | consulta, administrador | **implementada**: `{"localidades": [...]}`, `?q=` opcional; 401/403/503 |
+| `GET /fuentes` | consulta, administrador | **implementada**: `{"fuentes": [...]}`; 401/403/503 |
+| `GET /localidades/{cvegeo}?periodo=` | consulta, administrador | **implementada** |
 | `GET /indicadores` | consulta, administrador | propuesta |
-| `GET /comparaciones?localidad_a=&localidad_b=&periodo=` | consulta, administrador | propuesta |
+| `GET /comparaciones?localidad_a=&localidad_b=&periodo=` | consulta, administrador | **implementada** |
 | `POST /admin/localidades`; `PATCH`/`DELETE /admin/localidades/{cvegeo}` | administrador | propuesta |
 | `POST /admin/indicadores`; `PATCH`/`DELETE /admin/indicadores/{clave}` | administrador | propuesta |
 | `POST /admin/fuentes`; `PATCH`/`DELETE /admin/fuentes/{codigo}` | administrador | propuesta |

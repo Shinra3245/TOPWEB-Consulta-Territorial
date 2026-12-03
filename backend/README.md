@@ -9,7 +9,7 @@ Esta etapa provee la base mínima ejecutable sin acoplamientos al motor analíti
 - Contrato HTTP base con prefijo `/api/v1`.
 - `GET /api/v1/health` y `GET /health`: Estado del servicio (HTTP 200).
 - `GET /api/v1/ready` y `GET /ready`: Sonda de preparación: 200 solo si PostgreSQL responde con el esquema migrado (`alembic_version` = cabeza) y `FIREBASE_PROJECT_ID` está definido (solo configuración; no contacta a Firebase); 503 `NOT_CONFIGURED` si falta configuración; 503 `DEPENDENCY_UNAVAILABLE` si la base cae o no está migrada. No expone URLs ni credenciales.
-- `GET /api/v1/localidades` y `GET /api/v1/fuentes`: Endpoints controlados (HTTP 503 `NOT_CONFIGURED`), fail-closed, sin exponer catálogos ficticios en producción.
+- `GET /api/v1/localidades[?q=]`, `GET /api/v1/localidades/{cvegeo}?periodo=`, `GET /api/v1/comparaciones?localidad_a=&localidad_b=&periodo=` y `GET /api/v1/fuentes`: solo lectura, **requieren** `Authorization: Bearer <ID token Firebase>` y un usuario con rol `consulta` o `administrador` en la tabla `usuarios` (401 sin/ con token inválido, 403 UID sin registro, 503 identidad o BD no disponible). Devuelven solo lo cargado en PostgreSQL: con la base vacía el catálogo es `200` con lista vacía. El detalle incluye solo las filas existentes (con unidad, universo, fuente, periodo y estado; cero ≠ faltante); la comparación pone A y B lado a lado sin porcentajes ni ganador. Errores: `404 NOT_FOUND`/`PERIODO_NOT_FOUND`, `400 INVALID_COMPARISON`, `422 VALIDATION_ERROR`.
 - Esquemas Pydantic completos para `Localidad`, `Observacion` (con estados y reglas de valor entero no negativo vs null, conservación de ceros a la izquierda y paridad de coordenadas) y `Fuente`.
 - CORS habilitado para el entorno de desarrollo Vite (`http://localhost:5188` y `http://127.0.0.1:5188`).
 
@@ -49,6 +49,15 @@ Para evitar archivos vacíos o marcadores `.gitkeep` masivos, la responsabilidad
   - `pdf_service`: Generación de fichas individuales y comparativas en PDF desde el servidor.
 - **`app/core/auth.py` (implementado, T05)**:
   Verifica ID tokens de Firebase (firma RS256 con los certificados públicos de Google, `aud`, `iss`, `exp`, `iat`, `sub`) y resuelve el rol por UID en `usuarios`; ignora claims de rol del token. 401 `AUTH_REQUIRED`/`AUTH_INVALID`, 403 `FORBIDDEN`, 503 `AUTH_UNAVAILABLE` (sin `FIREBASE_PROJECT_ID` o certificados inalcanzables) y 503 `DEPENDENCY_UNAVAILABLE` (BD). Expone `get_current_user` y `require_role(...)`, **aún sin conectar a ninguna ruta**: `/localidades`, `/fuentes` y `/ready` siguen siendo scaffolds 503 `NOT_CONFIGURED` y no evalúan `Authorization`. Contra el Firebase real **no** se ha probado nada.
+
+### Carga del dataset T02 (PostgreSQL local)
+```bash
+cd backend
+python -m app.services.carga_dataset --solo-validar   # valida los CSV de docs/semana-1 sin base de datos
+export DATABASE_URL=postgresql://usuario:clave@localhost:5432/base  # BD LOCAL ya migrada
+python -m app.services.carga_dataset                  # 20 localidades, 3 indicadores, 2 fuentes, 60 observaciones
+```
+Valida todo antes de escribir, en una transacción; es idempotente (repetirla no cambia nada); si una fila existente difiere aborta salvo `--sobrescribir`; rechaza hosts no locales salvo `--permitir-host-remoto`; exige esquema migrado; no imprime la URL. Solo admite `DISPONIBLE` (el CSV de ocho columnas no trae el fundamento `nota` de los demás estados). Descripción y universo de cada indicador son el texto literal del diccionario oficial del ZIP ITER (filas 1, 227 y 242; localizador y verificación en `docs/semana-1/04-fuentes-calidad.md` §8, comprobables con `scripts/datos/verificar_diccionario_iter.py`); VIVPAR_HAB y VPH_C_ELEC tienen universos distintos. Si la base ya tenía el texto provisional anterior, repetir la carga con `--sobrescribir`. Las coordenadas de ITER (7 decimales) se guardan sin redondear (migración `0002`) pero no hay columna que cite su fuente por localidad (`INEGI_ITER_2020_GUANAJUATO` figura en `/fuentes`). `fecha_consulta` (2026-11-23) es la de la descarga y contraste del ZIP registrada en §7; no se le atribuye otra.
 
 ### Migraciones (PostgreSQL)
 ```bash

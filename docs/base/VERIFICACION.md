@@ -97,3 +97,32 @@ Qué es real y qué simulado: la **integridad** (CHECK/UNIQUE/FK) se comprobó e
 **No verificado:** ningún ID token real de Firebase ni conexión a Google/Firebase (no hay cuenta ni configuración disponible sin secretos en este entorno; `identity: ok` en `/ready` es solo presencia y forma de `FIREBASE_PROJECT_ID`); ninguna base PostgreSQL de despliegue (proveedor sin elegir); la página Estado del frontend con el nuevo 200/`DEPENDENCY_UNAVAILABLE` de `/ready` no se ejecutó. **Sin conectar a rutas:** `/localidades` y `/fuentes` son scaffolds sin lectura real (faltan datos cargados, T07; el contrato ya fue aceptado por el equipo), así que `get_current_user`/`require_role` siguen sin usarse en rutas productivas y no se creó ninguna ruta solo para pruebas.
 
 **Ajuste de `/ready` (revisión del PR #12):** el 200 expresa `checks.identity_configured: ok` e `identity_verified: false` (solo configuración; Firebase no se contacta); `identity` queda como alias obsoleto con la misma semántica. La página Estado lo muestra así y un 503 `DEPENDENCY_UNAVAILABLE` aparece como «Dependencia no disponible» (antes habría sido «No configurado»). Fallos de configuración, migraciones ilegibles o errores del controlador devuelven 503 controlado sin URL ni texto de excepción. Frontend: `npm test` 61/61 y `npm run build` correctos; la pantalla no se inspeccionó en navegador.
+
+### T07: carga del dataset y API de consulta (2 de diciembre de 2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `python -m pytest tests/backend` (SQLite en memoria, **simulación**) | 180 aprobadas, 8 omitidas (las que exigen PostgreSQL real) |
+| Mismo comando con PostgreSQL 17 desechable local (`postgres:17-alpine` en 127.0.0.1, eliminado al terminar; `TEST_DATABASE_URL`) | 188 aprobadas: migraciones 0001→0002 sin deriva y reversibles, CLI de carga (dos ejecuciones idempotentes, rechazo sin migrar), lectura con coordenadas de 7 decimales sin redondear |
+| `python -I scripts/verificar_contrato.py` | válido; 6 implementadas, 0 scaffolds, 16 propuestas; también ejecutado desde pytest |
+
+Cobertura: 401 (sin token, formato, firma, aud, claims) y 403 (UID sin registro; claims de rol ignorados) en las cuatro rutas, 401 antes que 422 y 403 antes que 404; catálogo, `q` sin acentos, fuentes, detalle (cero, reservado, indicador sin fila ausente, universo, fuente, periodo), comparación (A=B 400, localidad/periodo inexistentes 404, a/b null, sin derivados), lectura del dataset real (Celaya 378143/102775/107992) y 503 sin filtrar detalles de BD.
+
+**Tokens y Firebase:** todos los tokens son **simulados** (RSA local); no se contactó a Google ni a Firebase y no se afirma que funcione con tokens reales. **No verificado:** PostgreSQL de despliegue; recorrido del frontend contra esta API (el frontend no envía token todavía); contenido documental de los universos y de `fecha_consulta`; rendimiento. **Límites funcionales:** solo estado `DISPONIBLE` en la carga; sin administración, CSV de importación, PDF ni `GET /indicadores`.
+
+### T07 (revisión previa a integrar): diccionario oficial e integración con frontend (2 de diciembre de 2026)
+
+- **Diccionario/metadatos:** contraste literal con el ZIP oficial (SHA-256 igual al registrado); universos y descripciones de `POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC` sustituidos por el texto oficial (ya no hay texto provisional), con localizador en `docs/semana-1/04-fuentes-calidad.md` §8; valores y coordenadas sin cambios. `python3 -I scripts/datos/verificar_diccionario_iter.py <zip>` → OK. `fecha_consulta` 2026-11-23 se conserva por estar respaldada por §7; no se atribuyó otra. El texto de universos y `fecha_consulta` que el bloque anterior marcaba como «pendiente de validación» queda así validado contra el ZIP (la `fecha_consulta` depende del registro del equipo en §7).
+- **Pruebas:** `python -m pytest tests/backend` (SQLite simulado) 186 aprobadas, 8 omitidas; incluye verificador (ZIP sintético) y `test_integracion_frontend.py`.
+- **Integración con el frontend (contrato HTTP, tokens simulados, sin navegador ni Firebase):** `tests/integracion/cliente_contrato.mjs` ejecuta con Node el cliente real (`api.mjs`, `clienteAutenticado.mjs`, `estado.mjs`) contra la API levantada con uvicorn local. Reproducir: `python -m pytest tests/backend/test_integracion_frontend.py -s` (`FRONTEND_DIR=<otro worktree>/frontend` para otra rama).
+
+| Escenario | `frontend` de main (este PR) | `feature/t06-firebase-cliente` (321abcc, base 6e7e486) |
+|---|---|---|
+| Sin sesión: `/localidades`, `/fuentes` | 401 → «Requiere acceso» | 401 → «Requiere acceso» |
+| Con token simulado y rol en BD | 20 localidades, 2 fuentes, detalle y comparación leídos; claves de 9 dígitos como texto, ids > 0, coordenadas en par | igual |
+| Usuario sin registro (403) | agrupado como «Requiere acceso» | «Sin permiso» (`forbidden`) |
+| 503 `DEPENDENCY_UNAVAILABLE` | «Dependencia no disponible» | **«No configurado»** (impreciso; la rama es anterior a T05) |
+| Pruebas unitarias propias | 61/61 | 64/64 |
+
+  Fusionar esa rama con este código **conflicta** en `README.md`, `docs/base/{ENTORNOS,FRONTEND,VERIFICACION}.md`, `docs/contratos/openapi-v1.yaml` y `frontend/src/utils/estado.mjs`; además esa rama renombra `API-v1-propuesta.md` a `API-v1.md`, que este PR sigue editando con el nombre anterior. Los conflictos son de texto, no de contrato HTTP. Orden recomendado: integrar T07, luego rebasar la rama de Andrés sobre main resolviendo `estado.mjs` conservando `forbidden` y `dependency_unavailable`.
+- **No verificado:** ningún inicio de sesión real (la rama requiere variables `VITE_*` de un proyecto Firebase que no existe en el repositorio) ni recorrido de interfaz en navegador; el contrato de integración está comprobado solo a nivel HTTP con tokens simulados. No debe declararse recorrido funcional hasta probar un token real emitido por el proyecto.

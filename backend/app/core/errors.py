@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import get_logger
@@ -116,6 +117,15 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=error_body(error_code, message),
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_handler(_request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        # Solo el tipo: el texto puede incluir SQL, parámetros o datos de conexión.
+        logger.error("database_error: %s", type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content=error_body("DEPENDENCY_UNAVAILABLE", "La base de datos no está disponible."),
         )
 
     @app.exception_handler(Exception)

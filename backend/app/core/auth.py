@@ -182,7 +182,7 @@ def get_token_verifier() -> FirebaseTokenVerifier:
 
 
 def get_bearer_token(
-    authorization: Optional[str] = Header(None, description="Token Bearer de autenticación")
+    authorization: Optional[str] = Header(None, include_in_schema=False)
 ) -> str:
     if not authorization:
         raise APIError(401, "AUTH_REQUIRED", "Se requiere autenticación para acceder a este recurso.")
