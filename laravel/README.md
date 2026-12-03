@@ -13,6 +13,7 @@ Base técnica del proyecto conforme a la propuesta académica entregada (Laravel
 | Negativa a arrancar en `production`/`staging` con `APP_DEBUG=true`, sin `APP_KEY`, sin `pgsql` o sin `https://` | Implementado y probado |
 | Modelos y migraciones PostgreSQL (usuarios, localidades, indicadores, fuentes, observaciones) — ver [docs/MODELO.md](docs/MODELO.md) | Implementado y probado en PostgreSQL desechable |
 | Middleware `firebase` y `rol:…` (verificación de ID token y rol desde PostgreSQL) — ver [docs/AUTENTICACION.md](docs/AUTENTICACION.md) | Probado solo con tokens simulados; aún no protege rutas productivas |
+| Comando `php artisan datos:cargar-t02` (carga explícita, validada, idempotente y transaccional del dataset T02) — ver [docs/CARGA-T02.md](docs/CARGA-T02.md) | Probado en PostgreSQL desechable; no ejecutado en bases reales |
 | Imagen Docker PHP 8.4 + Apache + `pdo_pgsql`, usuario sin privilegios | Construida y verificada localmente |
 
 ## Qué NO incluye (fases futuras, no terminadas)
