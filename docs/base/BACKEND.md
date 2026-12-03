@@ -58,7 +58,7 @@ backend/
     │   └── v1/
     │       ├── __init__.py
     │       ├── health.py     # GET /api/v1/health (200 OK)
-    │       ├── ready.py      # GET /api/v1/ready (503 NOT_CONFIGURED)
+    │       ├── ready.py      # GET /api/v1/ready (200 / 503 NOT_CONFIGURED / 503 DEPENDENCY_UNAVAILABLE)
     │       ├── localidades.py# GET /api/v1/localidades (503 NOT_CONFIGURED)
     │       └── fuentes.py    # GET /api/v1/fuentes (503 NOT_CONFIGURED)
     ├── core/
@@ -210,6 +210,8 @@ tests/backend/test_unconfigured_endpoints.py ..                          [100%]
 
 En esta etapa base (`base` / B1), el sistema se mantiene deliberadamente desacoplado de infraestructura externa. Los siguientes componentes deben ser resueltos en los bloques posteriores:
 
+> **T05 (actualización posterior):** `/ready` ya comprueba PostgreSQL (conexión y revisión Alembic) y la configuración de identidad; la fila de la tabla de rutas y `test_ready.py` de más abajo describen la etapa base. Las rutas `/localidades` y `/fuentes` siguen scaffold 503 sin evaluar `Authorization`, porque no hay datos cargados ni lectura implementada (dependencia: carga del dataset/T07 y aceptación del contrato); por eso la autenticación sigue sin conectarse a rutas.
+>
 > **T05 (implementado):** modelos SQLAlchemy, migración Alembic `0001`, verificación de ID tokens Firebase y rol por UID (`app/core/auth.py`, sin conectar a rutas). `/ready` y los scaffolds se mantienen en 503 `NOT_CONFIGURED`. T05 es parcial (sin rutas protegidas, sin /ready real, sin token Firebase real). Pruebas: tokens y certificados simulados localmente; integridad en SQLite (simulación) y, con `TEST_DATABASE_URL`, en PostgreSQL real con la migración. Pendiente: proyecto Firebase real, PostgreSQL de despliegue, sonda `/ready` real, repositorios y rutas protegidas. Los apartados siguientes son el plan original.
 
 1. **Persistencia PostgreSQL (Fase B3)**:

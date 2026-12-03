@@ -63,22 +63,20 @@ paths:
       tags: [infraestructura]
       summary: Preparación de dependencias
       operationId: getReady
-      x-implementacion: scaffold
+      x-implementacion: implementada
       x-alias-raiz: /ready
       description: |
-        Hoy responde siempre `503 NOT_CONFIGURED`; no comprueba nada. El 200 futuro está en `x-contrato-futuro`.
+        200 solo si PostgreSQL responde con el esquema migrado a la revisión esperada y `FIREBASE_PROJECT_ID`
+        está definido (`identity: ok` es solo configuración; no contacta a Firebase). 503 `NOT_CONFIGURED` si falta
+        configuración; 503 `DEPENDENCY_UNAVAILABLE` si la base no responde o no está migrada. No expone URLs ni credenciales.
       security: []
       responses:
-        "503": {$ref: "#/components/responses/NoConfigurado"}
-      x-contrato-futuro:
-        descripcion: "200 solo si PostgreSQL y la identidad están configurados; 503 DEPENDENCY_UNAVAILABLE si una dependencia falla. No expone configuración."
-        responses:
-          "200":
-            description: Dependencias disponibles.
-            content:
-              application/json:
-                schema: {$ref: "#/components/schemas/ReadyResponse"}
-          "503": {$ref: "#/components/responses/NoDisponible"}
+        "200":
+          description: Dependencias disponibles.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ReadyResponse"}
+        "503": {$ref: "#/components/responses/NoDisponible"}
   /localidades:
     get:
       tags: [consulta]
@@ -777,7 +775,7 @@ components:
         message: {type: string}
     ReadyResponse:
       type: object
-      description: (propuesta, pendiente de persistencia e identidad)
+      description: Implementada (ver /ready).
       required: [status, checks]
       properties:
         status: {type: string, enum: [ready]}

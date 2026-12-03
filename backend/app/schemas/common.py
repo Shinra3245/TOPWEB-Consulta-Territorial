@@ -30,3 +30,18 @@ class NotConfiguredResponse(BaseModel):
 
     error: str = Field(default="NOT_CONFIGURED", description="Código de estado de configuración")
     message: str = Field(..., description="Explicación del componente pendiente")
+
+
+class ReadyChecks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    database: str = Field(default="ok", pattern="^ok$")
+    identity: str = Field(default="ok", pattern="^ok$", description="Solo configuración presente; no contacta a Firebase.")
+
+
+class ReadyResponse(BaseModel):
+    """Respuesta 200 de /ready."""
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = Field(default="ready", pattern="^ready$")
+    checks: ReadyChecks = Field(default_factory=ReadyChecks)
