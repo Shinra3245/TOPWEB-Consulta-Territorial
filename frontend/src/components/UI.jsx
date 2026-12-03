@@ -4,11 +4,15 @@ import { GeoPulseIcon } from "./GeoPulse";
 
 // Primitivas derivadas de ATLAS frontend/src/components/UI.jsx @9047da8
 // (Button, Notice, ErrorNotice); Logo y resto retirados.
-export function Logo() {
+export function Logo({ light = false }) {
   return (
-    <a className="brand" href="#/" aria-label="Consulta Territorial, inicio">
+    <a className={`brand${light ? " brand-light" : ""}`} href="#/" aria-label="Consulta Territorial, inicio">
       <img className="brand-mark" src="/mark.svg" alt="" width="40" height="40" />
-      <span className="brand-text">Consulta Territorial<small>Celaya, Gto.</small></span>
+      <span className="brand-text">
+        <strong>CONSULTA</strong>
+        <strong>TERRITORIAL</strong>
+        <small>Celaya · ITER 2020</small>
+      </span>
     </a>
   );
 }

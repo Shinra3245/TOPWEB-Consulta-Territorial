@@ -3,6 +3,7 @@ import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { useConsulta } from "./hooks/useConsulta";
 import { Estado } from "./pages/Estado";
+import { Inicio } from "./pages/Inicio";
 import { Catalogo } from "./pages/Catalogo";
 import { Mapa } from "./pages/Mapa";
 import { Acceso } from "./pages/Acceso";
@@ -15,7 +16,7 @@ import {
 import { Comparacion } from "./pages/Comparacion";
 import { Administracion } from "./pages/Administracion";
 
-const RUTAS_VALIDAS = ["catalogo", "mapa", "comparar", "admin", "acceso"];
+const RUTAS_VALIDAS = ["catalogo", "mapa", "comparar", "admin", "acceso", "estado"];
 
 function navegacionActual() {
   const [path, search = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
@@ -65,7 +66,8 @@ export default function App() {
     <div className={`app-shell${mostrarPie ? "" : " app-shell--sin-pie"}`}>
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <Header ruta={navegacion.ruta} seleccionada={seleccionada} comparacion={comparacion} />
-      {navegacion.ruta === "inicio" && <Estado consulta={consulta} />}
+      {navegacion.ruta === "inicio" && <Inicio />}
+      {navegacion.ruta === "estado" && <Estado consulta={consulta} />}
       {navegacion.ruta === "catalogo" && (
         <Catalogo
           consulta={consulta}

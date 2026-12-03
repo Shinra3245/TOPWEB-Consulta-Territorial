@@ -8,7 +8,9 @@ import "@fontsource/manrope/latin-800.css";
 import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
 import "./styles/base.css";
+import "./styles/atlas.css";
 import "./styles/app.css";
+import "./styles/marca.css";
 
 // ErrorBoundary: estructura tomada de ATLAS frontend/src/main.jsx @9047da8.
 class ErrorBoundary extends React.Component {
