@@ -1,0 +1,99 @@
+{
+ "tablas_origen": {
+  "alembic_version": {
+   "filas": 1,
+   "md5": "a4310bbe1908…"
+  },
+  "fuentes": {
+   "filas": 2,
+   "md5": "d3b7b65fe9d1…"
+  },
+  "indicadores": {
+   "filas": 3,
+   "md5": "bd4691846bc2…"
+  },
+  "localidades": {
+   "filas": 20,
+   "md5": "6b1c641e53ea…"
+  },
+  "observaciones": {
+   "filas": 60,
+   "md5": "697192f8746b…"
+  },
+  "usuarios": {
+   "filas": 2,
+   "md5": "f3a5f8ae41e1…"
+  }
+ },
+ "tablas_restaurada": {
+  "alembic_version": {
+   "filas": 1,
+   "md5": "a4310bbe1908…"
+  },
+  "fuentes": {
+   "filas": 2,
+   "md5": "d3b7b65fe9d1…"
+  },
+  "indicadores": {
+   "filas": 3,
+   "md5": "bd4691846bc2…"
+  },
+  "localidades": {
+   "filas": 20,
+   "md5": "6b1c641e53ea…"
+  },
+  "observaciones": {
+   "filas": 59,
+   "md5": "4ed1425537f3…"
+  },
+  "usuarios": {
+   "filas": 2,
+   "md5": "f3a5f8ae41e1…"
+  }
+ },
+ "tablas_iguales": false,
+ "esquema_igual": {
+  "columnas": true,
+  "restricciones": true,
+  "indices": true,
+  "secuencias": false,
+  "version_alembic": true
+ },
+ "api_igual": {
+  "catalogo": true,
+  "detalles": false,
+  "comparaciones": false,
+  "indicadores": true,
+  "fuentes": true,
+  "pdf_detalle": true
+ },
+ "api_origen": {
+  "catalogo": 200,
+  "detalles": [
+   200
+  ],
+  "comparaciones": [
+   200
+  ],
+  "indicadores": 200,
+  "fuentes": 200,
+  "pdf_detalle": 200
+ },
+ "integridad_restaurada": {
+  "observaciones_huerfanas": {
+   "observaciones.localidad_id": 0,
+   "observaciones.indicador_id": 0,
+   "observaciones.fuente_id": 0
+  },
+  "restricciones_no_validadas": 0
+ },
+ "checks_actuan_en_restaurada": {
+  "rol_invalido": true,
+  "estado_invalido": true,
+  "disponible_sin_valor": true,
+  "valor_negativo": true,
+  "coordenada_fuera_de_rango": true,
+  "cvegeo_duplicada": true
+ },
+ "resultado": "DIFERENTES"
+}
