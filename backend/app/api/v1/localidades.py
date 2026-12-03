@@ -41,12 +41,7 @@ def get_localidades(
     return {"localidades": repo.listar_localidades(session, q)}
 
 
-@router.get(
-    "/localidades/{cvegeo}",
-    response_model=LocalidadDetalle,
-    responses={**RESPUESTAS_AUTH, **NO_ENCONTRADO},
-)
-def get_localidad(cvegeo: Cvegeo, periodo: Periodo, session: Session = Depends(get_session)):
+def armar_detalle(session: Session, cvegeo: str, periodo: int) -> dict:
     """Solo las filas que existen para esa localidad y periodo (no se materializan faltantes)."""
     loc = _localidad_o_404(session, cvegeo)
     _periodo_o_404(session, periodo)
@@ -60,21 +55,7 @@ def get_localidad(cvegeo: Cvegeo, periodo: Periodo, session: Session = Depends(g
     }
 
 
-@router.get(
-    "/comparaciones",
-    response_model=Comparacion,
-    responses={
-        **RESPUESTAS_AUTH,
-        **NO_ENCONTRADO,
-        400: {"model": ErrorResponse, "description": "Las localidades A y B son la misma (INVALID_COMPARISON)."},
-    },
-)
-def get_comparacion(
-    localidad_a: CvegeoQ,
-    localidad_b: CvegeoQ,
-    periodo: Periodo,
-    session: Session = Depends(get_session),
-):
+def armar_comparacion(session: Session, localidad_a: str, localidad_b: str, periodo: int) -> dict:
     """Valores de A y B lado a lado. Sin porcentajes, diferencias ni ganador."""
     if localidad_a == localidad_b:
         raise APIError(400, "INVALID_COMPARISON", "Las localidades A y B deben ser distintas.")
@@ -99,3 +80,30 @@ def get_comparacion(
         "indicadores": indicadores,
         "fuentes": [repo.fuente_a_schema(fuentes[c]) for c in sorted(fuentes)],
     }
+
+
+@router.get(
+    "/localidades/{cvegeo}",
+    response_model=LocalidadDetalle,
+    responses={**RESPUESTAS_AUTH, **NO_ENCONTRADO},
+)
+def get_localidad(cvegeo: Cvegeo, periodo: Periodo, session: Session = Depends(get_session)):
+    return armar_detalle(session, cvegeo, periodo)
+
+
+@router.get(
+    "/comparaciones",
+    response_model=Comparacion,
+    responses={
+        **RESPUESTAS_AUTH,
+        **NO_ENCONTRADO,
+        400: {"model": ErrorResponse, "description": "Las localidades A y B son la misma (INVALID_COMPARISON)."},
+    },
+)
+def get_comparacion(
+    localidad_a: CvegeoQ,
+    localidad_b: CvegeoQ,
+    periodo: Periodo,
+    session: Session = Depends(get_session),
+):
+    return armar_comparacion(session, localidad_a, localidad_b, periodo)

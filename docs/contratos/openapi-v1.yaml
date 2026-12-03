@@ -574,7 +574,7 @@ paths:
       tags: [fichas]
       summary: Ficha PDF individual
       operationId: getFichaLocalidad
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: |
         Rol: `consulta` o `administrador`. Misma lectura que `GET /localidades/{cvegeo}`. El PDF
         muestra por separado el periodo de los datos y la fecha de emisión. Los errores son JSON,
@@ -595,7 +595,7 @@ paths:
       tags: [fichas]
       summary: Ficha PDF comparativa A/B
       operationId: getFichaComparacion
-      x-implementacion: propuesta
+      x-implementacion: implementada
       description: "Rol: `consulta` o `administrador`. Mismos parámetros y reglas que `GET /comparaciones`."
       parameters:
         - name: localidad_a
@@ -810,7 +810,7 @@ components:
       required: [clave_oficial, nombre, municipio]
       properties:
         clave_oficial: {$ref: "#/components/schemas/Cvegeo"}
-        nombre: {type: string, minLength: 1, maxLength: 255}
+        nombre: {type: string, minLength: 1, maxLength: 200}
         municipio: {type: string, minLength: 1, maxLength: 100}
         latitud: {type: [number, "null"], minimum: -90, maximum: 90}
         longitud: {type: [number, "null"], minimum: -180, maximum: 180}
@@ -819,7 +819,7 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        nombre: {type: string, minLength: 1, maxLength: 255}
+        nombre: {type: string, minLength: 1, maxLength: 200}
         municipio: {type: string, minLength: 1, maxLength: 100}
         latitud: {type: [number, "null"], minimum: -90, maximum: 90}
         longitud: {type: [number, "null"], minimum: -180, maximum: 180}
@@ -836,17 +836,17 @@ components:
       required: [clave, descripcion, unidad, universo]
       properties:
         clave: {type: string, minLength: 1, maxLength: 50, examples: [POBTOT]}
-        descripcion: {type: string, minLength: 1}
+        descripcion: {type: string, minLength: 1, maxLength: 10000}
         unidad: {type: string, minLength: 1, maxLength: 100}
-        universo: {type: string, minLength: 1, description: Universo estadístico del conteo. Dos indicadores solo son comparables entre sí con el mismo universo.}
+        universo: {type: string, minLength: 1, maxLength: 10000, description: Universo estadístico del conteo. Dos indicadores solo son comparables entre sí con el mismo universo.}
     IndicadorCambio:
       type: object
       additionalProperties: false
       minProperties: 1
       properties:
-        descripcion: {type: string, minLength: 1}
+        descripcion: {type: string, minLength: 1, maxLength: 10000}
         unidad: {type: string, minLength: 1, maxLength: 100}
-        universo: {type: string, minLength: 1}
+        universo: {type: string, minLength: 1, maxLength: 10000}
     IndicadoresResponse:
       type: object
       required: [indicadores]
@@ -860,10 +860,10 @@ components:
       required: [codigo, institucion, titulo, enlace, edicion, fecha_consulta]
       properties:
         codigo: {type: string, minLength: 1, maxLength: 50}
-        institucion: {type: string, minLength: 1, maxLength: 255}
+        institucion: {type: string, minLength: 1, maxLength: 200}
         titulo: {type: string, minLength: 1, maxLength: 255}
-        enlace: {type: [string, "null"]}
-        edicion: {type: [string, "null"]}
+        enlace: {type: [string, "null"], maxLength: 2000}
+        edicion: {type: [string, "null"], maxLength: 100}
         fecha_consulta:
           type: [string, "null"]
           format: date
@@ -874,10 +874,10 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        institucion: {type: string, minLength: 1, maxLength: 255}
+        institucion: {type: string, minLength: 1, maxLength: 200}
         titulo: {type: string, minLength: 1, maxLength: 255}
-        enlace: {type: [string, "null"]}
-        edicion: {type: [string, "null"]}
+        enlace: {type: [string, "null"], maxLength: 2000}
+        edicion: {type: [string, "null"], maxLength: 100}
         fecha_consulta: {type: [string, "null"], format: date, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
     FuentesResponse:
       type: object
@@ -897,7 +897,7 @@ components:
       properties:
         indicador: {type: string, minLength: 1, maxLength: 50, description: Clave del indicador (p. ej. POBTOT).}
         unidad: {type: string, minLength: 1, maxLength: 100}
-        universo: {type: string, minLength: 1}
+        universo: {type: string, minLength: 1, maxLength: 10000}
         periodo: {$ref: "#/components/schemas/Periodo"}
         valor: {type: [integer, "null"], minimum: 0}
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
@@ -967,7 +967,7 @@ components:
         valor: {type: [integer, "null"], minimum: 0, description: "Entero estricto (no texto ni decimal); null si el estado no es DISPONIBLE."}
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100}
-        nota: {type: [string, "null"]}
+        nota: {type: [string, "null"], maxLength: 10000}
       allOf:
         - if:
             properties: {estado: {const: DISPONIBLE}}
@@ -987,7 +987,7 @@ components:
         valor: {type: [integer, "null"], minimum: 0}
         estado: {$ref: "#/components/schemas/EstadoObservacion"}
         fuente: {type: string, minLength: 1, maxLength: 100}
-        nota: {type: [string, "null"]}
+        nota: {type: [string, "null"], maxLength: 10000}
       description: Si se modifica `estado`, el valor del mismo cambio debe cumplir la regla estado/valor. Si `estado` no viene, el servidor valida `valor` contra el estado persistido.
       allOf:
         - if:
