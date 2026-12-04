@@ -53,6 +53,14 @@ TOPWEB_PRUEBAS_DOCKER=1 python -m pytest tests/backend/test_postman_t15.py      
 
 El script crea una base nueva, aplica la migración, carga el dataset T02, arranca la API real con Firebase simulado, escribe los tokens y los entornos de Newman (0600) en una subcarpeta nueva y los borra al terminar, también el informe JSON de Newman (contiene las cabeceras `Authorization`). Rechaza bases o URL no locales.
 
+## Compatibilidad frente a Laravel vigente (`1aa5f1a`)
+
+Los JSON de esta carpeta siguen generándose desde `docs/contratos/openapi-v1.yaml` (código previo FastAPI) y mantienen tokens vacíos, separación de lectura/escrituras destructivas y `base_url` vacía en escrituras. Al contrastarlos con `laravel/routes/api.php` y `laravel/routes/web.php`:
+
+- **Coinciden (20 rutas protegidas bajo `/api/v1`):** `GET /perfil`, `/localidades`, `/localidades/{cvegeo}`, `/fuentes`, `/indicadores`, `/comparaciones`, `/fichas/localidades/{cvegeo}/pdf`, `/fichas/comparacion/pdf`, más los 13 endpoints administrativos bajo `/api/v1/admin/*` (CRUD de localidades, indicadores, fuentes, observaciones e importación CSV `POST /admin/importaciones/observaciones`).
+- **Difieren (sondas de salud):** la colección consulta `/api/v1/health` y `/api/v1/ready` (FastAPI), mientras que en **Laravel** las sondas viven fuera de `/api/v1`, en `GET /salud` y `GET /salud/bd` (`laravel/routes/web.php`, con `/salud/bd` restringida en producción).
+- **Estado de ejecución contra Laravel:** en esta máquina se validaron las 20 rutas `/api/v1/*` mediante **PHPUnit de Laravel** con tokens Firebase simulados (`vendor/bin/phpunit`: 137/137 en SQLite, 9 348 aserciones; suite `Postgres` con `postgres:17-alpine` desechable: 79/80, 953 aserciones, cubriendo `ApiConsultaTest`, `ApiAdminTest`, `ApiFichasTest`, `ImportacionCsvTest` y `AutorizacionTest`, con 1 fallo aislado en `CargaDatasetT02Test::test_comando_rechaza_host_remoto_y_carga_con_autorizacion` bajo `DB_HOST` en entorno). **No** se ejecutaron la interfaz gráfica de Postman ni Newman directamente contra el servidor HTTP de Laravel; las ejecuciones Newman registradas arriba corresponden al backend FastAPI previo.
+
 ## Contrato `Fuente`: entrada vs respuesta
 
 Revisado contra el YAML y `app.openapi()`. La respuesta `Fuente` (`FuenteRead`) declara `fecha_consulta` como `string | null` y eso es correcto para una respuesta. El alta `POST /admin/fuentes` usa `FuenteEntrada` (`app.openapi()`), que la exige **obligatoria y no nula** (la columna es `NOT NULL`; con `null` o sin ella: 422) y deja `enlace` y `edicion` opcionales. El YAML reutilizaba `Fuente` como cuerpo de entrada, lo que era una discrepancia real (fecha nullable y `enlace`/`edicion` obligatorios): se añadió `FuenteEntrada` al YAML y se corrigió `ObservacionEntrada` (`valor` es opcional en el backend). `tests/backend/test_contrato_entradas_t16.py` compara propiedades y obligatorios de todos los cuerpos JSON del YAML con `app.openapi()`.
