@@ -5,6 +5,7 @@ use App\Http\Middleware\AutenticarFirebase;
 use App\Http\Middleware\EncabezadosSeguridad;
 use App\Http\Middleware\ExigirRol;
 use App\Http\Middleware\LimitarCuerpo;
+use App\Http\Middleware\VerificarOrigen;
 use App\Support\ReporteErrorBaseDatos;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(VerificarOrigen::class);
         // Límite de cuerpo antes de todo: los middleware globales de Laravel leen el JSON antes de la autenticación.
         $middleware->prepend(LimitarCuerpo::class);
         $middleware->append(EncabezadosSeguridad::class);

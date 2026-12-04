@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // Se configura por separado en Worker y origen, nunca en el cliente.
+    'origin_shared_secret' => env('ORIGIN_SHARED_SECRET'),
 
     /*
     |--------------------------------------------------------------------------
