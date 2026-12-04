@@ -1,0 +1,190 @@
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/datos"))
+
+import descargar_iter as command  # noqa: E402
+
+
+def zip_fixture(extra: tuple[str, bytes] | None = None) -> bytes:
+    files = {
+        "x/conjunto_de_datos_iter_11CSV20.csv": b"ENTIDAD,MUN,LOC\n11,007,001\n",
+        "x/diccionario_datos_iter_11CSV20.csv": b"diccionario ficticio\n",
+        "x/metadatos_iter_11_cpv2020.txt": b"metadatos ficticios\n",
+    }
+    if extra:
+        files[extra[0]] = extra[1]
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return buffer.getvalue()
+
+
+class FakeResponse:
+    def __init__(self, data: bytes, content_type: str = "application/zip", url: str = command.URL_OFICIAL):
+        self.data = io.BytesIO(data)
+        self.status = 200
+        self.headers = {"Content-Type": content_type, "Content-Length": str(len(data))}
+        self.url = url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return None
+
+    def geturl(self):
+        return self.url
+
+    def read(self, size: int = -1):
+        return self.data.read(size)
+
+
+def sample_csv(path: Path, columns: list[str], rows: list[dict[str, str]]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+class DescargarIterTests(unittest.TestCase):
+    def test_request_uses_fixed_official_url_and_rejects_html_soft_404(self):
+        data = zip_fixture()
+        seen = {}
+
+        def opener(request, timeout):
+            seen["url"] = request.full_url
+            seen["timeout"] = timeout
+            return FakeResponse(data, content_type="text/html")
+
+        with self.assertRaisesRegex(command.LoteInvalido, "Tipo de contenido inesperado"):
+            command.descargar(opener)
+        self.assertEqual(command.URL_OFICIAL, seen["url"])
+        self.assertEqual(30, seen["timeout"])
+
+    def test_zip_validates_hash_crc_and_expected_members(self):
+        data = zip_fixture()
+        checked = command.validar_zip(data, hashlib.sha256(data).hexdigest())
+        self.assertEqual("x/conjunto_de_datos_iter_11CSV20.csv", checked["datos"])
+        self.assertEqual("x/diccionario_datos_iter_11CSV20.csv", checked["diccionario"])
+        self.assertEqual(hashlib.sha256(data).hexdigest(), checked["sha256"])
+
+    def test_zip_with_changed_hash_is_rejected(self):
+        with self.assertRaisesRegex(command.LoteInvalido, "SHA-256 inesperado"):
+            command.validar_zip(zip_fixture(), "0" * 64)
+
+    def test_malformed_zip_and_unsafe_path_are_rejected(self):
+        with self.assertRaisesRegex(command.LoteInvalido, "no es un ZIP válido"):
+            malformed = b"no es zip"
+            command.validar_zip(malformed, hashlib.sha256(malformed).hexdigest())
+        bad = zip_fixture(("x/../escape.csv", b"contenido ficticio"))
+        with self.assertRaisesRegex(command.LoteInvalido, "Ruta insegura"):
+            command.validar_zip(bad, hashlib.sha256(bad).hexdigest())
+
+    def test_success_publishes_validated_bundle_and_manifest(self):
+        archive = zip_fixture()
+        catalog_path = Path(self.temp.name) / "catalogo.csv"
+        coords_path = Path(self.temp.name) / "coords.csv"
+        observations = [
+            {
+                "clave_localidad": f"11007{index:04}",
+                "nombre_localidad": f"Localidad {index}",
+                "indicador": indicator,
+                "periodo": "2020",
+                "unidad": "persona" if indicator == "POBTOT" else "vivienda",
+                "valor": str(index),
+                "estado": "DISPONIBLE",
+                "fuente": "INEGI_CENSO_2020",
+            }
+            for index in range(1, 21)
+            for indicator in ("POBTOT", "VIVPAR_HAB", "VPH_C_ELEC")
+        ]
+        coordinates = [
+            {
+                "clave_localidad": f"11007{index:04}",
+                "nombre_localidad": f"Localidad {index}",
+                "latitud": "20.0",
+                "longitud": "-100.0",
+                "fuente": "INEGI_ITER_2020_GUANAJUATO",
+            }
+            for index in range(1, 21)
+        ]
+        sample_csv(catalog_path, command.COLUMNAS_OBSERVACIONES, observations)
+        sample_csv(coords_path, command.COLUMNAS_COORDENADAS, coordinates)
+
+        def validator(zip_file: Path, catalog: Path, generated_coords: Path):
+            self.assertEqual(archive, zip_file.read_bytes())
+            self.assertEqual(catalog_path.read_bytes(), catalog.read_bytes())
+            generated_coords.write_bytes(coords_path.read_bytes())
+            return "fixture validators OK"
+
+        destination = Path(self.temp.name) / "iter-lote"
+        result = command.preparar_lote(
+            destination,
+            opener=lambda *_args, **_kwargs: FakeResponse(archive),
+            expected_sha256=hashlib.sha256(archive).hexdigest(),
+            validator=validator,
+            catalogo=catalog_path,
+            coordenadas=coords_path,
+        )
+        manifest = json.loads((result / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(archive, (result / "source" / command.ARCHIVO_ZIP).read_bytes())
+        self.assertEqual(60, manifest["outputs"][0]["rows"])
+        self.assertEqual(20, manifest["locality_count"])
+        self.assertEqual(20, manifest["outputs"][1]["rows"])
+        self.assertEqual([], manifest["warnings"])
+
+    def test_validator_failure_leaves_no_partial_output(self):
+        archive = zip_fixture()
+        catalog_path = ROOT / "docs/semana-1/catalogo-20-localidades.csv"
+        coords_path = ROOT / "docs/semana-1/coordenadas-20-localidades.csv"
+        destination = Path(self.temp.name) / "iter-lote"
+
+        def failing_validator(_zip, _catalog, _coords):
+            raise command.LoteInvalido("fixture inválido")
+
+        with self.assertRaisesRegex(command.LoteInvalido, "fixture inválido"):
+            command.preparar_lote(
+                destination,
+                opener=lambda *_args, **_kwargs: FakeResponse(archive),
+                expected_sha256=hashlib.sha256(archive).hexdigest(),
+                validator=failing_validator,
+                catalogo=catalog_path,
+                coordenadas=coords_path,
+            )
+        self.assertFalse(destination.exists())
+        self.assertEqual([], list(Path(self.temp.name).glob(".iter-lote.partial-*")))
+
+    def test_existing_destination_is_never_overwritten_or_downloaded(self):
+        destination = Path(self.temp.name) / "iter-lote"
+        destination.mkdir()
+        marker = destination / "keep.txt"
+        marker.write_text("conservar", encoding="utf-8")
+
+        def unexpected_opener(*_args, **_kwargs):
+            self.fail("No debe iniciar una descarga si el destino ya existe")
+
+        with self.assertRaisesRegex(command.LoteInvalido, "ya existe"):
+            command.preparar_lote(destination, opener=unexpected_opener)
+        self.assertEqual("conservar", marker.read_text(encoding="utf-8"))
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()
