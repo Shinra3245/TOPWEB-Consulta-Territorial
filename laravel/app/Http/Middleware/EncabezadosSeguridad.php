@@ -17,10 +17,17 @@ class EncabezadosSeguridad
         $respuesta->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $respuesta->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-        // CSP mínima: únicamente en /acceso se habilitan los orígenes estrictos del SDK web de Firebase Auth.
-        $csp = $request->is('acceso')
-            ? "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-            : "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        // CSP mínima por ruta:
+        // - /acceso: orígenes estrictos del SDK web de Firebase Auth.
+        // - /consulta: orígenes estrictos de Firebase Auth + teselas OpenStreetMap para Leaflet autohospedado.
+        // - Resto de rutas: default-src 'self' puro.
+        if ($request->is('consulta')) {
+            $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self' https://tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        } elseif ($request->is('acceso')) {
+            $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        } else {
+            $csp = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+        }
 
         $respuesta->headers->set('Content-Security-Policy', $csp);
         if ($request->isSecure()) {
