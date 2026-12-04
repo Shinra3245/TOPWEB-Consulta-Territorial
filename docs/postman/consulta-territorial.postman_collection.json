@@ -1,13 +1,18 @@
 {
   "info": {
     "name": "Consulta Territorial · API v1 · solo lectura",
-    "description": "Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. Solo peticiones GET: no modifica datos. Las escrituras están en otra colección (ESCRITURAS-DESTRUCTIVAS).",
+    "description": "Generada con scripts/generar_postman.py y contrastada con las rutas Laravel (laravel/routes/api.php y web.php). Ver docs/postman/README.md. Datos ficticios; sin secretos. Solo peticiones GET: no modifica datos. Las escrituras están en otra colección (ESCRITURAS-DESTRUCTIVAS).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://127.0.0.1:8018/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "url_app",
+      "value": "http://127.0.0.1:8018",
       "type": "string"
     },
     {
@@ -41,7 +46,7 @@
       "name": "00 Estado",
       "item": [
         {
-          "name": "Health (público)",
+          "name": "Salud del proceso /salud (público)",
           "event": [
             {
               "listen": "test",
@@ -58,12 +63,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/health",
+              "raw": "{{url_app}}/salud",
               "host": [
-                "{{base_url}}"
+                "{{url_app}}"
               ],
               "path": [
-                "health"
+                "salud"
               ],
               "query": []
             },
@@ -73,14 +78,15 @@
           }
         },
         {
-          "name": "Ready (público; 200 o 503 según configuración)",
+          "name": "Salud de la base /salud/bd (público; 200 o 503; en producción puede restringirse)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('estado 200/503', function () { pm.expect([200, 503]).to.include(pm.response.code); });"
+                  "pm.test('estado 200/503', function () { pm.expect([200, 503]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
                 ]
               }
             }
@@ -89,17 +95,102 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/ready",
+              "raw": "{{url_app}}/salud/bd",
               "host": [
-                "{{base_url}}"
+                "{{url_app}}"
               ],
               "path": [
-                "ready"
+                "salud",
+                "bd"
               ],
               "query": []
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Perfil con rol consulta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('rol resuelto en el servidor: consulta', function () { pm.expect(pm.response.json().rol).to.eql('consulta'); });",
+                  "pm.test('solo uid, nombre, correo y rol (sin tokens)', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['correo', 'nombre', 'rol', 'uid']); });",
+                  "pm.test('Cache-Control no-store', function () { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/perfil",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "perfil"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_consulta}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Perfil con rol administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 200', function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('rol resuelto en el servidor: administrador', function () { pm.expect(pm.response.json().rol).to.eql('administrador'); });",
+                  "pm.test('solo uid, nombre, correo y rol (sin tokens)', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['correo', 'nombre', 'rol', 'uid']); });",
+                  "pm.test('Cache-Control no-store', function () { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/perfil",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "perfil"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_administrador}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
@@ -486,7 +577,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('estado 401', function () { pm.expect([401]).to.include(pm.response.code); });",
-                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('error AUTH_REQUIRED', function () { pm.expect(pm.response.json().error).to.eql('AUTH_REQUIRED'); });"
                 ]
               }
             }
@@ -518,7 +610,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('estado 401', function () { pm.expect([401]).to.include(pm.response.code); });",
-                  "pm.test('responde JSON', function () { pm.response.to.be.json; });"
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('error AUTH_INVALID', function () { pm.expect(pm.response.json().error).to.eql('AUTH_INVALID'); });"
                 ]
               }
             }
@@ -545,6 +638,39 @@
                   "type": "string"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "Perfil sin Authorization → 401 AUTH_REQUIRED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('estado 401', function () { pm.expect([401]).to.include(pm.response.code); });",
+                  "pm.test('responde JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('error AUTH_REQUIRED', function () { pm.expect(pm.response.json().error).to.eql('AUTH_REQUIRED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/perfil",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "perfil"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },

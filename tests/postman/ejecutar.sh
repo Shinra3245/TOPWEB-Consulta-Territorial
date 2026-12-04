@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# HEREDADO (backend FastAPI): la colección actual apunta a Laravel (/salud, /api/v1/perfil); para la validación vigente use tests/postman/ejecutar_laravel.sh.
 # Valida la colección Postman contra la API real con Firebase SIMULADO y PostgreSQL 17 DESECHABLE (T15).
 # Uso: PY=/ruta/venv/bin/python tests/postman/ejecutar.sh [directorio_base]   (escribe en <directorio_base>/ensayo-XXXXXX, nuevo)
 # Además, si NEWMAN=/ruta/al/newman está definido, repite las mismas tres ejecuciones con Newman real (instalarlo aislado, fuera del repositorio).

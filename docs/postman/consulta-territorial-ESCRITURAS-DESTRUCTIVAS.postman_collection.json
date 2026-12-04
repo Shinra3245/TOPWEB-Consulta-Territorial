@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Consulta Territorial · API v1 · ESCRITURAS (DESTRUCTIVA)",
-    "description": "Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. Además exige permitir_escrituras=true. NUNCA la apunte a una base con datos que importen.",
+    "description": "Generada con scripts/generar_postman.py y contrastada con las rutas Laravel (laravel/routes/api.php y web.php). Ver docs/postman/README.md. Datos ficticios; sin secretos. COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. Además exige permitir_escrituras=true. NUNCA la apunte a una base con datos que importen.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
