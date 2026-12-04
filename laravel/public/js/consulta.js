@@ -310,7 +310,8 @@ if (root) {
   function formatValor(obs) {
     if (!obs) return "Sin registro para el periodo";
     if (obs.estado === "DISPONIBLE" && obs.valor !== null && obs.valor !== undefined) {
-      return Number(obs.valor).toLocaleString("es-MX");
+      // BigInt (> 2^53) llega exacto desde parseJsonExacto; Number solo para enteros seguros.
+      return (typeof obs.valor === "bigint" ? obs.valor : Number(obs.valor)).toLocaleString("es-MX");
     }
     return "—";
   }

@@ -39,17 +39,17 @@ final class AdminController extends Controller
     ];
 
     private const INDICADOR = [
-        'clave' => ['texto:50', true, false],
+        'clave' => ['clave', true, false],
         'descripcion' => ['texto:'.E::MAX_TEXTO_LARGO, true, false],
         'unidad' => ['texto:100', true, false],
         'universo' => ['texto:'.E::MAX_TEXTO_LARGO, true, false],
     ];
 
     private const FUENTE = [
-        'codigo' => ['texto:50', true, false],
+        'codigo' => ['clave', true, false],
         'institucion' => ['texto:200', true, false],
         'titulo' => ['texto:255', true, false],
-        'enlace' => ['texto:2000', false, true],
+        'enlace' => ['enlace', false, true],
         'edicion' => ['texto:100', false, true],
         'fecha_consulta' => ['fecha', true, false],
     ];

@@ -95,6 +95,25 @@ final class EntradaAdmin
             return mb_strlen($v) > $n ? ["Máximo {$n} caracteres."] : $v;
         }
 
+        if ($tipo === 'clave') {
+            // Altas de indicador/fuente: la clave viaja en la ruta de PATCH/DELETE; "/", "%", "?", "#"
+            // o espacios la volverían inoperable (Apache rechaza %2F). Las claves existentes no se tocan.
+            $t = self::tipo('texto:50', $v);
+
+            return is_array($t) || preg_match('/^[A-Za-z0-9_.-]+$/D', $t) ? $t : ['Solo letras ASCII, dígitos, «_», «.» o «-» (sin «/» ni espacios).'];
+        }
+        if ($tipo === 'enlace') {
+            $t = self::tipo('texto:2000', $v);
+            if (is_array($t)) {
+                return $t;
+            }
+            $u = parse_url($t);
+            $esquema = strtolower((string) ($u['scheme'] ?? ''));
+
+            return $u !== false && in_array($esquema, ['http', 'https'], true) && ($u['host'] ?? '') !== '' && ! preg_match('/\s/u', $t)
+                ? $t : ['Debe ser una URL absoluta http:// o https://.'];
+        }
+
         return match ($tipo) {
             'cvegeo' => is_string($v) && preg_match('/^[0-9]{9}$/D', $v) ? $v : ['Debe tener exactamente nueve dígitos.'],
             'nota' => match (true) {

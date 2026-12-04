@@ -12,8 +12,7 @@ import {
   initFirebaseSession,
   parseFirebaseConfig,
 } from "./firebase-sesion.js";
-
-const CVEGEO_RE = /^[0-9]{9}$/;
+import { CVEGEO_RE, CLAVE_RE, enteroExacto, validarCoordenadas, patchLocalidad, enlaceSeguro } from "./admin-entrada.js";
 
 const root = document.getElementById("main-content");
 if (root) {
@@ -63,6 +62,7 @@ if (root) {
   const locLat = document.getElementById("loc-lat");
   const locLon = document.getElementById("loc-lon");
   const locPatchBtn = root.querySelector("[data-btn-loc-patch]");
+  const locBorrarCoords = document.getElementById("loc-borrar-coords");
 
   const indForm = root.querySelector("[data-form-indicador]");
   const indClave = document.getElementById("ind-clave");
@@ -93,6 +93,7 @@ if (root) {
   let activeCtrl = null;
   let opSeq = 0;
   let pendingDeleteAction = null;
+  let confirmReturnFocus = null;
 
   function clearChildren(el) {
     if (!el) return;
@@ -106,6 +107,7 @@ if (root) {
   }
 
   function setError(msg, details = null) {
+    if (msg) setStatus("");
     if (errorEl) {
       errorEl.textContent = msg || "";
       errorEl.hidden = !msg;
@@ -144,16 +146,25 @@ if (root) {
   }
 
   function hideConfirm() {
+    const abierto = confirmBox && !confirmBox.hidden;
     pendingDeleteAction = null;
     if (confirmBox) confirmBox.hidden = true;
     if (confirmText) confirmText.textContent = "—";
+    const volver = confirmReturnFocus;
+    confirmReturnFocus = null;
+    if (abierto && volver && document.contains(volver) && !volver.disabled) volver.focus();
   }
 
-  function askConfirm(message, onConfirm) {
+  function askConfirm(message, onConfirm, confirmLabel = "Confirmar baja") {
+    setStatus("");
+    setError("");
+    confirmReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     pendingDeleteAction = onConfirm;
     if (confirmText) confirmText.textContent = message;
+    if (confirmYes) confirmYes.textContent = confirmLabel;
     if (confirmBox) confirmBox.hidden = false;
-    confirmYes?.focus();
+    // Foco inicial en la opción segura: Enter no ejecuta la baja por accidente.
+    confirmNo?.focus();
   }
 
   function abortInFlight() {
@@ -471,18 +482,27 @@ if (root) {
     const notaRaw = (obsNota?.value || "").trim();
     const valorRaw = (obsValor?.value || "").trim();
 
-    if (!CVEGEO_RE.test(cvegeo) || !indicador || !fuente || !Number.isInteger(periodo)) {
+    if (!CVEGEO_RE.test(cvegeo) || !indicador || !fuente) {
       setError("Completa localidad (CVEGEO), indicador, periodo y fuente antes de enviar.");
+      return null;
+    }
+    if (!/^[0-9]{4}$/.test((obsPeriodo?.value || "").trim()) || periodo < 1900 || periodo > 2100) {
+      setError("El periodo debe ser un año entero entre 1900 y 2100.");
       return null;
     }
 
     let valor = null;
     if (estado === "DISPONIBLE") {
-      if (valorRaw === "" || !/^[0-9]+$/.test(valorRaw)) {
+      if (valorRaw === "") {
         setError("El estado DISPONIBLE exige un valor entero no negativo (0 es válido).");
         return null;
       }
-      valor = Number.parseInt(valorRaw, 10);
+      const exacto = enteroExacto(valorRaw);
+      if (exacto.error) {
+        setError(exacto.error);
+        return null;
+      }
+      valor = exacto.valor; // BigInt: se serializa como literal decimal exacto (sin pasar por Number).
     } else if (valorRaw !== "") {
       setError("Los estados no disponibles (SIN_DATO, RESERVADO, NO_APLICA) exigen valor vacío (null).");
       return null;
@@ -505,16 +525,39 @@ if (root) {
   }
 
   // Tabs accesibles
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.adminTab;
-      for (const t of tabs) {
-        const active = t.dataset.adminTab === target;
-        t.classList.toggle("is-active", active);
-        t.setAttribute("aria-selected", active ? "true" : "false");
-      }
-      for (const p of panels) {
-        p.hidden = p.dataset.adminPanel !== target;
+  function activarPestana(tab, enfocar = false) {
+    const target = tab.dataset.adminTab;
+    for (const t of tabs) {
+      const active = t.dataset.adminTab === target;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", active ? "true" : "false");
+      t.tabIndex = active ? 0 : -1;
+    }
+    for (const p of panels) {
+      p.hidden = p.dataset.adminPanel !== target;
+    }
+    // Mensajes de otra sección no deben quedar visibles en la nueva.
+    hideConfirm();
+    setStatus("");
+    setError("");
+    if (enfocar) tab.focus();
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => activarPestana(tab));
+    tab.addEventListener("keydown", (e) => {
+      const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (destino === undefined) return;
+      e.preventDefault();
+      activarPestana(tabs[(destino + tabs.length) % tabs.length], true);
+    });
+  });
+
+  if (confirmBox) {
+    confirmBox.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        hideConfirm();
       }
     });
   }
@@ -606,16 +649,13 @@ if (root) {
       setError("Completa CVEGEO (9 dígitos), nombre y municipio.");
       return null;
     }
-    if ((latRaw === "") !== (lonRaw === "")) {
-      setError("Latitud y longitud deben proporcionarse juntas o ambas vacías.");
+    const c = validarCoordenadas(latRaw, lonRaw);
+    if (c.error) {
+      setError(c.error);
       return null;
     }
-    const latitud = latRaw === "" ? null : Number(latRaw);
-    const longitud = lonRaw === "" ? null : Number(lonRaw);
-    if ((latitud !== null && Number.isNaN(latitud)) || (longitud !== null && Number.isNaN(longitud))) {
-      setError("Las coordenadas deben ser números decimales válidos.");
-      return null;
-    }
+    const latitud = c.vacias ? null : c.latitud;
+    const longitud = c.vacias ? null : c.longitud;
     return { cvegeo, body: { clave_oficial: cvegeo, nombre, municipio, latitud, longitud } };
   }
 
@@ -636,16 +676,53 @@ if (root) {
 
   if (locPatchBtn) {
     locPatchBtn.addEventListener("click", () => {
-      const built = buildLocalidadPayload();
-      if (!built) return;
-      runAdminMutation({
-        url: `${apiBase}/admin/localidades/${encodeURIComponent(built.cvegeo)}`,
+      const cvegeo = (locCvegeo?.value || "").trim();
+      if (!CVEGEO_RE.test(cvegeo)) {
+        setError("Indica la CVEGEO (9 dígitos) de la localidad a modificar.");
+        return;
+      }
+      const borrar = Boolean(locBorrarCoords?.checked);
+      const p = patchLocalidad({
+        nombre: locNombre?.value || "",
+        municipio: locMunicipio?.value || "",
+        latRaw: locLat?.value || "",
+        lonRaw: locLon?.value || "",
+        borrarCoordenadas: borrar,
+      });
+      if (p.error) {
+        setError(p.error);
+        return;
+      }
+      const enviar = () => runAdminMutation({
+        url: `${apiBase}/admin/localidades/${encodeURIComponent(cvegeo)}`,
         method: "PATCH",
-        body: { nombre: built.body.nombre, municipio: built.body.municipio, latitud: built.body.latitud, longitud: built.body.longitud },
-        successMsg: `Localidad ${built.cvegeo} actualizada.`,
+        body: p.body,
+        successMsg: `Localidad ${cvegeo} actualizada.`,
         reloadCatalogs: true,
       });
+      if (borrar) {
+        askConfirm(`¿Borrar latitud y longitud de la localidad ${cvegeo}? Quedará «Sin coordenadas».`, () => {
+          if (locBorrarCoords) locBorrarCoords.checked = false;
+          enviar();
+        }, "Confirmar borrado de coordenadas");
+        return;
+      }
+      enviar();
     });
+  }
+
+  /** PATCH: envía solo campos con contenido; un campo vacío NO borra el valor guardado. */
+  function soloConContenido(campos) {
+    const body = {};
+    for (const [k, el] of Object.entries(campos)) {
+      const v = (el?.value || "").trim();
+      if (v !== "") body[k] = v;
+    }
+    if (Object.keys(body).length === 0) {
+      setError("Escribe al menos un campo a modificar (los vacíos se conservan).");
+      return null;
+    }
+    return body;
   }
 
   function buildIndicadorPayload() {
@@ -655,6 +732,10 @@ if (root) {
     const universo = (indUniverso?.value || "").trim();
     if (!clave || !descripcion || !unidad || !universo) {
       setError("Completa clave, descripción, unidad y universo del indicador.");
+      return null;
+    }
+    if (!CLAVE_RE.test(clave)) {
+      setError("La clave solo admite letras, dígitos, «_», «.» o «-» (sin «/» ni espacios), hasta 50 caracteres.");
       return null;
     }
     return { clave, body: { clave, descripcion, unidad, universo } };
@@ -677,13 +758,18 @@ if (root) {
 
   if (indPatchBtn) {
     indPatchBtn.addEventListener("click", () => {
-      const built = buildIndicadorPayload();
-      if (!built) return;
+      const clave = (indClave?.value || "").trim();
+      if (!clave) {
+        setError("Indica la clave del indicador a modificar.");
+        return;
+      }
+      const body = soloConContenido({ descripcion: indDescripcion, unidad: indUnidad, universo: indUniverso });
+      if (!body) return;
       runAdminMutation({
-        url: `${apiBase}/admin/indicadores/${encodeURIComponent(built.clave)}`,
+        url: `${apiBase}/admin/indicadores/${encodeURIComponent(clave)}`,
         method: "PATCH",
-        body: { descripcion: built.body.descripcion, unidad: built.body.unidad, universo: built.body.universo },
-        successMsg: `Indicador ${built.clave} actualizado.`,
+        body,
+        successMsg: `Indicador ${clave} actualizado.`,
         reloadCatalogs: true,
       });
     });
@@ -700,13 +786,22 @@ if (root) {
       setError("Completa código, institución, título y fecha de consulta de la fuente.");
       return null;
     }
+    if (!CLAVE_RE.test(codigo)) {
+      setError("El código solo admite letras, dígitos, «_», «.» o «-» (sin «/» ni espacios), hasta 50 caracteres.");
+      return null;
+    }
+    const enlace = enlaceSeguro(enlaceRaw);
+    if (enlace.error) {
+      setError(enlace.error);
+      return null;
+    }
     return {
       codigo,
       body: {
         codigo,
         institucion,
         titulo,
-        enlace: enlaceRaw === "" ? null : enlaceRaw,
+        enlace: enlace.valor,
         edicion: edicionRaw === "" ? null : edicionRaw,
         fecha_consulta,
       },
@@ -730,19 +825,22 @@ if (root) {
 
   if (fuePatchBtn) {
     fuePatchBtn.addEventListener("click", () => {
-      const built = buildFuentePayload();
-      if (!built) return;
+      const codigo = (fueCodigo?.value || "").trim();
+      if (!codigo) {
+        setError("Indica el código de la fuente a modificar.");
+        return;
+      }
+      if ((fueEnlace?.value || "").trim() !== "" && enlaceSeguro(fueEnlace.value).error) {
+        setError(enlaceSeguro(fueEnlace.value).error);
+        return;
+      }
+      const body = soloConContenido({ institucion: fueInstitucion, titulo: fueTitulo, enlace: fueEnlace, edicion: fueEdicion, fecha_consulta: fueFecha });
+      if (!body) return;
       runAdminMutation({
-        url: `${apiBase}/admin/fuentes/${encodeURIComponent(built.codigo)}`,
+        url: `${apiBase}/admin/fuentes/${encodeURIComponent(codigo)}`,
         method: "PATCH",
-        body: {
-          institucion: built.body.institucion,
-          titulo: built.body.titulo,
-          enlace: built.body.enlace,
-          edicion: built.body.edicion,
-          fecha_consulta: built.body.fecha_consulta,
-        },
-        successMsg: `Fuente ${built.codigo} actualizada.`,
+        body,
+        successMsg: `Fuente ${codigo} actualizada.`,
         reloadCatalogs: true,
       });
     });
