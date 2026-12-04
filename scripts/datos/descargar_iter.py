@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Callable
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -57,17 +57,49 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def descargar(opener: Callable = urllib.request.urlopen) -> tuple[bytes, str, str]:
+def _validar_url_oficial(url: str) -> None:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        port = parsed.port
+    except ValueError as error:
+        raise LoteInvalido("La redirección contiene una URL inválida.") from error
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in {"inegi.org.mx", "www.inegi.org.mx"}
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise LoteInvalido("La solicitud o redirección sale del dominio oficial HTTPS del INEGI.")
+
+
+class RedireccionINEGI(urllib.request.HTTPRedirectHandler):
+    """Valida cada destino de redirección antes de que urllib lo solicite."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validar_url_oficial(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _abrir_url_oficial(request, timeout: int):
+    opener = urllib.request.build_opener(RedireccionINEGI())
+    return opener.open(request, timeout=timeout)
+
+
+def descargar(opener: Callable | None = None) -> tuple[bytes, str, str]:
+    _validar_url_oficial(URL_OFICIAL)
     request = urllib.request.Request(URL_OFICIAL, headers={"User-Agent": "TOPWEB-Consulta-Territorial/1.0"})
     try:
-        response = opener(request, timeout=30)
+        response = (opener or _abrir_url_oficial)(request, timeout=30)
         with response:
             if getattr(response, "status", 200) != 200:
                 raise LoteInvalido(f"INEGI respondió HTTP {response.status}.")
             final_url = response.geturl()
-            parsed = urllib.parse.urlparse(final_url)
-            if parsed.scheme != "https" or parsed.hostname not in {"inegi.org.mx", "www.inegi.org.mx"}:
-                raise LoteInvalido("La respuesta redirigió fuera del dominio oficial HTTPS del INEGI.")
+            try:
+                _validar_url_oficial(final_url)
+            except LoteInvalido as error:
+                raise LoteInvalido("La respuesta redirigió fuera del dominio oficial HTTPS del INEGI.") from error
+
             media_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
             if media_type not in TIPOS_ZIP:
                 raise LoteInvalido(f"Tipo de contenido inesperado: {media_type or 'ausente'}.")
@@ -78,7 +110,10 @@ def descargar(opener: Callable = urllib.request.urlopen) -> tuple[bytes, str, st
 
 def _leer_respuesta(response) -> bytes:
     declarado = response.headers.get("Content-Length")
-    if declarado:
+    if declarado is not None:
+        declarado = declarado.strip()
+        if not declarado or not all("0" <= char <= "9" for char in declarado):
+            raise LoteInvalido("INEGI devolvió un Content-Length inválido.")
         try:
             longitud = int(declarado)
         except ValueError as error:
@@ -99,7 +134,7 @@ def _leer_respuesta(response) -> bytes:
     return b"".join(chunks)
 
 
-def validar_zip(data: bytes, expected_sha256: str = SHA256_ESPERADO) -> dict[str, str]:
+def validar_zip(data: bytes, expected_sha256: str = SHA256_ESPERADO) -> dict:
     actual = sha256(data)
     if actual != expected_sha256:
         raise LoteInvalido(f"SHA-256 inesperado ({actual}); no se preparó el lote.")
@@ -116,16 +151,28 @@ def validar_zip(data: bytes, expected_sha256: str = SHA256_ESPERADO) -> dict[str
             }
     except (zipfile.BadZipFile, OSError, RuntimeError) as error:
         raise LoteInvalido(f"El archivo descargado no es un ZIP válido: {error}.") from error
-    return {"sha256": actual, **miembros}
+    return {"sha256": actual, "members": miembros}
 
 
 def _validar_limites_zip(infos: list[zipfile.ZipInfo]) -> None:
     if not infos or len(infos) > MAX_MIEMBROS:
         raise LoteInvalido(f"El ZIP debe contener entre 1 y {MAX_MIEMBROS} miembros.")
     total = 0
+    names: set[str] = set()
     for info in infos:
-        path = PurePosixPath(info.filename.replace("\\", "/"))
-        if path.is_absolute() or ".." in path.parts or info.filename.startswith(("/", "\\")):
+        normalized = info.filename.replace("\\", "/")
+        path = PurePosixPath(normalized)
+        windows_path = PureWindowsPath(info.filename)
+        if path.as_posix() in names:
+            raise LoteInvalido(f"Miembro ZIP duplicado: {info.filename}.")
+        names.add(path.as_posix())
+        if (
+            path.is_absolute()
+            or windows_path.is_absolute()
+            or bool(windows_path.drive)
+            or ".." in path.parts
+            or info.filename.startswith(("/", "\\"))
+        ):
             raise LoteInvalido(f"Ruta insegura dentro del ZIP: {info.filename}.")
         if info.flag_bits & 1:
             raise LoteInvalido(f"No se aceptan miembros cifrados: {info.filename}.")
@@ -168,14 +215,29 @@ def _conteo_csv(path: Path, columnas: list[str], claves: bool = False) -> tuple[
     return len(rows), len({row["clave_localidad"] for row in rows}) if claves else 0
 
 
-def _revision_git() -> str:
-    result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=RAIZ, capture_output=True, text=True, check=False)
-    return result.stdout.strip() if result.returncode == 0 else "UNKNOWN"
+def _estado_git() -> tuple[str, bool | None]:
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    estado = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=normal"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    revision_git = revision.stdout.strip() if revision.returncode == 0 else "UNKNOWN"
+    git_dirty = bool(estado.stdout.strip()) if estado.returncode == 0 else None
+    return revision_git, git_dirty
 
 
 def preparar_lote(
     destino: Path,
-    opener: Callable = urllib.request.urlopen,
+    opener: Callable | None = None,
     expected_sha256: str = SHA256_ESPERADO,
     validator: Callable = _ejecutar_validadores,
     catalogo: Path = CATALOGO,
@@ -227,6 +289,7 @@ def _crear_manifiesto(
     zip_info: dict[str, str], final_url: str, media_type: str, archive: bytes,
     catalogo: Path, coordenadas: Path, observations: int, localities: int, coordinates: int,
 ) -> dict:
+    revision, git_dirty = _estado_git()
     return {
         "source_id": "INEGI_CENSO_2020",
         "publisher": "Instituto Nacional de Estadística y Geografía (INEGI)",
@@ -241,16 +304,29 @@ def _crear_manifiesto(
         "license_or_terms": "https://www.inegi.org.mx/inegi/terminos.html",
         "source_sha256": zip_info["sha256"],
         "source_bytes": len(archive),
-        "members": zip_info,
+        "zip_members": zip_info["members"],
         "methodology": [
             "scripts/datos/validar_iter.py: contrasta el CSV canónico de 8 columnas con ITER y deriva coordenadas.",
             "scripts/datos/verificar_diccionario_iter.py: comprueba descripciones, universos y metadatos.",
             "Las coordenadas derivadas deben coincidir byte por byte con el archivo versionado.",
         ],
-        "git_revision": _revision_git(),
+        "git_revision": revision,
+        "git_dirty": git_dirty,
         "outputs": [
-            {"path": catalogo.name, "sha256": _sha256_file(catalogo), "rows": observations, "columns": COLUMNAS_OBSERVACIONES},
-            {"path": coordenadas.name, "sha256": _sha256_file(coordenadas), "rows": coordinates, "columns": COLUMNAS_COORDENADAS},
+            {
+                "path": catalogo.name,
+                "sha256": _sha256_file(catalogo),
+                "rows": observations,
+                "columns": COLUMNAS_OBSERVACIONES,
+                "origin": "copied_from_versioned_t02",
+            },
+            {
+                "path": coordenadas.name,
+                "sha256": _sha256_file(coordenadas),
+                "rows": coordinates,
+                "columns": COLUMNAS_COORDENADAS,
+                "origin": "derived_from_iter_zip",
+            },
         ],
         "locality_count": localities,
         "warnings": [],

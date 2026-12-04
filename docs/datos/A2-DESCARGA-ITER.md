@@ -24,14 +24,17 @@ lote-iter-celaya-2020/
 └── manifest.json
 ```
 
-El catálogo de observaciones se copia sin editar desde el CSV T02 de ocho columnas. Las coordenadas se vuelven a derivar del ZIP mediante `scripts/datos/validar_iter.py` y deben coincidir byte por byte con el CSV versionado. `scripts/datos/verificar_diccionario_iter.py` contrasta descripciones, universos, edición y metadatos. El manifiesto conserva URL oficial, fecha real de descarga, periodo, edición, archivo, MIME, SHA-256, miembros ZIP, hashes/schemas de las salidas y revisión de código.
+El catálogo de observaciones se **copia sin editar** desde el CSV T02 versionado y el validador lo contrasta con ITER; el comando no lo regenera. Las coordenadas sí se derivan del ZIP mediante `scripts/datos/validar_iter.py` y deben coincidir byte por byte con el CSV versionado. `scripts/datos/verificar_diccionario_iter.py` contrasta descripciones, universos, edición y metadatos.
+
+`manifest.json` registra por separado `source_sha256` (hash del ZIP) y `zip_members` (nombres de los miembros esperados). Cada salida contiene su propio hash, esquema, filas y `origin`: `copied_from_versioned_t02` para observaciones o `derived_from_iter_zip` para coordenadas. `git_revision` registra el commit y `git_dirty` indica si el árbol tenía cambios (`true`, `false` o `null` si Git no pudo determinarlo).
 
 ## Protección y límites
 
 - URL y hash permitidos están fijados en el código; no se admite una URL arbitraria.
-- Solo HTTPS en `inegi.org.mx` o `www.inegi.org.mx`, con MIME ZIP esperado, máximo 16 MiB descargados y SHA-256 T02 exacto. Un cambio oficial exige revisión humana y actualización explícita del inventario/código.
-- El ZIP se inspecciona en memoria, se valida CRC y estructura, con tope de 32 miembros y 64 MiB expandidos. No se extrae al sistema de archivos, no se siguen rutas del ZIP y se rechazan entradas cifradas o con rutas/compresión sospechosas.
-- La salida se construye en una carpeta temporal hermana y se publica al final mediante renombre. No se realizan escrituras en la base ni se alteran los CSV versionados.
+- Solo HTTPS en `inegi.org.mx` o `www.inegi.org.mx`, puertos estándar, con MIME ZIP esperado, máximo 16 MiB descargados y SHA-256 T02 exacto. Cada salto de redirección se valida antes de conectarse: redirecciones a HTTP, a otros hosts o puertos se rechazan. `Content-Length` debe ser un entero válido, estar dentro del límite y coincidir con bytes recibidos.
+- El ZIP se inspecciona en memoria y se valida CRC y estructura; rechaza nombres duplicados, rutas POSIX/Windows inseguras y miembros cifrados. Límites: 32 miembros, 64 MiB expandidos y razón de compresión máxima 100:1. No se extrae al sistema de archivos.
+- En sistemas POSIX, staging y carpeta final se crean con permisos de directorio `0700` (solo la cuenta propietaria). La carpeta destino debe ser nueva y nunca se sobrescribe. La salida se construye en una carpeta temporal hermana y se publica al final mediante renombre.
+- El manifiesto diferencia el CSV T02 copiado de las coordenadas derivadas. No se realizan escrituras en la base ni se alteran los CSV versionados.
 - Los límites de descarga y ZIP son protecciones locales de A2; no cambian los límites provisionales del importador CSV administrativo.
 
-Las pruebas usan ZIPs pequeños generados en memoria con contenido ficticio; no incorporan microdatos oficiales. La descarga real se comprueba por separado. El resultado de A2 no es aprobación de T02 ni autorización para cargar el lote.
+Las pruebas cubren redirecciones HTTP/fuera de dominio, longitud de respuesta, MIME incorrecto, tamaño excedido, hash distinto, ZIP corrupto, rutas inseguras, duplicados, cifrado, límites y ausencia de publicación parcial. Usan ZIPs pequeños ficticios y no incorporan microdatos oficiales. La descarga real se comprueba por separado. El resultado de A2 no es aprobación de T02 ni autorización para cargar el lote.
