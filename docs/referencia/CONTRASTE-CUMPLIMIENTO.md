@@ -26,7 +26,7 @@ Leyenda: **Cumplido documentalmente**, **Implementado**, **Parcial** y **Pendien
 | Pruebas funcionales | Parcial | Navegador local, tokens simulados y autenticación Firebase real local reportados. Falta recorrido real completo hospedado con personas. |
 | Rendimiento | Pendiente de evidencia Laravel | Ensayo previo corresponde a otra implementación; no trasladarlo como cumplimiento del Laravel desplegado. |
 | Seguridad | Parcial | Roles, validación, límites, CSP, HSTS, secreto de origen y manejo de logs. Faltan roles reales hospedados y cierre TLS pooler–BD. |
-| Herramientas de pruebas | Parcial | PHPUnit, herramientas de navegador y Postman/Newman previos disponibles. Actualizar colección y evidencias para Laravel. Los ejemplos docentes no obligan a usar todos los frameworks citados. |
+| Herramientas de pruebas | Parcial | PHPUnit, herramientas de navegador y Postman/Newman. Colección regenerada contra rutas Laravel y ejecutada con Newman 6.2.3 contra Laravel local (PostgreSQL desechable, tokens simulados; ver `docs/postman/README.md`). Falta Postman GUI y ejecución hospedada. Los ejemplos docentes no obligan a usar todos los frameworks citados. |
 | Corrección de errores | Parcial | PR contienen correcciones y regresiones. Consolidar registro de incidencias y resultados repetidos. |
 | Despliegue | Parcial | Servicio aislado Live en `1aa5f1a`, salud y BD 200 vía Cloudflare según verificación reportada. Falta aceptación del recorrido público completo. |
 | Configuración e integraciones | Parcial | Configuradas las cuatro plataformas y migraciones/dataset inicial. Cifrado interno pooler–BD y cierre operativo pendientes. |
@@ -44,7 +44,7 @@ Leyenda: **Cumplido documentalmente**, **Implementado**, **Parcial** y **Pendien
 | RF-05 PDF | Implementado; aceptación pendiente | Individual/comparativo y descarga; pruebas locales con límites. | Descargar desde la nube y contrastar con consulta visible, fuentes y faltantes. |
 | RF-06 administración | Implementado; aceptación pendiente | Formularios, CRUD y autorización del servidor. | Operación autorizada de administrador real y rechazo de consulta en entorno hospedado. |
 | RF-07 CSV | Implementado; decisión/evidencia pendiente | Columnas, claves, tipos, duplicados, periodos y rechazo atómico. | Prueba hospedada controlada, cerrar límites provisionales y conciliar cualquier texto documental sobre guardar válidos frente a rechazo de todo el lote. |
-| RF-08 API/Postman | Parcial | API JSON y códigos implementados. | Colección validada contra Laravel y revisión de formas/códigos reales; la colección del backend anterior no basta. |
+| RF-08 API/Postman | Parcial | API JSON y códigos implementados. Colección cubre las 21 rutas `/api/v1` (incluido `/perfil`) y `/salud`, `/salud/bd`; Newman 6.2.3 contra Laravel local en `d0a6631`: lectura 19 peticiones/47 aserciones/0 fallos, destructiva sin permiso 0 enviadas, con permiso 22/38/0 y base restaurada (20/3/2/60). | Firebase real y entorno hospedado no probados con la colección; importación en Postman GUI; revisión fina de formas JSON (las aserciones comprueban estado, JSON/PDF, perfil y códigos 401). |
 
 ## 3. Metas no funcionales de la propuesta
 

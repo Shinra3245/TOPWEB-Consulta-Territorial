@@ -1,4 +1,4 @@
-"""T15: estructura de la colección Postman, ausencia de secretos, cobertura del OpenAPI y compuerta de escrituras."""
+"""T15: estructura de la colección Postman, ausencia de secretos, cobertura de las rutas Laravel (y del OpenAPI heredado) y compuerta de escrituras."""
 import json
 import os
 import re
@@ -75,15 +75,54 @@ def test_ningun_archivo_contiene_credenciales():
     assert not re.search(r"BEGIN [A-Z ]*PRIVATE KEY|postgres(ql)?://[^\s/]*:[^\s@]+@|AIza[0-9A-Za-z_-]{20,}", texto)
 
 
-def test_cubre_todas_las_operaciones_del_openapi_con_rutas_y_metodos_reales():
-    ops = {o["operationId"]: (m.upper(), p) for p, v in API["paths"].items() for m, o in v.items() if isinstance(o, dict) and "operationId" in o}
+def _rutas_laravel():
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    try:
+        import generar_postman
+    finally:
+        sys.path.pop(0)
+    return generar_postman.rutas_laravel()
+
+
+def _ruta_completa(it):
+    host = it["request"]["url"]["host"][0]
+    ruta = "/" + "/".join(it["request"]["url"]["path"])
+    return ruta if host == "{{url_app}}" else "/api/v1" + ruta
+
+
+def test_cubre_todas_las_rutas_laravel_con_metodos_reales():
+    rutas = _rutas_laravel()
+    assert ("GET", "/api/v1/perfil") in rutas and ("GET", "/salud") in rutas and ("GET", "/salud/bd") in rutas
+    assert len([r for r in rutas if r[1].startswith("/api/v1/")]) == 21
     vistas = set()
     for it in [*hojas(COL["item"]), *hojas(ESC["item"])]:
-        met, ruta = it["request"]["method"], "/" + "/".join(it["request"]["url"]["path"])
-        coincide = [op for op, (m, p) in ops.items() if m == met and re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", p), re.sub(r"\{\{[^}]+\}\}", "x", ruta))]
-        assert coincide, f"{met} {ruta} no existe en el OpenAPI"
-        vistas.update(coincide)
-    assert vistas == set(ops), sorted(set(ops) - vistas)
+        met, ruta = it["request"]["method"], re.sub(r"\{\{[^}]+\}\}", "x", _ruta_completa(it))
+        coincide = {(m, p) for m, p in rutas if m == met and re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", p), ruta)}
+        assert coincide, f"{met} {ruta} no existe en laravel/routes"
+        vistas |= coincide
+    assert vistas == rutas, sorted(rutas - vistas)
+
+
+def test_no_pide_sondas_fastapi_y_cubre_el_openapi_que_laravel_conserva():
+    ops = {o["operationId"]: (m.upper(), p) for p, v in API["paths"].items() for m, o in v.items() if isinstance(o, dict) and "operationId" in o}
+    pedidas = {(it["request"]["method"], "/" + "/".join(it["request"]["url"]["path"])) for it in [*hojas(COL["item"]), *hojas(ESC["item"])]}
+    assert not {p for _, p in pedidas} & {"/health", "/ready"}
+    for op, (m, p) in ops.items():
+        if op in ("getHealth", "getReady"):
+            continue
+        patron = re.sub(r"\{[^}]+\}", "[^/]+", p)
+        assert any(mm == m and re.fullmatch(patron, re.sub(r"\{\{[^}]+\}\}", "x", pp)) for mm, pp in pedidas), op
+
+
+def test_perfil_comprueba_rol_de_servidor_sin_tokens_y_401():
+    perfiles = [it for it in hojas(COL["item"]) if it["request"]["url"]["path"] == ["perfil"]]
+    assert len(perfiles) == 3
+    guiones = {it["request"]["auth"].get("bearer", [{"value": None}])[0]["value"]: esperados(it) for it in perfiles}
+    for tok, rol in (("{{token_consulta}}", "consulta"), ("{{token_administrador}}", "administrador")):
+        estados, guion = guiones[tok]
+        assert estados == [200] and f"to.eql('{rol}')" in guion and "no-store" in guion and "'uid'" in guion
+    estados, guion = guiones[None]
+    assert estados == [401] and "AUTH_REQUIRED" in guion
 
 
 def test_sin_cuerpos_con_secretos_y_auth_por_variables():
@@ -107,10 +146,14 @@ def test_la_coleccion_versionada_coincide_con_el_generador():
     assert p.returncode == 0, p.stdout
 
 
-@pytest.mark.skipif(os.environ.get("TOPWEB_PRUEBAS_DOCKER") != "1", reason="usa Docker (PostgreSQL desechable); activar con TOPWEB_PRUEBAS_DOCKER=1")
-def test_ejecucion_real_contra_api_local_con_tokens_simulados(tmp_path):
-    p = subprocess.run([str(RAIZ / "tests/postman/ejecutar.sh"), str(tmp_path)], capture_output=True, text=True, timeout=300, env={**os.environ, "PY": sys.executable})
-    assert p.returncode == 0, p.stdout[-800:]
-    assert p.stdout.count('"fallidas": []') == 3
-    assert '"ejecutadas": 0, "omitidas": 22' in p.stdout  # sin permiso, la destructiva no ejecuta nada
-    assert "20,3,2,60" in p.stdout  # tras las escrituras ficticias y su limpieza, la base queda como estaba
+@pytest.mark.skipif(not (os.environ.get("TOPWEB_PRUEBAS_DOCKER") == "1" and os.environ.get("NEWMAN")),
+                    reason="usa Docker (PostgreSQL desechable), Newman aislado y laravel/vendor; activar con TOPWEB_PRUEBAS_DOCKER=1 NEWMAN=... [PHP_IMAGEN=...]")
+def test_newman_real_contra_laravel_con_tokens_simulados(tmp_path):
+    p = subprocess.run([str(RAIZ / "tests/postman/ejecutar_laravel.sh"), str(tmp_path)], capture_output=True, text=True, timeout=600,
+                       env={**os.environ, "PY": sys.executable})
+    assert p.returncode == 0, p.stdout[-1500:] + p.stderr[-800:]
+    assert p.stdout.count('"aserciones_fallidas": 0, "fallos": []') == 3
+    assert '"peticiones_enviadas": 0, "items": 22' in p.stdout  # sin permiso, la destructiva no envía nada
+    assert '"peticiones_enviadas": 22, "items": 22' in p.stdout
+    assert "conteos finales: 20,3,2,60" in p.stdout and "base igual que al inicio" in p.stdout
+    assert not list(tmp_path.rglob("tokens.json")) and not list(tmp_path.rglob("env-*.json")) and not list(tmp_path.rglob("newman-*.json"))

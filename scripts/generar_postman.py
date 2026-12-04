@@ -1,9 +1,12 @@
-"""Genera la colección Postman v2.1 y el entorno de plantilla a partir del OpenAPI real (docs/contratos/openapi-v1.yaml).
+"""Genera la colección Postman v2.1 y el entorno de plantilla contra las rutas REALES de Laravel (laravel/routes/api.php y web.php).
 
 Uso: python -I scripts/generar_postman.py [--comprobar]   (--comprobar falla si los archivos versionados no coinciden con lo generado)
-Las rutas, los métodos y la cobertura salen del OpenAPI; los cuerpos de ejemplo son FICTICIOS. Sin secretos: los tokens son variables vacías.
+Cobertura: cada ruta de laravel/routes/api.php (/api/v1) y las sondas /salud y /salud/bd de web.php tienen al menos una petición, y cada
+petición corresponde a una ruta Laravel con su método. El OpenAPI (docs/contratos/openapi-v1.yaml, heredado de FastAPI) se sigue
+contrastando para las operaciones que Laravel conserva. Los cuerpos de ejemplo son FICTICIOS. Sin secretos: los tokens son variables vacías.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -11,6 +14,12 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parent.parent
 OPENAPI = RAIZ / "docs/contratos/openapi-v1.yaml"
+RUTAS_API = RAIZ / "laravel/routes/api.php"
+RUTAS_WEB = RAIZ / "laravel/routes/web.php"
+# Operaciones del OpenAPI heredado que Laravel NO expone (sus sondas son /salud y /salud/bd, fuera de /api/v1).
+OPENAPI_SIN_LARAVEL = {"getHealth", "getReady"}
+# Operaciones propias de Laravel que el OpenAPI heredado no describe: (método, ruta Laravel).
+SOLO_LARAVEL = {"getPerfil": ("GET", "/api/v1/perfil"), "getSalud": ("GET", "/salud"), "getSaludBd": ("GET", "/salud/bd")}
 SALIDA = RAIZ / "docs/postman"
 COLECCION = SALIDA / "consulta-territorial.postman_collection.json"
 ENTORNO = SALIDA / "consulta-territorial-local.postman_environment.json"
@@ -39,8 +48,10 @@ def r(carpeta, nombre, op, rol, esperado, ruta, query=None, cuerpo=None, escritu
 
 C5B = "05b Rechazos esperados con POST (no escriben)"
 C0, C1, C2, C3, C4, C5 = "00 Estado", "01 Lectura", "02 Fichas PDF", "03 Administración (escrituras)", "04 Importación CSV (escrituras)", "05 Errores esperados"
-r(C0, "Health (público)", "getHealth", None, 200, "/health")
-r(C0, "Ready (público; 200 o 503 según configuración)", "getReady", None, (200, 503), "/ready")
+r(C0, "Salud del proceso /salud (público)", "getSalud", None, 200, "/salud")
+r(C0, "Salud de la base /salud/bd (público; 200 o 503; en producción puede restringirse)", "getSaludBd", None, (200, 503), "/salud/bd")
+r(C0, "Perfil con rol consulta", "getPerfil", "consulta", 200, "/perfil")
+r(C0, "Perfil con rol administrador", "getPerfil", "administrador", 200, "/perfil")
 r(C1, "Listar localidades", "listLocalidades", "consulta", 200, "/localidades")
 r(C1, "Buscar localidades (?q=)", "listLocalidades", "consulta", 200, "/localidades", {"q": "Celaya"})
 r(C1, "Detalle de localidad", "getLocalidad", "consulta", 200, "/localidades/{{cvegeo_a}}", {"periodo": "{{periodo}}"})
@@ -75,6 +86,7 @@ r(C4, "Limpieza: borrar indicador ficticio", "deleteIndicador", A, 204, "/admin/
 r(C4, "Limpieza: borrar fuente ficticia", "deleteFuente", A, 204, "/admin/fuentes/FUENTE_FICTICIA", escritura=True)
 r(C5, "Sin Authorization → 401 AUTH_REQUIRED", "listLocalidades", None, 401, "/localidades")
 r(C5, "Token inválido → 401 AUTH_INVALID", "listLocalidades", "invalido", 401, "/localidades")
+r(C5, "Perfil sin Authorization → 401 AUTH_REQUIRED", "getPerfil", None, 401, "/perfil")
 r(C5B, "Rol consulta en /admin → 403 FORBIDDEN (no escribe)", "createLocalidad", "consulta", 403, "/admin/localidades", cuerpo=LOC)
 r(C5, "Localidad inexistente → 404", "getLocalidad", "consulta", 404, "/localidades/999999999", {"periodo": "{{periodo}}"})
 r(C5, "CVEGEO inválido → 422", "getLocalidad", "consulta", 422, "/localidades/abc")
@@ -86,12 +98,50 @@ r(C5B, "CSV con tipo no admitido → 415 (no escribe)", "importObservaciones", A
   texto="no es un archivo")
 
 
+def rutas_laravel():
+    """(MÉTODO, ruta completa) de api.php (prefijo /api/v1, grupo admin con /admin) y de web.php (solo las sondas /salud*)."""
+    rutas = set()
+    prefijo = ""
+    for linea in RUTAS_API.read_text(encoding="utf-8").splitlines():
+        if "->group(" in linea:
+            prefijo = "/admin" if "prefix('admin')" in linea else ""
+        m = re.search(r"Route::(get|post|patch|put|delete)\('([^']+)'", linea)
+        if m:
+            rutas.add((m.group(1).upper(), "/api/v1" + prefijo + m.group(2)))
+    for m in re.finditer(r"Route::get\('(/salud[^']*)'", RUTAS_WEB.read_text(encoding="utf-8")):
+        rutas.add(("GET", m.group(1)))
+    return rutas
+
+
+def _completa(x):
+    return x["ruta"] if x["op"] in ("getSalud", "getSaludBd") else "/api/v1" + x["ruta"]
+
+
+def comprobar_cobertura(ops):
+    """Falla si alguna ruta Laravel queda sin petición o alguna petición no corresponde a una ruta Laravel con su método."""
+    rutas = rutas_laravel()
+    assert len(rutas) >= 23, f"se esperaban al menos 21 rutas /api/v1 y 2 sondas; hay {len(rutas)}"
+    vistas = set()
+    for x in R:
+        metodo = ops[x["op"]][0]
+        concreta = re.sub(r"\{\{[^}]+\}\}", "x", _completa(x))
+        coincide = [(m, p) for m, p in rutas if m == metodo and re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", p), concreta)]
+        assert coincide, f"{metodo} {_completa(x)} no existe en las rutas Laravel ({x['nombre']})"
+        vistas.update(coincide)
+    faltan = rutas - vistas
+    assert not faltan, f"rutas Laravel sin petición: {sorted(faltan)}"
+    return rutas
+
+
 def construir(destructiva):
     api = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))
     ops = {o["operationId"]: (m.upper(), p) for p, v in api["paths"].items() for m, o in v.items() if isinstance(o, dict) and "operationId" in o}
     cubiertas = {x["op"] for x in R}
-    faltan = set(ops) - cubiertas
-    assert not faltan, f"operaciones del OpenAPI sin petición: {sorted(faltan)}"
+    faltan = set(ops) - OPENAPI_SIN_LARAVEL - cubiertas
+    assert not faltan, f"operaciones del OpenAPI que Laravel conserva sin petición: {sorted(faltan)}"
+    assert not (cubiertas & OPENAPI_SIN_LARAVEL), "la colección no debe pedir /health ni /ready: Laravel no los expone"
+    ops.update(SOLO_LARAVEL)
+    comprobar_cobertura(ops)
     for x in R:
         assert (ops[x["op"]][0] != "GET") == x["escritura"], x["nombre"]  # todo mutador va a la colección destructiva y con compuerta
     carpetas = {}
@@ -99,7 +149,7 @@ def construir(destructiva):
         metodo, plantilla = ops[x["op"]]
         if (metodo != "GET") != destructiva:
             continue
-        patron = plantilla.split("{")[0]
+        patron = plantilla.split("{")[0].removeprefix("/api/v1")
         assert x["ruta"].startswith(patron.rstrip("/")) , (x["nombre"], plantilla)
         esperado = [x["esperado"]] if isinstance(x["esperado"], int) else list(x["esperado"])
         eventos = []
@@ -108,12 +158,22 @@ def construir(destructiva):
         pruebas = [f"pm.test('estado {'/'.join(map(str, esperado))}', function () {{ pm.expect({esperado}).to.include(pm.response.code); }});"]
         if x["op"] in ("getFichaLocalidad", "getFichaComparacion") and x["esperado"] == 200:
             pruebas.append("pm.test('es un PDF', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });")
-        elif x["esperado"] not in (204,) and x["op"] != "getReady":
+        elif x["esperado"] not in (204,):
             pruebas.append("pm.test('responde JSON', function () { pm.response.to.be.json; });")
+        if x["op"] == "getPerfil" and x["esperado"] == 200:
+            pruebas += [
+                f"pm.test('rol resuelto en el servidor: {x['rol']}', function () {{ pm.expect(pm.response.json().rol).to.eql('{x['rol']}'); }});",
+                "pm.test('solo uid, nombre, correo y rol (sin tokens)', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['correo', 'nombre', 'rol', 'uid']); });",
+                "pm.test('Cache-Control no-store', function () { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+            ]
+        if x["esperado"] == 401:
+            codigo = "AUTH_INVALID" if x["rol"] == "invalido" else "AUTH_REQUIRED"
+            pruebas.append(f"pm.test('error {codigo}', function () {{ pm.expect(pm.response.json().error).to.eql('{codigo}'); }});")
         eventos.append({"listen": "test", "script": {"type": "text/javascript", "exec": pruebas}})
-        url = "{{base_url}}" + x["ruta"]
+        host = "{{url_app}}" if x["op"] in ("getSalud", "getSaludBd") else "{{base_url}}"
+        url = host + x["ruta"]
         req = {"method": metodo, "header": [], "url": {"raw": url + ("?" + "&".join(f"{k}={v}" for k, v in x["query"].items()) if x["query"] else ""),
-               "host": ["{{base_url}}"], "path": [s for s in x["ruta"].split("/") if s],
+               "host": [host], "path": [s for s in x["ruta"].split("/") if s],
                "query": [{"key": k, "value": v} for k, v in x["query"].items()]}}
         if x["rol"] is None:
             req["auth"] = {"type": "noauth"}
@@ -129,13 +189,16 @@ def construir(destructiva):
             req["body"] = {"mode": "formdata", "formdata": [{"key": "archivo", "type": "text", "value": x["texto"], "contentType": "text/plain"}]}
         carpetas.setdefault(x["carpeta"], []).append({"name": x["nombre"], "event": eventos, "request": req})
     base = "" if destructiva else "http://127.0.0.1:8018/api/v1"
-    var = [{"key": "base_url", "value": base, "type": "string"},
+    var = [{"key": "base_url", "value": base, "type": "string"}]
+    if not destructiva:
+        var.append({"key": "url_app", "value": "http://127.0.0.1:8018", "type": "string"})
+    var += [
            {"key": "cvegeo_a", "value": "110070001", "type": "string"}, {"key": "cvegeo_b", "value": "110070143", "type": "string"},
            {"key": "periodo", "value": "2020", "type": "string"}]
     if destructiva:
         var.append({"key": "permitir_escrituras", "value": "false", "type": "string"})
     var += [{"key": "token_consulta", "value": "", "type": "string"}, {"key": "token_administrador", "value": "", "type": "string"}]
-    desc = ("Generada desde docs/contratos/openapi-v1.yaml con scripts/generar_postman.py. Ver docs/postman/README.md. Datos ficticios; sin secretos. ")
+    desc = ("Generada con scripts/generar_postman.py y contrastada con las rutas Laravel (laravel/routes/api.php y web.php). Ver docs/postman/README.md. Datos ficticios; sin secretos. ")
     desc += ("COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. "
              "Además exige permitir_escrituras=true. NUNCA la apunte a una base con datos que importen." if destructiva
              else "Solo peticiones GET: no modifica datos. Las escrituras están en otra colección (ESCRITURAS-DESTRUCTIVAS).")
@@ -150,7 +213,10 @@ def construir(destructiva):
 def entorno(destructiva):
     def v(k, val="", secreto=False):
         return {"key": k, "value": val, "type": "secret" if secreto else "default", "enabled": True}
-    vals = [v("base_url", "" if destructiva else "http://127.0.0.1:8018/api/v1"), v("token_consulta", "", True), v("token_administrador", "", True)]
+    vals = [v("base_url", "" if destructiva else "http://127.0.0.1:8018/api/v1")]
+    if not destructiva:
+        vals.append(v("url_app", "http://127.0.0.1:8018"))
+    vals += [v("token_consulta", "", True), v("token_administrador", "", True)]
     if destructiva:
         vals.append(v("permitir_escrituras", "false"))
     vals += [v("cvegeo_a", "110070001"), v("cvegeo_b", "110070143"), v("periodo", "2020")]

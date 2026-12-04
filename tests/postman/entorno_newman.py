@@ -1,4 +1,4 @@
-"""Escribe un entorno de Newman (plantilla + tokens simulados + base_url local + permitir_escrituras) en un archivo NUEVO 0600.
+"""Escribe un entorno de Newman (plantilla + tokens simulados + base_url local (y url_app = base_url sin /api/v1) + permitir_escrituras) en un archivo NUEVO 0600.
 Uso: entorno_newman.py PLANTILLA TOKENS SALIDA BASE_URL [permitir_escrituras]. No imprime tokens. La URL debe ser local."""
 import json
 import os
@@ -13,7 +13,7 @@ permitir = sys.argv[5] if len(sys.argv) > 5 else "false"
 seguridad.exigir_base_http_local(base)
 env = json.loads(Path(plantilla).read_text(encoding="utf-8"))
 t = json.loads(Path(tokens).read_text(encoding="utf-8"))
-valores = {"base_url": base, "token_consulta": t["consulta"], "token_administrador": t["administrador"], "permitir_escrituras": permitir}
+valores = {"base_url": base, "url_app": base.removesuffix("/api/v1"), "token_consulta": t["consulta"], "token_administrador": t["administrador"], "permitir_escrituras": permitir}
 for v in env["values"]:
     if v["key"] in valores:
         v["value"] = valores[v["key"]]
