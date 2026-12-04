@@ -32,4 +32,5 @@ Route::middleware(['firebase', 'rol:administrador'])->prefix('admin')->group(fun
     Route::post('/observaciones', [AdminController::class, 'crearObservacion']);
     Route::patch('/observaciones/{cvegeo}/{indicador}/{periodo}', [AdminController::class, 'modificarObservacion']);
     Route::delete('/observaciones/{cvegeo}/{indicador}/{periodo}', [AdminController::class, 'eliminarObservacion']);
+    Route::post('/importaciones/observaciones', [AdminController::class, 'importarObservaciones']);
 });

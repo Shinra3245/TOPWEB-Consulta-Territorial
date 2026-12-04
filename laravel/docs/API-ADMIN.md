@@ -1,6 +1,6 @@
 # API administrativa Laravel (`/api/v1/admin`)
 
-Altas, modificaciones y bajas de localidades, indicadores, fuentes y observaciones, según el [contrato](../../docs/contratos/API-v1.md) y el backend FastAPI previo (`backend/app/api/v1/admin.py`, `backend/app/schemas/admin.py`). **No incluye** la importación CSV (`POST /admin/importaciones/observaciones`) ni pantallas.
+Altas, modificaciones y bajas de localidades, indicadores, fuentes y observaciones, según el [contrato](../../docs/contratos/API-v1.md) y el backend FastAPI previo (`backend/app/api/v1/admin.py`, `backend/app/schemas/admin.py`). La importación CSV (`POST /admin/importaciones/observaciones`) se documenta en [IMPORTACION-CSV.md](IMPORTACION-CSV.md). No incluye pantallas.
 
 Código: `app/Http/Controllers/Api/AdminController.php`, `app/Http/Api/EntradaAdmin.php`, rutas en `routes/api.php`.
 
@@ -66,7 +66,7 @@ Imagen real Apache + mod_php: `sh docker/probar-limite-cuerpo.sh`, sin base ni c
 
 ## Límites
 
-- No hay importación CSV ni pantallas. La futura importación (2 MiB, multipart) necesitará una excepción por ruta en Apache.
+- No hay pantallas. La importación CSV tiene su propio límite por ruta (2 MiB + 16 KiB), descrito en [IMPORTACION-CSV.md](IMPORTACION-CSV.md).
 - Se rechaza todo `Transfer-Encoding`. Navegadores y `fetch` envían `Content-Length` en cuerpos JSON, pero un cliente que solo use chunked recibirá 411.
 - La carrera real entre procesos no se prueba con dos conexiones simultáneas. Se simula con eventos del modelo que escriben entre la comprobación y la escritura; la barrera es la misma restricción de PostgreSQL.
 - `POST /admin/indicadores` existe como en el backend previo; si el catálogo debe limitarse a tres indicadores sigue siendo una decisión abierta del contrato.

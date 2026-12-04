@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Datos\ImportacionInvalida;
+use App\Datos\ImportadorObservaciones;
 use App\Http\Api\EntradaAdmin as E;
 use App\Http\Api\ErrorApi;
 use App\Http\Api\Presentador as P;
@@ -15,6 +17,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -231,6 +234,79 @@ final class AdminController extends Controller
 
             return response()->noContent();
         });
+    }
+
+    // ── Importación CSV ─────────────────────────────────────────────────
+    /**
+     * multipart/form-data con la parte `archivo` (text/csv). PHP ya dejó el archivo en un
+     * temporal acotado (Apache y post_max_size); aquí se valida tipo, tamaño y contenido,
+     * se valida el lote completo y se inserta en una transacción: un error rechaza todo.
+     */
+    public function importarObservaciones(Request $r, ImportadorObservaciones $importador): JsonResponse
+    {
+        $noCsv = fn (string $m) => new ErrorApi(415, 'UNSUPPORTED_MEDIA_TYPE', $m);
+        if (! str_starts_with(strtolower((string) $r->headers->get('Content-Type')), 'multipart/form-data')) {
+            throw $noCsv('Se requiere multipart/form-data con un archivo CSV.');
+        }
+        $archivo = $r->files->get('archivo');
+        try {
+            if (! $archivo instanceof UploadedFile) {
+                throw $noCsv('Falta la parte `archivo` con el CSV.');
+            }
+            if (in_array($archivo->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || ($archivo->isValid() && $archivo->getSize() > ImportadorObservaciones::MAX_BYTES)) {
+                throw new ErrorApi(413, 'FILE_TOO_LARGE', 'El archivo excede el tamaño permitido.');
+            }
+            if (! $archivo->isValid()) {
+                throw $noCsv('El archivo no se recibió completo.');
+            }
+            $tipo = strtolower(trim(explode(';', (string) $archivo->getClientMimeType())[0]));
+            if (! in_array($tipo, ['text/csv', 'application/csv', 'application/vnd.ms-excel'], true)) {
+                throw $noCsv('La parte `archivo` debe ser text/csv.');
+            }
+            $contenido = $this->leerAcotado($archivo->getRealPath());
+            // ZIP/XLSX, gzip o binario con NUL disfrazado de CSV: se rechaza sin interpretarlo.
+            if (str_starts_with($contenido, "PK\x03\x04") || str_starts_with($contenido, "PK\x05\x06") || str_starts_with($contenido, "\x1f\x8b") || str_contains($contenido, "\0")) {
+                throw $noCsv('El archivo no es un CSV de texto (parece comprimido o binario).');
+            }
+
+            return $this->tx(function () use ($importador, $contenido) {
+                try {
+                    $n = $importador->importar($contenido);
+                } catch (ImportacionInvalida $e) {
+                    $msg = 'El archivo contiene errores; no se guardó ninguna fila.';
+                    if ($e->total > count($e->errores)) {
+                        $msg .= ' Se muestran '.count($e->errores)." de {$e->total} errores.";
+                    }
+                    throw new ErrorApi(422, 'VALIDATION_ERROR', $msg, $e->errores);
+                }
+
+                return response()->json(['insertadas' => $n], 201);
+            }, 'Una observación del lote ya existe (colisión concurrente); no se guardó ninguna fila.');
+        } finally {
+            // Cierre explícito: el temporal se elimina en éxito y en error (PHP también lo haría al terminar).
+            if ($archivo instanceof UploadedFile && is_file((string) $archivo->getRealPath())) {
+                @unlink($archivo->getRealPath());
+            }
+        }
+    }
+
+    /** Lee como máximo MAX_BYTES + 1 bytes del temporal y cierra el descriptor siempre. */
+    private function leerAcotado(string|false $ruta): string
+    {
+        $f = $ruta === false ? false : @fopen($ruta, 'rb');
+        if ($f === false) {
+            throw new ErrorApi(415, 'UNSUPPORTED_MEDIA_TYPE', 'El archivo no se recibió completo.');
+        }
+        try {
+            $c = (string) stream_get_contents($f, ImportadorObservaciones::MAX_BYTES + 1);
+        } finally {
+            fclose($f);
+        }
+        if (strlen($c) > ImportadorObservaciones::MAX_BYTES) {
+            throw new ErrorApi(413, 'FILE_TOO_LARGE', 'El archivo excede el tamaño permitido.');
+        }
+
+        return $c;
     }
 
     // ── Apoyo ────────────────────────────────────────────────────────────
