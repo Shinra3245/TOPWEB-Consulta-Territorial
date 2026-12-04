@@ -1,6 +1,6 @@
 # Índice de entrega — Consulta Territorial (TOPWEB)
 
-- **Base verificada:** `origin/main` en `1aa5f1a` (3 de diciembre de 2026)
+- **Base verificada:** `origin/main` en `d0a6631` (3 de diciembre de 2026); el cierre operativo se registra en [VERIFICACION.md](base/VERIFICACION.md).
 - **Estado de la entrega:** **En preparación (no cerrada).** Este índice consolida la documentación técnica, pruebas y límites vigentes; la entrega final no se declara lista hasta incorporar los resultados de validación real en nube y pruebas humanas a cargo de Omar.
 
 ---
@@ -26,6 +26,7 @@
   - [API de administración](../laravel/docs/API-ADMIN.md)
   - [Importación CSV atómica](../laravel/docs/IMPORTACION-CSV.md)
 - Infraestructura: [infra/README.md](../infra/README.md), [infra/PREPARACION-LARAVEL.md](../infra/PREPARACION-LARAVEL.md), [infra/INTEGRACION.md](../infra/INTEGRACION.md).
+- Operación manual de respaldo `public`, restauración PostgreSQL desechable, retención y monitoreo: [guía operativa](base/OPERACION-RESPALDO-MONITOREO.md).
 
 ---
 
@@ -48,7 +49,7 @@
 
 ## 5. Límites y pendientes antes del cierre final
 
-1. **Validación real en nube (Omar):** recorrido autenticado completo con Firebase real (`consulta-territorial-topweb`), roles `consulta` (`403`) y `administrador` en producción, cifrado pooler–PostgreSQL y respaldo/restauración operativos.
+1. **Cierre de nube (Omar):** el servicio Laravel aislado conservó sus conteos tras reinicio de aplicación; el respaldo de `public` se restauró y comparó solo en PostgreSQL desechable. Siguen pendientes el recorrido con Firebase real y roles humanos, automatizar backups/monitoreo y acreditar cifrado para todas las conexiones; no se restauró sobre nube.
 2. **Pruebas humanas (J3 + Omar):** ejecución de recorridos en escritorio y móvil con al menos dos personas usuarias.
 3. **Ensayos sobre Laravel:** ejecución de colección Postman/Newman contra Laravel local, y repetir o justificar ensayos de carga (20 usuarios) y seguridad que solo se ejecutaron sobre FastAPI.
 4. **Decisiones abiertas del equipo:** límites provisionales de CSV (2 MiB, 20 000 filas, solo `DISPONIBLE`), prefijo `11007` en `CVEGEO` y cierre formal de M2/M3.

@@ -54,7 +54,7 @@ Leyenda: **Cumplido documentalmente**, **Implementado**, **Parcial** y **Pendien
 | RNF-02 rendimiento | Pendiente de evidencia Laravel | Al menos 95 % de catálogo, detalle y comparación por debajo de 2 s con 20 usuarios concurrentes y conjunto definido. Medir PDF aparte; registrar versión y entorno sin extrapolar resultados locales a producción. |
 | RNF-03 usabilidad | Parcial | Propuesta exige 360 px. Capturas de 390 px no acreditan ese ancho: probar 360 px, etiquetas, errores y ausencia de desbordamiento; ejecutar prueba humana. |
 | RNF-04 integridad | Implementado; cierre final pendiente | Restricciones UNIQUE/FK/CHECK y reglas cero/faltante/fuente probadas en PostgreSQL desechable. Verificar su preservación en esquema hospedado y dataset aceptado. |
-| RNF-05 operación | Parcial | Respaldo/restauración de `public` reportado y probado; no equivale a respaldo integral Supabase. Completar configuración vigente, retención, procedimiento operativo, salud, errores y comprobación de persistencia tras reinicio. |
+| RNF-05 operación | Parcial | Ver [guía operativa](../base/OPERACION-RESPALDO-MONITOREO.md): respaldo de `public` con cuentas restaurado y comparado solo en PostgreSQL desechable; datos preservados tras reiniciar únicamente la aplicación. Health Check Path de Render vacío; retención y revisión manuales. No es un respaldo integral ni autoriza restauración en nube; faltan backups programados, alertas y verificación TLS de todas las conexiones. |
 
 ## 4. Aceptación final explícita de la propuesta
 
@@ -62,7 +62,7 @@ Leyenda: **Cumplido documentalmente**, **Implementado**, **Parcial** y **Pendien
 - [ ] Consultar dos localidades y mostrar un dato disponible y uno faltante de forma honesta; si T02 no contiene un caso, definir un escenario de prueba separado y documentado.
 - [ ] Comparación y PDF coherentes con pantalla, fuentes, periodos y estados.
 - [ ] Consulta recibe rechazo al intentar administración; administrador completa una operación controlada.
-- [ ] Base conserva sus datos tras reiniciar el servicio; indicar si se reinició aplicación o BD y no confundir ambas pruebas.
+- [x] Base conserva sus datos tras reiniciar la aplicación; se comprobó que PostgreSQL no se reinició. Conteos/hashes antes y después: [cierre operativo](../base/VERIFICACION.md#cierre-operativo-de-main-d0a6631-4-de-diciembre-de-2026-utc).
 - [ ] Funcionamiento a 360 px y escritorio con sesión real.
 - [ ] Carga de 20 usuarios y medición independiente de PDF.
 - [ ] Entrega de código, Postman, diagrama de datos, manual de usuario, guía de instalación y resultados de pruebas.
