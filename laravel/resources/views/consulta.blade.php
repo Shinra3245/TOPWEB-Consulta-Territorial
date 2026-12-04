@@ -157,7 +157,12 @@
     <section class="consulta-section" data-detalle-section aria-labelledby="detalle-heading">
       <div class="consulta-section-head">
         <h2 id="detalle-heading" class="workspace-subhead">Detalle de localidad</h2>
-        <span class="status-pill" data-detalle-periodo>Periodo: 2020</span>
+        <div class="consulta-head-actions">
+          <span class="status-pill" data-detalle-periodo>Periodo: 2020</span>
+          <button type="button" class="button button-outline button-sm" data-btn-pdf-localidad disabled aria-disabled="true">
+            Descargar ficha PDF
+          </button>
+        </div>
       </div>
 
       <div class="consulta-meta-box" data-detalle-meta hidden>
@@ -233,6 +238,9 @@
         <button type="button" class="button button-primary button-sm" data-btn-comparar disabled aria-disabled="true">
           Comparar A y B
         </button>
+        <button type="button" class="button button-outline button-sm" data-btn-pdf-comparacion disabled aria-disabled="true">
+          Descargar ficha comparativa PDF
+        </button>
       </div>
 
       <div class="table-wrap" data-comparacion-wrap hidden>
@@ -251,9 +259,6 @@
     </section>
 
     <div class="panel-actions">
-      <button type="button" class="button button-outline" disabled aria-disabled="true">
-        Descargar ficha PDF (en preparación)
-      </button>
       <a class="button button-white" href="{{ $inicioUrl }}">
         ← Volver al inicio
       </a>

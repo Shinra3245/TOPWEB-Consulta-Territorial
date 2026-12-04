@@ -2039,6 +2039,13 @@ details > summary::-webkit-details-marker {
   flex-wrap: wrap;
 }
 
+.consulta-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1250px) {
   .container {
