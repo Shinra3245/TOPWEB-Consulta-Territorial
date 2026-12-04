@@ -46,7 +46,7 @@ def indexar(filas, origen, columnas):
             raise ValueError(f'{origen} fila {num}: cantidad de columnas inválida')
         ent = r['ENT' if origen == 'CLEU' else 'ENTIDAD'].strip()
         mun, loc = r['MUN'].strip(), r['LOC'].strip()
-        if not re.fullmatch(r'\d{2}', ent) or not re.fullmatch(r'\d{3}', mun) or not re.fullmatch(r'\d{4}', loc):
+        if not re.fullmatch(r'[0-9]{2}', ent) or not re.fullmatch(r'[0-9]{3}', mun) or not re.fullmatch(r'[0-9]{4}', loc):
             raise ValueError(f'{origen} fila {num}: clave inválida')
         clave = ent + mun + loc
         if origen == 'CLEU' and r['CVEGEO'].strip() != clave:

@@ -105,7 +105,7 @@ class TestExperimentoInundacionM2(unittest.TestCase):
 
 
     def test_rechaza_entradas_adversas(self) -> None:
-        for campo, valor in [("cvegeo", "11007000x"), ("cve_mun", "11017"), ("riesgo_inundacion_2014", "2"), ("altitud_m", "NaN"), ("altitud_m", "texto")]:
+        for campo, valor in [("cvegeo", "11007000x"), ("cve_mun", "11017"), ("riesgo_inundacion_2014", "2"), ("altitud_m", "NaN"), ("altitud_m", "texto"), ("altitud_m", "1e308")]:
             with self.subTest(campo=campo, valor=valor), tempfile.TemporaryDirectory() as tmp:
                 filas = _fixture_dos_municipios()
                 filas[0][campo] = valor

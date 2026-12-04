@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 VERSION_CODIGO = "m2-historical-flood-v1-noleak"
+# Cota de seguridad numérica, no validación estadística del fenómeno.
+MAX_ABS_FEATURE = 1e12
 
 
 def calcular_sha256(ruta: Path) -> str:
@@ -101,7 +103,7 @@ def _parse_float(valor: str | None) -> float | None:
         num = float(texto)
     except ValueError:
         return None
-    return num if math.isfinite(num) else None
+    return num if math.isfinite(num) and abs(num) <= MAX_ABS_FEATURE else None
 
 
 def _mediana(valores: list[float]) -> float:

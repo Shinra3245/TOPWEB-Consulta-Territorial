@@ -45,11 +45,12 @@ class TestCruce(unittest.TestCase):
         self.assertEqual(calidad['etiquetas_por_municipio'], {'11007:1': 1, '11017:0': 1})
 
     def test_rechaza_duplicados_clave_etiqueta_y_numero_invalidos(self):
-        for caso in ('duplicado', 'clave', 'etiqueta', 'numero', 'columna'):
+        for caso in ('duplicado', 'clave', 'unicode', 'etiqueta', 'numero', 'columna'):
             with self.subTest(caso=caso):
                 self.setUp()
                 if caso == 'duplicado': self.c.append(self.c[0].copy())
                 if caso == 'clave': self.c[0]['CVEGEO'] = '110170001'
+                if caso == 'unicode': self.i[0]['LOC'] = '٠٠٠١'
                 if caso == 'etiqueta': self.c[0]['INUNDACION'] = 'desconocida'
                 if caso == 'numero': self.i[0]['POBTOT'] = 'NaN'
                 if caso == 'columna':
