@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class AdministracionVistaTest extends TestCase
+{
+    public function test_administracion_sin_firebase_avisa_y_deshabilita_controles_fail_closed(): void
+    {
+        config([
+            'services.firebase.web.apiKey' => '',
+            'services.firebase.web.authDomain' => '',
+            'services.firebase.web.projectId' => '',
+            'services.firebase.web.appId' => '',
+        ]);
+
+        $r = $this->get('/administracion');
+        $r->assertOk()
+            ->assertSee('Gestión de catálogos, observaciones e importación CSV')
+            ->assertSee('Acceso no configurado en este entorno')
+            ->assertSee('clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente')
+            ->assertSee('js/administracion.js', false)
+            ->assertDontSee('data-firebase-config=', false);
+
+        $html = $r->getContent();
+        $this->assertSame(1, preg_match_all('/<h1\b/i', $html));
+        $this->assertStringNotContainsString('style="', $html);
+        $this->assertStringNotContainsString('onsubmit="', $html);
+        $this->assertMatchesRegularExpression('/<select[^>]*id="obs-localidad"[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*id="csv-archivo"[^>]*\bdisabled\b/s', $html);
+
+        $csp = (string) $r->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://www.gstatic.com", $csp);
+        $this->assertStringNotContainsString('unsafe-inline', $csp);
+        $this->assertStringNotContainsString('unsafe-eval', $csp);
+    }
+
+    public function test_administracion_con_configuracion_publica_no_habilita_controles_en_ssr(): void
+    {
+        config([
+            'services.firebase.web.apiKey' => 'api-key-publica-prueba',
+            'services.firebase.web.authDomain' => 'proyecto-prueba.firebaseapp.com',
+            'services.firebase.web.projectId' => 'proyecto-prueba',
+            'services.firebase.web.appId' => '1:123456:web:abcdef',
+        ]);
+
+        $r = $this->get('/administracion');
+        $r->assertOk()
+            ->assertSee('data-firebase-config=', false)
+            ->assertDontSee('Acceso no configurado en este entorno');
+
+        $html = $r->getContent();
+        $this->assertMatchesRegularExpression('/<select[^>]*id="obs-localidad"[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*id="csv-archivo"[^>]*\bdisabled\b/s', $html);
+    }
+
+    public function test_asset_administracion_js_existe(): void
+    {
+        $this->assertFileExists(public_path('js/administracion.js'));
+    }
+}
