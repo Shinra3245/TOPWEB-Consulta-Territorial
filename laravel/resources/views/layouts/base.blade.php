@@ -23,5 +23,6 @@
   @endif
 
   <script src="{{ asset('js/atlas-blade.js') }}" defer></script>
+  @yield('scripts')
 </body>
 </html>

@@ -103,7 +103,7 @@ for held_out in MUNICIPALITIES:
 `agreeing_features(labeled)` (líneas 39–51) calcula la diferencia de medias entre localidades con daño (`1`) y sin daño (`0`) **tanto en Celaya como en Irapuato** y retiene solo las variables cuyo signo coincide en ambos municipios.
 
 - **Por qué es fuga de información:** El conjunto de prueba (`held_out`) participa con sus etiquetas reales `y_test` en la selección de variables antes de la partición. El propio `engine/services/ml_info.py:62` reconoce esta limitación (*"Esa selección miró la etiqueta de los dos municipios, así que la prueba no es ciega respecto de qué variables entran"*).
-- **Impacto:** Sobreestima artificialmente la estabilidad direccional de las variables entre municipios y produce métricas optimistas respecto a un despliegue ciego. Que aun con esta fuga la precisión sea `25.0 %` (Celaya) y `5.8 %` (Irapuato) refuerza que las variables disponibles no separan adecuadamente la clase minoritaria.
+- **Impacto:** La selección deja de ser ciega y sesga la evaluación; la dirección y magnitud del sesgo de las métricas no están demostradas. En Celaya, 2/8 es precisión y 2/18 es exhaustividad; tienen denominadores distintos. Que aun con esta fuga la precisión sea `25.0 %` (Celaya) y `5.8 %` (Irapuato) refuerza que las variables disponibles no separan adecuadamente la clase minoritaria.
 - **Aspecto correcto a conservar:** La estandarización `_standardize(x_train, x_test)` (líneas 104–118) sí calcula media y desviación estándar únicamente sobre `train` y las aplica a `test`, y la exclusión de otras etiquetas de 2014 (`riesgo_sequia_2014`, `riesgo_helada_2014`, etc.) evita fuga directa entre etiquetas del mismo levantamiento.
 
 ### 5.2 Corrección metodológica propuesta para M2
