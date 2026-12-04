@@ -1,7 +1,7 @@
 <?php
 // Sonda temporal: solo informa booleanos, nunca credenciales, host, consultas ni errores.
 error_reporting(0);
-$r = ['config_ready' => false, 'dns_ipv6' => false, 'tcp_ipv6' => false, 'verify_full' => false, 'select_one' => false, 'postgres_tls' => null];
+$r = ['config_ready' => false, 'dns_ipv6' => false, 'tcp_ipv6' => false, 'tcp_error' => null, 'verify_full' => false, 'select_one' => false, 'postgres_tls' => null];
 $ref = getenv('PROJECT_REF');
 $database = getenv('PROBE_DB_NAME');
 $password = getenv('PROBE_DB_PASSWORD');
@@ -17,6 +17,7 @@ foreach ($records as $record) {
     $r['dns_ipv6'] = true;
     $socket = @stream_socket_client('tcp://['.$record['ipv6'].']:5432', $errno, $error, 4);
     if ($socket) { $r['tcp_ipv6'] = true; fclose($socket); break; }
+    $r['tcp_error'] = match ($errno) { 101, 51 => 'network_unreachable', 110, 60 => 'timeout', default => 'other' };
 }
 $r['config_ready'] = (bool) ($database && $password && is_readable($ca));
 if ($r['tcp_ipv6'] && $r['config_ready']) {
