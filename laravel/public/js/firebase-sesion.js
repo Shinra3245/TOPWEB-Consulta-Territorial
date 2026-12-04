@@ -77,7 +77,16 @@ export async function initFirebaseSession(firebaseConfig) {
   }
 }
 
+function validarRutaApi(url) {
+  const destino = new URL(url, window.location.origin);
+  if (destino.origin !== window.location.origin || !destino.pathname.startsWith("/api/v1/")) {
+    throw new TypeError("Destino de API no permitido");
+  }
+  return destino.href;
+}
+
 export async function apiFetchJson(url, user, signal) {
+  url = validarRutaApi(url);
   const idToken = await user.getIdToken();
   if (signal && signal.aborted) {
     throw new DOMException("Aborted", "AbortError");
@@ -91,6 +100,7 @@ export async function apiFetchJson(url, user, signal) {
     },
     cache: "no-store",
     credentials: "omit",
+    redirect: "error",
     signal,
   });
 
@@ -109,6 +119,7 @@ export async function apiFetchJson(url, user, signal) {
 }
 
 export async function apiFetchPdf(url, user, signal) {
+  url = validarRutaApi(url);
   const idToken = await user.getIdToken();
   if (signal && signal.aborted) {
     throw new DOMException("Aborted", "AbortError");
@@ -122,6 +133,7 @@ export async function apiFetchPdf(url, user, signal) {
     },
     cache: "no-store",
     credentials: "omit",
+    redirect: "error",
     signal,
   });
 
