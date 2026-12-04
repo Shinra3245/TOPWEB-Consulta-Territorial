@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Arnés Firebase local: configuración privada
+/arnes/privado.env
+/arnes/*.local.env

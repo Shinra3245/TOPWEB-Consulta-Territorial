@@ -1,0 +1,76 @@
+# Arnés LOCAL de validación Firebase real + PostgreSQL desechable. Ver arnes/README.md.
+# Uso SOLO vía arnes/arnes.sh. Sin claves en este archivo: la configuración privada llega de
+# arnes/privado.env (ignorado por Git), que arnes.sh exporta sin imprimir; APP_KEY efímera.
+name: consulta-arnes
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: consulta_arnes
+      POSTGRES_USER: arnes
+      POSTGRES_HOST_AUTH_METHOD: trust       # efímera: tmpfs, red interna, sin puerto publicado
+    tmpfs: ["/var/lib/postgresql/data"]
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arnes -d consulta_arnes"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  preparar:                      # migra, carga T02 versionado y registra la cuenta como `consulta`
+    build: {context: ..}
+    environment: &entorno
+      APP_KEY: ${ARNES_APP_KEY:?use arnes/arnes.sh}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?use arnes/arnes.sh}
+      APP_ENV: local
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: consulta_arnes
+      DB_USERNAME: arnes
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      TOPWEB_DATASET_DIR: /datos
+      ARNES_UID_CONSULTA: ${ARNES_UID_CONSULTA:?use arnes/arnes.sh}
+    volumes:
+      - ../../docs/semana-1:/datos:ro
+      - ./sembrar.php:/arnes/sembrar.php:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - php artisan migrate --force --no-interaction
+        && php artisan datos:cargar-t02 --permitir-host-remoto
+        && php /arnes/sembrar.php
+    networks: [interna]
+    depends_on:
+      db: {condition: service_healthy}
+
+  app:                           # imagen real Apache + mod_php; certificados reales de Google
+    build: {context: ..}
+    environment:
+      <<: *entorno
+      CACHE_STORE: file
+    networks: [interna, salida]  # `salida`: descarga de certificados públicos de Google
+    depends_on:
+      preparar: {condition: service_completed_successfully}
+
+  proxy:                         # mismo origen para la página del arnés y la API
+    image: nginx:1.27-alpine
+    environment:                 # solo la configuración web pública; nada más llega al proxy
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:?use arnes/arnes.sh}
+      FIREBASE_WEB_AUTH_DOMAIN: ${FIREBASE_WEB_AUTH_DOMAIN:?use arnes/arnes.sh}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?use arnes/arnes.sh}
+      NGINX_ENVSUBST_FILTER: "^FIREBASE_"
+    volumes:
+      - ./web:/usr/share/nginx/html/arnes:ro
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "127.0.0.1:${ARNES_PUERTO:-8099}:8080"   # solo loopback
+    networks: [interna, salida]
+    depends_on: [app]
+
+networks:
+  interna: {internal: true}
+  salida: {}

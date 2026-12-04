@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Arnés Firebase local</title>
+<link rel="stylesheet" href="arnes.css">
+</head>
+<body>
+<main>
+  <h1>Arnés de validación local</h1>
+  <p class="aviso">Herramienta local de pruebas. Laravel real + PostgreSQL desechable + Firebase real. El token se queda en memoria de esta pestaña: no se muestra, no se registra y no se guarda.</p>
+
+  <p id="estado" role="status">Cargando el SDK de Firebase…</p>
+  <noscript><p class="error">JavaScript está desactivado: el arnés no funciona y el formulario no envía nada.</p></noscript>
+
+  <!-- Falla cerrado: los campos NO tienen atributo name (sin JS, el navegador no envía su valor),
+       el formulario no tiene action y la CSP impone form-action 'none'. -->
+  <form id="formulario" method="post" autocomplete="off" novalidate>
+    <fieldset id="campos" disabled>
+      <label>Correo <input id="correo" type="email" autocomplete="username" required></label>
+      <label>Contraseña <input id="clave" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Iniciar sesión y probar</button>
+    </fieldset>
+  </form>
+
+  <table id="resultados" hidden>
+    <thead><tr><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th>Resultado</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="resumen" role="status"></p>
+</main>
+<script src="config.js"></script>
+<script type="module" src="arnes.js"></script>
+</body>
+</html>
