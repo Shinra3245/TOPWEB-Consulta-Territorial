@@ -29,6 +29,8 @@ class ConsultaVistaTest extends TestCase
         $this->assertStringNotContainsString('onsubmit="', $html);
         $this->assertMatchesRegularExpression('/<input[^>]*id="filtro-localidad"[^>]*\bdisabled\b/s', $html);
         $this->assertMatchesRegularExpression('/<button[^>]*data-btn-comparar[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-btn-pdf-localidad[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-btn-pdf-comparacion[^>]*\bdisabled\b/s', $html);
     }
 
     public function test_consulta_con_configuracion_publica_expone_solo_rutas_y_claves_publicas(): void

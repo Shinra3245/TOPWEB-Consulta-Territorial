@@ -6,6 +6,7 @@
 
 import {
   apiFetchJson,
+  apiFetchPdf,
   initFirebaseSession,
   parseFirebaseConfig,
 } from "./firebase-sesion.js";
@@ -55,6 +56,8 @@ if (root) {
   const selectorA = document.getElementById("selector-a");
   const selectorB = document.getElementById("selector-b");
   const compareBtn = root.querySelector("[data-btn-comparar]");
+  const pdfLocalidadBtn = root.querySelector("[data-btn-pdf-localidad]");
+  const pdfComparacionBtn = root.querySelector("[data-btn-pdf-comparacion]");
   const compWrap = root.querySelector("[data-comparacion-wrap]");
   const compHeadA = root.querySelector("[data-comp-head-a]");
   const compHeadB = root.querySelector("[data-comp-head-b]");
@@ -74,11 +77,14 @@ if (root) {
   let catalogSeq = 0;
   let detailSeq = 0;
   let compareSeq = 0;
+  let pdfSeq = 0;
 
   let sessionCtrl = null;
   let catalogCtrl = null;
   let detailCtrl = null;
   let compareCtrl = null;
+  let pdfCtrl = null;
+  let pdfBusy = false;
   let searchTimer = null;
 
   let leafletMap = null;
@@ -101,6 +107,36 @@ if (root) {
     }
   }
 
+  function syncPdfButtons() {
+    const canLocalidad = Boolean(currentUser && !pdfBusy && CVEGEO_RE.test(selectedA || ""));
+    if (pdfLocalidadBtn) {
+      pdfLocalidadBtn.disabled = !canLocalidad;
+      if (canLocalidad) pdfLocalidadBtn.removeAttribute("aria-disabled");
+      else pdfLocalidadBtn.setAttribute("aria-disabled", "true");
+      pdfLocalidadBtn.setAttribute("aria-busy", pdfBusy ? "true" : "false");
+    }
+
+    const a = selectorA?.value || "";
+    const b = selectorB?.value || "";
+    const canComparacion = Boolean(currentUser && !pdfBusy && CVEGEO_RE.test(a) && CVEGEO_RE.test(b) && a !== b);
+    if (pdfComparacionBtn) {
+      pdfComparacionBtn.disabled = !canComparacion;
+      if (canComparacion) pdfComparacionBtn.removeAttribute("aria-disabled");
+      else pdfComparacionBtn.setAttribute("aria-disabled", "true");
+      pdfComparacionBtn.setAttribute("aria-busy", pdfBusy ? "true" : "false");
+    }
+  }
+
+  function cancelPdfDownload() {
+    if (pdfCtrl) {
+      pdfCtrl.abort();
+      pdfCtrl = null;
+    }
+    pdfSeq += 1;
+    pdfBusy = false;
+    syncPdfButtons();
+  }
+
   function setControlsEnabled(enabled) {
     for (const el of [searchInput, periodoInput, selectorA, selectorB, compareBtn]) {
       if (!el) continue;
@@ -111,6 +147,7 @@ if (root) {
         el.setAttribute("aria-disabled", "true");
       }
     }
+    syncPdfButtons();
   }
 
   function abortAllRequests() {
@@ -118,17 +155,20 @@ if (root) {
       clearTimeout(searchTimer);
       searchTimer = null;
     }
-    for (const ctrl of [sessionCtrl, catalogCtrl, detailCtrl, compareCtrl]) {
+    for (const ctrl of [sessionCtrl, catalogCtrl, detailCtrl, compareCtrl, pdfCtrl]) {
       if (ctrl) ctrl.abort();
     }
     sessionCtrl = null;
     catalogCtrl = null;
     detailCtrl = null;
     compareCtrl = null;
+    pdfCtrl = null;
+    pdfBusy = false;
     sessionSeq += 1;
     catalogSeq += 1;
     detailSeq += 1;
     compareSeq += 1;
+    pdfSeq += 1;
   }
 
   function ensureMap() {
@@ -641,10 +681,96 @@ if (root) {
     }
   }
 
+  function triggerSafeBlobDownload(blob, filename) {
+    const objUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objUrl;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+  }
+
+  async function downloadPdf({ url, filename, isStillValid }) {
+    if (!currentUser) return;
+    cancelPdfDownload();
+    const seq = pdfSeq;
+    const expectedUid = currentUid;
+    const controller = new AbortController();
+    pdfCtrl = controller;
+    pdfBusy = true;
+    syncPdfButtons();
+    setError("");
+    setStatus("Generando ficha PDF en el servidor…");
+
+    try {
+      const { ok, status, payload, blob } = await apiFetchPdf(url, currentUser, controller.signal);
+      if (seq !== pdfSeq || controller.signal.aborted || !currentUser || currentUid !== expectedUid || !isStillValid()) {
+        return;
+      }
+
+      setStatus("");
+      if (!ok || !blob) {
+        if (await handleAuthApiFailure(status)) return;
+        setError(payload?.message || `No se pudo descargar la ficha PDF (HTTP ${status}).`);
+        return;
+      }
+
+      triggerSafeBlobDownload(blob, filename);
+    } catch {
+      if (seq !== pdfSeq || controller.signal.aborted) return;
+      setStatus("");
+      setError("Error de red al descargar la ficha PDF.");
+    } finally {
+      if (pdfCtrl === controller) {
+        pdfCtrl = null;
+        pdfBusy = false;
+        syncPdfButtons();
+      }
+    }
+  }
+
+  function downloadIndividualPdf() {
+    const cvegeo = selectedA || "";
+    if (!CVEGEO_RE.test(cvegeo)) {
+      setError("Selecciona una localidad válida para descargar su ficha PDF.");
+      return;
+    }
+    const periodo = readPeriodo();
+    const url = `${apiBase}/fichas/localidades/${encodeURIComponent(cvegeo)}/pdf?periodo=${encodeURIComponent(String(periodo))}`;
+    const filename = `ficha-${cvegeo}-${periodo}.pdf`;
+    downloadPdf({
+      url,
+      filename,
+      isStillValid: () => selectedA === cvegeo && readPeriodo() === periodo,
+    });
+  }
+
+  function downloadComparacionPdf() {
+    const a = selectorA?.value || "";
+    const b = selectorB?.value || "";
+    if (!CVEGEO_RE.test(a) || !CVEGEO_RE.test(b) || a === b) {
+      setError("Selecciona dos localidades distintas (A y B) para descargar la ficha comparativa PDF.");
+      return;
+    }
+    const periodo = readPeriodo();
+    const url = `${apiBase}/fichas/comparacion/pdf?localidad_a=${encodeURIComponent(a)}&localidad_b=${encodeURIComponent(b)}&periodo=${encodeURIComponent(String(periodo))}`;
+    const filename = `ficha-comparacion-${a}-${b}-${periodo}.pdf`;
+    downloadPdf({
+      url,
+      filename,
+      isStillValid: () => selectorA?.value === a && selectorB?.value === b && readPeriodo() === periodo,
+    });
+  }
+
   function selectLocality(cvegeo) {
+    cancelPdfDownload();
     selectedA = cvegeo;
     updateUrlLocality(cvegeo);
     populateCompareSelectors(allLocalidades);
+    syncPdfButtons();
     renderCatalogList(
       searchInput && searchInput.value.trim()
         ? allLocalidades.filter((l) =>
@@ -734,6 +860,7 @@ if (root) {
 
   if (periodoInput) {
     periodoInput.addEventListener("change", () => {
+      cancelPdfDownload();
       if (!currentUser) return;
       if (selectedA) loadDetail(selectedA);
       if (selectorA?.value && selectorB?.value && selectorA.value !== selectorB.value) {
@@ -744,18 +871,28 @@ if (root) {
 
   if (selectorA) {
     selectorA.addEventListener("change", () => {
+      cancelPdfDownload();
       selectedA = selectorA.value || null;
       populateCompareSelectors(allLocalidades);
+      syncPdfButtons();
     });
   }
   if (selectorB) {
     selectorB.addEventListener("change", () => {
+      cancelPdfDownload();
       selectedB = selectorB.value || null;
       populateCompareSelectors(allLocalidades);
+      syncPdfButtons();
     });
   }
   if (compareBtn) {
     compareBtn.addEventListener("click", loadComparison);
+  }
+  if (pdfLocalidadBtn) {
+    pdfLocalidadBtn.addEventListener("click", downloadIndividualPdf);
+  }
+  if (pdfComparacionBtn) {
+    pdfComparacionBtn.addEventListener("click", downloadComparacionPdf);
   }
 
   setControlsEnabled(false);

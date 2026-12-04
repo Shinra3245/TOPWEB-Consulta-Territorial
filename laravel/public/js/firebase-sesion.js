@@ -107,3 +107,86 @@ export async function apiFetchJson(url, user, signal) {
     payload,
   };
 }
+
+export async function apiFetchPdf(url, user, signal) {
+  const idToken = await user.getIdToken();
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/pdf, application/json",
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: "no-store",
+    credentials: "omit",
+    signal,
+  });
+
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  if (!response.ok) {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    return {
+      ok: false,
+      status: response.status,
+      payload,
+      blob: null,
+    };
+  }
+
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.startsWith("application/pdf")) {
+    return {
+      ok: false,
+      status: response.status,
+      payload: {
+        error: "INVALID_PDF",
+        message: "La respuesta del servidor no tiene tipo application/pdf.",
+      },
+      blob: null,
+    };
+  }
+
+  const buffer = await response.arrayBuffer();
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  const bytes = new Uint8Array(buffer);
+  const validSignature =
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d;
+
+  if (!validSignature) {
+    return {
+      ok: false,
+      status: response.status,
+      payload: {
+        error: "INVALID_PDF",
+        message: "El archivo recibido no tiene una firma PDF válida (%PDF-).",
+      },
+      blob: null,
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    payload: null,
+    blob: new Blob([buffer], { type: "application/pdf" }),
+  };
+}
