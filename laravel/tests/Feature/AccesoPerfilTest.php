@@ -63,12 +63,16 @@ class AccesoPerfilTest extends TestCase
         $this->assertMatchesRegularExpression('/<button[^>]*data-auth-submit[^>]*\bdisabled\b/s', $html);
     }
 
-    public function test_csp_estricta_se_mantiene_fuera_de_acceso(): void
+    public function test_csp_estricta_se_mantiene_fuera_de_acceso_y_consulta(): void
     {
-        foreach (['/', '/consulta'] as $ruta) {
-            $csp = (string) $this->get($ruta)->headers->get('Content-Security-Policy');
-            $this->assertSame("default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'", $csp);
-        }
+        $cspInicio = (string) $this->get('/')->headers->get('Content-Security-Policy');
+        $this->assertSame("default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'", $cspInicio);
+
+        $cspConsulta = (string) $this->get('/consulta')->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://www.gstatic.com", $cspConsulta);
+        $this->assertStringContainsString("img-src 'self' https://tile.openstreetmap.org", $cspConsulta);
+        $this->assertStringNotContainsString('unsafe-inline', $cspConsulta);
+        $this->assertStringNotContainsString('unsafe-eval', $cspConsulta);
     }
 
     public function test_perfil_exige_bearer_y_rechaza_token_invalido_sin_eco(): void

@@ -1,0 +1,109 @@
+/* Módulo compartido de sesión Firebase Authentication para Consulta Territorial.
+   - Único punto de inicialización del SDK modular Firebase (evita duplicar proveedores).
+   - Persistencia explícita: initializeAuth con [browserSessionPersistence, inMemoryPersistence]
+     (nunca getAuth() con IndexedDB/localStorage por defecto).
+   - Nunca escribe contraseñas ni ID tokens en URL, consola ni localStorage.
+   - Todas las peticiones protegidas envían Authorization: Bearer <ID token> con credentials: 'omit'. */
+
+export const FIREBASE_APP_SDK = "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+export const FIREBASE_AUTH_SDK = "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+
+let cachedSessionPromise = null;
+
+export function parseFirebaseConfig(rawConfig) {
+  if (!rawConfig) return null;
+  try {
+    const parsed = JSON.parse(rawConfig);
+    if (
+      parsed &&
+      typeof parsed.apiKey === "string" &&
+      typeof parsed.authDomain === "string" &&
+      typeof parsed.projectId === "string" &&
+      typeof parsed.appId === "string"
+    ) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function initFirebaseSession(firebaseConfig) {
+  if (cachedSessionPromise) {
+    return cachedSessionPromise;
+  }
+
+  cachedSessionPromise = (async () => {
+    const [appMod, authMod] = await Promise.all([
+      import(FIREBASE_APP_SDK),
+      import(FIREBASE_AUTH_SDK),
+    ]);
+
+    const app = appMod.getApps().length > 0
+      ? appMod.getApp()
+      : appMod.initializeApp(firebaseConfig);
+
+    const allowedPersistence = [
+      authMod.browserSessionPersistence,
+      authMod.inMemoryPersistence,
+    ];
+
+    let auth = null;
+    if (typeof authMod.initializeAuth === "function") {
+      try {
+        auth = authMod.initializeAuth(app, { persistence: allowedPersistence });
+      } catch (initErr) {
+        if (initErr && initErr.code === "auth/already-initialized" && typeof authMod.getAuth === "function") {
+          auth = authMod.getAuth(app);
+          await authMod.setPersistence(auth, authMod.browserSessionPersistence);
+        } else {
+          throw initErr;
+        }
+      }
+    } else {
+      auth = authMod.getAuth(app);
+      await authMod.setPersistence(auth, authMod.browserSessionPersistence);
+    }
+
+    return { app, auth, authMod };
+  })();
+
+  try {
+    return await cachedSessionPromise;
+  } catch (err) {
+    cachedSessionPromise = null;
+    throw err;
+  }
+}
+
+export async function apiFetchJson(url, user, signal) {
+  const idToken = await user.getIdToken();
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: "no-store",
+    credentials: "omit",
+    signal,
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  return {
+    ok: response.ok,
+    status: response.status,
+    payload,
+  };
+}

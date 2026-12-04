@@ -1,17 +1,16 @@
 /* Flujo cliente de acceso con Firebase Authentication y verificación de identidad/rol en servidor.
-   - Fail-closed: los controles inician deshabilitados en SSR y solo se habilitan tras inicializar el SDK.
-   - Persistencia explícita: initializeAuth con [browserSessionPersistence, inMemoryPersistence] (nunca IndexedDB/local).
-   - Envía Authorization: Bearer <ID token> a GET /api/v1/perfil (sin cookies de auth ni rol en cliente).
-   - Nunca escribe contraseñas ni tokens en consola, URL ni localStorage.
-   - Limpia todo el estado local y cancela peticiones en curso al cerrar o cambiar sesión. */
+   Reutiliza el proveedor único de ./firebase-sesion.js (sin duplicar inicialización). */
 
-const FIREBASE_APP_SDK = "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
-const FIREBASE_AUTH_SDK = "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import {
+  apiFetchJson,
+  initFirebaseSession,
+  parseFirebaseConfig,
+} from "./firebase-sesion.js";
 
 const root = document.getElementById("main-content");
 if (root) {
   const perfilUrl = root.dataset.perfilUrl || "/api/v1/perfil";
-  const rawConfig = root.dataset.firebaseConfig || "";
+  const firebaseConfig = parseFirebaseConfig(root.dataset.firebaseConfig || "");
 
   const form = root.querySelector("[data-auth-form]");
   const emailInput = document.getElementById("acceso-email");
@@ -67,24 +66,14 @@ if (root) {
 
   function setError(message) {
     if (!errorEl) return;
-    if (message) {
-      errorEl.textContent = message;
-      errorEl.hidden = false;
-    } else {
-      errorEl.textContent = "";
-      errorEl.hidden = true;
-    }
+    errorEl.textContent = message || "";
+    errorEl.hidden = !message;
   }
 
   function setStatus(message) {
     if (!statusEl) return;
-    if (message) {
-      statusEl.textContent = message;
-      statusEl.hidden = false;
-    } else {
-      statusEl.textContent = "";
-      statusEl.hidden = true;
-    }
+    statusEl.textContent = message || "";
+    statusEl.hidden = !message;
   }
 
   function clearProfileState() {
@@ -173,30 +162,10 @@ if (root) {
     setStatus("Verificando identidad y perfil en el servidor…");
 
     try {
-      const idToken = await user.getIdToken();
+      const { ok, status, payload } = await apiFetchJson(perfilUrl, user, controller.signal);
       if (seq !== requestSeq || controller.signal.aborted) return;
 
-      const response = await fetch(perfilUrl, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal,
-      });
-
-      if (seq !== requestSeq || controller.signal.aborted) return;
-
-      let payload = null;
-      try {
-        payload = await response.json();
-      } catch {
-        payload = null;
-      }
-
-      if (response.ok && payload && typeof payload.rol === "string") {
+      if (ok && payload && typeof payload.rol === "string") {
         setStatus("");
         if (profileNombre) profileNombre.textContent = payload.nombre || "Sin nombre registrado";
         if (profileCorreo) profileCorreo.textContent = payload.correo || "—";
@@ -207,7 +176,7 @@ if (root) {
         return;
       }
 
-      if (response.status === 403) {
+      if (status === 403) {
         setStatus("");
         if (forbiddenPanel) forbiddenPanel.hidden = false;
         if (form) form.hidden = true;
@@ -215,14 +184,14 @@ if (root) {
         return;
       }
 
-      if (response.status === 401) {
+      if (status === 401) {
         setStatus("");
         if (form) form.hidden = false;
         setError("La sesión no es válida o expiró. Vuelve a iniciar sesión.");
         return;
       }
 
-      if (response.status === 503) {
+      if (status === 503) {
         setStatus("");
         if (form) form.hidden = false;
         setError("El servicio de verificación de identidad o la base de datos no están disponibles temporalmente.");
@@ -265,7 +234,6 @@ if (root) {
     }
   }
 
-  // Bloquea cualquier envío nativo del formulario desde el primer momento (fail-closed).
   if (form) {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -324,88 +292,42 @@ if (root) {
     });
   }
 
-  if (toggleResetBtn) {
-    toggleResetBtn.addEventListener("click", () => setResetMode(true));
-  }
-  if (cancelResetBtn) {
-    cancelResetBtn.addEventListener("click", () => setResetMode(false));
-  }
-  if (signoutBtn) {
-    signoutBtn.addEventListener("click", handleSignOut);
-  }
-  if (signoutForbiddenBtn) {
-    signoutForbiddenBtn.addEventListener("click", handleSignOut);
-  }
+  if (toggleResetBtn) toggleResetBtn.addEventListener("click", () => setResetMode(true));
+  if (cancelResetBtn) cancelResetBtn.addEventListener("click", () => setResetMode(false));
+  if (signoutBtn) signoutBtn.addEventListener("click", handleSignOut);
+  if (signoutForbiddenBtn) signoutForbiddenBtn.addEventListener("click", handleSignOut);
 
   setControlsEnabled(false);
 
-  if (rawConfig && form) {
-    let firebaseConfig = null;
-    try {
-      firebaseConfig = JSON.parse(rawConfig);
-    } catch {
-      firebaseConfig = null;
-    }
+  if (firebaseConfig && form) {
+    setStatus("Inicializando servicio de identidad…");
+    (async () => {
+      try {
+        const session = await initFirebaseSession(firebaseConfig);
+        authInstance = session.auth;
+        authMod = session.authMod;
+        sdkReady = true;
+        setStatus("");
+        setControlsEnabled(true);
 
-    if (firebaseConfig) {
-      setStatus("Inicializando servicio de identidad…");
-      (async () => {
-        try {
-          const [appMod, importedAuth] = await Promise.all([
-            import(FIREBASE_APP_SDK),
-            import(FIREBASE_AUTH_SDK),
-          ]);
-          authMod = importedAuth;
-          const app = appMod.getApps().length > 0
-            ? appMod.getApp()
-            : appMod.initializeApp(firebaseConfig);
-
-          // Evita la persistencia por defecto (IndexedDB/local) usando explícitamente sesión de pestaña o memoria.
-          const allowedPersistence = [
-            authMod.browserSessionPersistence,
-            authMod.inMemoryPersistence,
-          ];
-          if (typeof authMod.initializeAuth === "function") {
-            try {
-              authInstance = authMod.initializeAuth(app, {
-                persistence: allowedPersistence,
-              });
-            } catch (initErr) {
-              if (initErr && initErr.code === "auth/already-initialized" && typeof authMod.getAuth === "function") {
-                authInstance = authMod.getAuth(app);
-                await authMod.setPersistence(authInstance, authMod.browserSessionPersistence);
-              } else {
-                throw initErr;
-              }
-            }
-          } else {
-            authInstance = authMod.getAuth(app);
-            await authMod.setPersistence(authInstance, authMod.browserSessionPersistence);
+        authMod.onAuthStateChanged(authInstance, (user) => {
+          if (!user) {
+            clearProfileState();
+            clearSensitiveInputs();
+            setStatus("");
+            if (form) form.hidden = false;
+            return;
           }
-
-          sdkReady = true;
-          setStatus("");
-          setControlsEnabled(true);
-
-          authMod.onAuthStateChanged(authInstance, (user) => {
-            if (!user) {
-              clearProfileState();
-              clearSensitiveInputs();
-              setStatus("");
-              if (form) form.hidden = false;
-              return;
-            }
-            verifyProfileOnServer(user);
-          });
-        } catch {
-          sdkReady = false;
-          authInstance = null;
-          clearSensitiveInputs();
-          setControlsEnabled(false);
-          setStatus("");
-          setError("No fue posible inicializar el SDK de autenticación. Los campos permanecen deshabilitados por seguridad.");
-        }
-      })();
-    }
+          verifyProfileOnServer(user);
+        });
+      } catch {
+        sdkReady = false;
+        authInstance = null;
+        clearSensitiveInputs();
+        setControlsEnabled(false);
+        setStatus("");
+        setError("No fue posible inicializar el SDK de autenticación. Los campos permanecen deshabilitados por seguridad.");
+      }
+    })();
   }
 }
