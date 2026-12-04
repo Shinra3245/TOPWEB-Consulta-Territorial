@@ -8,6 +8,7 @@
   <title>@yield('titulo', config('app.name', 'Consulta Territorial'))</title>
   <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
   <link rel="stylesheet" href="{{ asset('css/atlas-blade.css') }}">
+  @yield('head_extra')
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -23,5 +24,6 @@
   @endif
 
   <script src="{{ asset('js/atlas-blade.js') }}" defer></script>
+  @yield('scripts')
 </body>
 </html>

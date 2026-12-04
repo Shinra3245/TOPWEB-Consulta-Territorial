@@ -2,8 +2,9 @@
   $headerContext = $headerContext ?? 'landing';
   $inicioUrl = route('inicio');
   $consultaUrl = route('consulta');
+  $accesoUrl = route('acceso');
 @endphp
-<header class="site-header system-header {{ $headerContext === 'landing' ? 'public-header' : 'workspace-header' }}">
+<header class="site-header system-header {{ $headerContext === 'landing' ? 'public-header' : ($headerContext === 'auth' ? 'auth-header' : 'workspace-header') }}">
   <div class="header-inner">
     @include('partials.brand', ['brandLight' => true, 'brandHref' => $inicioUrl])
 
@@ -69,17 +70,17 @@
                 <small>Vista estructural de catálogo, mapa y tabla sin datos cargados</small>
               </span>
             </a>
-            <div class="public-pages-disabled" aria-disabled="true">
+            <a href="{{ $accesoUrl }}" @if(request()->routeIs('acceso')) aria-current="page" @endif>
               <span class="public-pages-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
                 </svg>
               </span>
               <span class="public-pages-copy">
-                <strong>Acceso y permisos (pendiente)</strong>
-                <small>Validación de cuenta y perfil pendiente de habilitar</small>
+                <strong>Acceso y perfil</strong>
+                <small>Inicio de sesión y verificación de identidad en servidor</small>
               </span>
-            </div>
+            </a>
             <div class="public-pages-disabled" aria-disabled="true">
               <span class="public-pages-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -97,19 +98,20 @@
       @else
         <div class="workspace-links">
           <a href="{{ $inicioUrl }}">Inicio</a>
-          <a href="{{ $consultaUrl }}" aria-current="page">Estructura de consulta</a>
+          <a href="{{ $consultaUrl }}" @if(request()->routeIs('consulta')) aria-current="page" @endif>Estructura de consulta</a>
           <a href="{{ $inicioUrl }}#alcance">Alcance</a>
           <a href="{{ $inicioUrl }}#preguntas">Preguntas</a>
         </div>
       @endif
 
-      <span class="header-access-badge" title="Acceso pendiente de habilitar en esta versión inicial">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      <a class="button button-outline header-signin" href="{{ $accesoUrl }}" @if(request()->routeIs('acceso')) aria-current="page" @endif>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+          <polyline points="10 17 15 12 10 7"/>
+          <line x1="15" y1="12" x2="3" y2="12"/>
         </svg>
-        Acceso: pendiente
-      </span>
+        Iniciar sesión
+      </a>
 
       @if($headerContext === 'landing')
         <a class="button header-cta" href="{{ $consultaUrl }}">
