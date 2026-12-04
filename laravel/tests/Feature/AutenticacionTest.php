@@ -72,12 +72,17 @@ class AutenticacionTest extends TestCase
         $this->getJson('/_prueba/mal-configurada')->assertStatus(401);
     }
 
-    public function test_no_hay_rutas_productivas_protegidas_de_prueba(): void
+    public function test_toda_ruta_api_exige_firebase_y_rol_de_servidor(): void
     {
         $this->get('/_prueba/inexistente')->assertNotFound();
-        $this->assertFalse(collect(Route::getRoutes()->getRoutes())->contains(
-            fn ($r) => ! str_starts_with($r->uri(), '_prueba') && in_array('firebase', $r->gatherMiddleware(), true)
-        ), 'Esta base aún no protege rutas productivas; llegarán con administración.');
+        $api = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'api/'));
+        $this->assertNotEmpty($api);
+        foreach ($api as $r) {
+            $mw = $r->gatherMiddleware();
+            $this->assertContains('firebase', $mw, $r->uri());
+            $this->assertContains('rol:consulta,administrador', $mw, $r->uri());
+            $this->assertNotContains('web', $mw, $r->uri().' no debe usar sesión/CSRF');
+        }
     }
 
     public function test_base_no_disponible_responde_503_tras_token_valido(): void
