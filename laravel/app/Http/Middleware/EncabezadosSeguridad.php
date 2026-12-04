@@ -19,10 +19,10 @@ class EncabezadosSeguridad
 
         // CSP mínima por ruta:
         // - /acceso: orígenes estrictos del SDK web de Firebase Auth.
-        // - /consulta: orígenes estrictos de Firebase Auth + teselas OpenStreetMap para Leaflet autohospedado.
+        // - /consulta: orígenes de Firebase Auth + teselas OpenStreetMap + data: solo en img-src (requerido internamente por Leaflet 1.9.4 para emptyImageUrl).
         // - Resto de rutas: default-src 'self' puro.
         if ($request->is('consulta')) {
-            $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self' https://tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+            $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self' https://tile.openstreetmap.org data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         } elseif ($request->is('acceso')) {
             $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         } else {

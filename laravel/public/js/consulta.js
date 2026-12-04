@@ -169,7 +169,9 @@ if (root) {
         fillColor: isB ? "#f59e0b" : (isA ? "#079baa" : "#18a8bc"),
         fillOpacity: isA || isB ? 0.95 : 0.78,
       });
-      marker.bindTooltip(`${loc.nombre} · ${loc.clave_oficial}`, { direction: "top" });
+      const tipNode = document.createElement("span");
+      tipNode.textContent = `${loc.nombre} · ${loc.clave_oficial}`;
+      marker.bindTooltip(tipNode, { direction: "top" });
       marker.on("click", () => {
         selectLocality(loc.clave_oficial);
       });
