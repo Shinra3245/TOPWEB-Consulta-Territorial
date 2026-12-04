@@ -441,7 +441,23 @@ if (root) {
     return Number.isInteger(raw) && raw >= 1900 && raw <= 2100 ? raw : null;
   }
 
+  function invalidarConsultasPeriodo() {
+    if (detailCtrl) {
+      detailCtrl.abort();
+      detailCtrl = null;
+    }
+    detailSeq += 1;
+    if (compareCtrl) {
+      compareCtrl.abort();
+      compareCtrl = null;
+    }
+    compareSeq += 1;
+    cancelPdfDownload();
+    setStatus("");
+  }
+
   function mostrarErrorPeriodo() {
+    invalidarConsultasPeriodo();
     if (periodoInput) periodoInput.setAttribute("aria-invalid", "true");
     if (compareBtn) compareBtn.disabled = true;
     syncPdfButtons();
@@ -529,14 +545,15 @@ if (root) {
 
   async function loadDetail(cvegeo) {
     if (!currentUser || !CVEGEO_RE.test(cvegeo)) return;
+    if (detailCtrl) detailCtrl.abort();
+    detailCtrl = null;
+    detailSeq += 1;
+    const seq = detailSeq;
     const periodo = readPeriodo();
     if (periodo === null) {
       mostrarErrorPeriodo();
       return;
     }
-    if (detailCtrl) detailCtrl.abort();
-    detailSeq += 1;
-    const seq = detailSeq;
     const controller = new AbortController();
     detailCtrl = controller;
 
@@ -626,6 +643,10 @@ if (root) {
 
   async function loadComparison() {
     if (!currentUser) return;
+    if (compareCtrl) compareCtrl.abort();
+    compareCtrl = null;
+    compareSeq += 1;
+    const seq = compareSeq;
     const periodo = readPeriodo();
     if (periodo === null) {
       mostrarErrorPeriodo();
@@ -642,9 +663,6 @@ if (root) {
       return;
     }
 
-    if (compareCtrl) compareCtrl.abort();
-    compareSeq += 1;
-    const seq = compareSeq;
     const controller = new AbortController();
     compareCtrl = controller;
 
@@ -917,10 +935,17 @@ if (root) {
   if (periodoInput) {
     periodoInput.addEventListener("input", () => {
       const valido = readPeriodo() !== null;
-      if (valido) periodoInput.removeAttribute("aria-invalid");
-      else periodoInput.setAttribute("aria-invalid", "true");
+      invalidarConsultasPeriodo();
       if (compareBtn) compareBtn.disabled = !currentUser || !valido;
       syncPdfButtons();
+      if (!valido) {
+        mostrarErrorPeriodo();
+        return;
+      }
+      limpiarErrorPeriodo();
+      renderEmptyDetail("Confirma el periodo para actualizar la consulta.");
+      renderEmptyComparison();
+      setStatus("Confirma el periodo para actualizar la consulta.");
     });
 
     periodoInput.addEventListener("change", () => {

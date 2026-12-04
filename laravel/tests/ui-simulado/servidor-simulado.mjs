@@ -11,6 +11,8 @@ import path from "node:path";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const ORIGEN = process.env.LARAVEL_ORIGEN || "http://127.0.0.1:8010";
 const PUERTO = Number(process.env.PUERTO || 8011);
+const RETRASO_API_MS = Math.max(0, Number(process.env.CT_SIMULATED_API_DELAY_MS || 0));
+const solicitudesSimuladas = [];
 
 const csv = (f) => {
   const [cab, ...filas] = readFileSync(path.join(RAIZ, "docs/semana-1", f), "utf8").trim().split(/\r?\n/);
@@ -69,6 +71,10 @@ function api(req, res, url) {
     return j(200, { localidad_a: a, localidad_b: b, periodo: 2020, fuentes, indicadores: oa.map((o) => ({
       indicador: { clave: o.indicador, unidad: o.unidad, universo: UNIVERSO }, a: o, b: ob.find((x) => x.indicador === o.indicador) || null })) });
   }
+  if (/^\/fichas\/localidades\/\d{9}\/pdf$/.test(p) || p === "/fichas/comparacion/pdf") {
+    res.writeHead(200, { "content-type": "application/pdf" });
+    return res.end(Buffer.from("%PDF-1.4\n% Simulación de PDF\n%%EOF\n"));
+  }
   if (p === "/indicadores") return j(200, { indicadores: [...new Set(obs.map((o) => o.indicador))].map((c) => ({ clave: c, nombre: c, unidad: "persona", universo: UNIVERSO })) });
   if (p === "/fuentes") return j(200, { fuentes });
   return j(404, { message: "Ruta no simulada" });
@@ -76,11 +82,32 @@ function api(req, res, url) {
 
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
+  if (url.pathname === "/__sim/requests" && req.method === "GET") {
+    const solicitudes = solicitudesSimuladas.splice(0);
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(JSON.stringify(solicitudes));
+  }
   if (url.pathname === "/__sim/firebase-app.js" || url.pathname === "/__sim/firebase-auth.js") {
     res.writeHead(200, { "content-type": "text/javascript" });
     return res.end(url.pathname.endsWith("app.js") ? MOD_APP : MOD_AUTH);
   }
-  if (url.pathname.startsWith("/api/v1/")) return api(req, res, url);
+  if (url.pathname.startsWith("/api/v1/")) {
+    const registro = { path: url.pathname, query: url.search, aborted: false };
+    solicitudesSimuladas.push(registro);
+    req.on("aborted", () => { registro.aborted = true; });
+    res.on("close", () => {
+      if (!res.writableEnded) registro.aborted = true;
+    });
+    const puedeRetrasarse = /^\/api\/v1\/localidades\/\d{9}$/.test(url.pathname)
+      || url.pathname === "/api/v1/comparaciones"
+      || url.pathname.startsWith("/api/v1/fichas/");
+    if (puedeRetrasarse && RETRASO_API_MS > 0) {
+      return setTimeout(() => {
+        if (!res.destroyed) api(req, res, url);
+      }, RETRASO_API_MS);
+    }
+    return api(req, res, url);
+  }
   const up = http.request(ORIGEN + req.url, { method: req.method, headers: { ...req.headers } }, (r) => {
     const chunks = []; r.on("data", (c) => chunks.push(c)); r.on("end", () => {
       let body = Buffer.concat(chunks); const h = { ...r.headers };
