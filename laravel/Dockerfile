@@ -10,7 +10,7 @@ RUN APP_ENV=build composer dump-autoload --no-dev --optimize --classmap-authorit
 
 # Etapa SOLO para pruebas: incluye dependencias de desarrollo. Uso: perfil `pruebas` de compose.yaml.
 FROM php:8.4-cli-bookworm AS pruebas
-RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev unzip \
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev unzip poppler-utils \
  && docker-php-ext-install pdo_pgsql && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
