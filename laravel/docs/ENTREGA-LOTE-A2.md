@@ -23,6 +23,8 @@ docker compose -p "$proyecto" --profile pruebas run --rm --build \
 
 `LOTE_A2` debe apuntar a la carpeta generada localmente por A2. El servicio `db-pruebas` usa PostgreSQL temporal en `tmpfs`, sin puerto publicado; no se deben agregar credenciales ni apuntar esta prueba a Supabase, Render o una base del equipo. `TOPWEB_DATASET_DIR` queda montado desde los CSV versionados para comparar el lote con T02.
 
+La guardia de seguridad de `LoteA2Test` exige literalmente `DB_HOST=db-pruebas` y `DB_DATABASE=consulta_pruebas`. Ejecutarla con otro host o nombre provoca un fallo deliberado para evitar escrituras accidentales; usar el servicio de pruebas de Compose, sin cambiar la política del cargador para acomodar otro destino.
+
 El cargador inicial `datos:cargar-t02` crea o verifica fuentes, indicadores y localidades junto con las observaciones y coordenadas del conjunto T02. La ruta administrativa `POST /api/v1/admin/importaciones/observaciones` es distinta: solo agrega observaciones y exige que esas referencias ya existan. No admite el CSV separado de coordenadas.
 
 La prueba comprueba el SHA-256 del ZIP, los hashes y el origen declarado de cada salida del manifiesto, la igualdad byte a byte con los archivos T02 versionados, los conteos y coordenadas; después carga el lote dos veces y verifica idempotencia. También prueba en el cargador inicial el rechazo de una fila duplicada y un CSV de coordenadas en lugar del catálogo. En la ruta administrativa comprueba el rechazo del archivo de coordenadas, una fila repetida en el mismo CSV y una observación que ya existe, verificando que la base no cambie en cada caso.
