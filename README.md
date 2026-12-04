@@ -1,5 +1,7 @@
 # Consulta Territorial — TOPWEB
 
+**Referencia central de la entrega:** [consigna explícita del profesor](docs/referencia/CONSIGNA-PROFESOR.md). Leerla junto con la [propuesta entregada](docs/referencia/propuesta-entregada.pdf); distingue obligaciones académicas, decisiones del equipo y ampliaciones.
+
 Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El equipo comunicó que el profesor aceptó la idea y permite reutilizar ATLAS (sin constancia en el repositorio). Para el rubro hay un expediente técnico-documental de fuentes oficiales y análisis sectorial ([docs/justificacion](docs/justificacion/README.md)); el equipo buscó contactar a un profesionista, pero no hubo entrevista ni encuesta, y que el docente lo considere suficiente no está comprobado.
 
 ## Base Laravel/Blade (en transición)

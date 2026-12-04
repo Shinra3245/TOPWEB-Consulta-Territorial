@@ -1,5 +1,9 @@
 # Contexto técnico para agentes
 
+## Ancla académica obligatoria
+
+Leer primero [la consigna explícita del profesor](docs/referencia/CONSIGNA-PROFESOR.md) y la propuesta entregada. Toda revisión de requisitos, checklist o plan debe partir de ambas y distinguir texto docente, compromisos de la propuesta, decisiones del equipo y ampliaciones. No afirmar que el profesor exige webhooks, ML o una plataforma concreta: no aparecen como exigencia explícita en la consigna recibida. Mantener esta referencia y registrar aclaraciones posteriores con fuente y fecha.
+
 Leer primero `README.md`, `docs/DEFINICION.md` y las guías de `docs/base/`. La definición distingue arquitectura objetivo y funcionalidades implementadas. Los documentos de `docs/semana-1/` son antecedentes: no reintroducir contraseñas propias ni hashes de contraseña; la identidad es Firebase.
 
 ## Estado y arquitectura
