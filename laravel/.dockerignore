@@ -10,3 +10,6 @@ storage/framework/views/*
 .phpunit.cache
 .git
 bootstrap/cache/*.php
+
+# El arnés y su configuración privada nunca entran en la imagen.
+/arnes
