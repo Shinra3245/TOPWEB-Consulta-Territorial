@@ -42,6 +42,12 @@ final class GeneradorFichas
 
     private const LINEAS_POR_FRAGMENTO = 40;
 
+    /**
+     * El primer fragmento de cada fila es más corto (≈ 170 pt): así cabe bajo la cabecera, tarjetas y
+     * aviso de la página 1 en lugar de saltar entero a la página 2 y dejar la tabla solo con su encabezado.
+     */
+    private const LINEAS_PRIMER_FRAGMENTO = 18;
+
     /** Margen de seguridad sobre el ancho medido (relleno 3 pt por lado, bordes y redondeos). */
     private const HOLGURA_PT = 9;
 
@@ -339,7 +345,7 @@ final class GeneradorFichas
         foreach (explode("\n", $texto) as $i => $parrafo) {
             $piezas = $this->lineas($parrafo, $porLinea);
             foreach ($piezas as $j => $pieza) {
-                if ($lineas >= self::LINEAS_POR_FRAGMENTO) {
+                if ($lineas >= ($fragmentos === [] ? self::LINEAS_PRIMER_FRAGMENTO : self::LINEAS_POR_FRAGMENTO)) {
                     $fragmentos[] = $actual;
                     $actual = '';
                     $lineas = 0;

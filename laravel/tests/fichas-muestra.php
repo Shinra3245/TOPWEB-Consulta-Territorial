@@ -1,5 +1,6 @@
 <?php
 // Genera PDFs de muestra con datos de prueba (valores de ITER 2020 del dataset público; nota «ficticio»; sin identidad humana).
+// FIXTURE DEMOSTRATIVO: valores alterados a propósito (0, RESERVADO, sin observación) para mostrar estados; NO es el dataset T02.
 // Uso desde laravel/: php tests/fichas-muestra.php . <dir_salida>
 require $argv[1].'/vendor/autoload.php';
 $app = require $argv[1].'/bootstrap/app.php';
@@ -12,8 +13,8 @@ $U3 = 'Viviendas particulares habitadas que tienen energía eléctrica. Comprend
 $cat = [['clave'=>'POBTOT','descripcion'=>'Población total','unidad'=>'persona','universo'=>$U1],['clave'=>'VIVPAR_HAB','descripcion'=>'Viviendas particulares habitadas','unidad'=>'vivienda','universo'=>$U2],['clave'=>'VPH_C_ELEC','descripcion'=>'Viviendas particulares habitadas que disponen de energía eléctrica','unidad'=>'vivienda','universo'=>$U3]];
 $f = [['codigo'=>'INEGI_CENSO_2020','institucion'=>'Instituto Nacional de Estadística y Geografía, INEGI','titulo'=>'Principales resultados por localidad (ITER) del Censo de Población y Vivienda 2020. Datos oportunos. Guanajuato','edicion'=>'Datos oportunos; diccionario cuarta edición','enlace'=>'https://www.inegi.org.mx/app/descarga/','fecha_consulta'=>'2026-11-23']];
 $o = fn($i,$v,$e='DISPONIBLE',$n=null)=>['indicador'=>$i['clave'],'unidad'=>$i['unidad'],'universo'=>$i['universo'],'periodo'=>2020,'valor'=>$v,'estado'=>$e,'fuente'=>'INEGI_CENSO_2020','nota'=>$n];
-$A = ['clave_oficial'=>'110070001','nombre'=>'Celaya','municipio'=>'Celaya','latitud'=>20.5215239,'longitud'=>-100.8135731];
-$B = ['clave_oficial'=>'110070102','nombre'=>'Gasca','municipio'=>'Celaya','latitud'=>20.6044169,'longitud'=>-100.856];
+$A = ['clave_oficial'=>'110070001','nombre'=>'Celaya [FIXTURE DEMOSTRATIVO: valores alterados, no T02]','municipio'=>'Celaya','latitud'=>20.5215239,'longitud'=>-100.8135731];
+$B = ['clave_oficial'=>'110070102','nombre'=>'Gasca [FIXTURE DEMOSTRATIVO]','municipio'=>'Celaya','latitud'=>20.6044169,'longitud'=>-100.856];
 file_put_contents("$out/individual.pdf", $g->localidad(['periodo'=>2020,'localidad'=>$A,'observaciones'=>[$o($cat[0],378143),$o($cat[1],102775),$o($cat[2],0)],'fuentes'=>$f], $cat, $em));
 file_put_contents("$out/comparacion.pdf", $g->comparacion(['periodo'=>2020,'localidad_a'=>$A,'localidad_b'=>$B,'indicadores'=>[
  ['indicador'=>$cat[0],'a'=>$o($cat[0],378143),'b'=>$o($cat[0],2254)],
