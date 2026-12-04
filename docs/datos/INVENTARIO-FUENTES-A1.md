@@ -2,11 +2,11 @@
 
 **Estado:** actualización A1 para revisión de Omar; no autoriza importar ni publicar datos nuevos.
 
-**Base de la primera versión:** `34b736b1d3fb40d554c651259ddd49c60a9ede01` (3 de diciembre de 2026). **Actualización contra main:** `5f65ab86a48bfeef25e6f60975015921ecb6a649` (4 de diciembre de 2026); incluye los cambios Laravel integrados y M1.
+**Base de la primera versión:** `34b736b1d3fb40d554c651259ddd49c60a9ede01` (3 de diciembre de 2026). **Actualización contra main:** `e9a3a04119ecc8152d9205a51cb78e003119accc` (4 de diciembre de 2026); incluye la integración Laravel vigente, M1 y el informe M2.
 
 **ATLAS revisado en solo lectura:** `9047da8dc27a5753235cb2e717cd45a8fc2182a2` (`main`, 3 de diciembre de 2026).
 
-**Revisión de fuentes (4 de diciembre de 2026):** contrasté la documentación integrada de M1 (`9e9269316c9b381cbe7180e9a6f887af6781c7f8`) y el informe M2 de `origin/revision/ml-m1-m2` (`e9b5d8a63616f7f5330dd352cfbfc4089fb24f92`). Descargué a un directorio temporal los recursos oficiales de CLEU e ITER para comprobar URL, formato, contenido y SHA-256; no guardé los originales en el repositorio ni ejecuté el cruce o el experimento M2.
+**Revisión de fuentes (4 de diciembre de 2026):** contrasté M1 y la revisión final del informe M2 (`9edb2a188532d1ca855b265dfdf853bd20280e37`) ya integrada en `main`. Descargué a un directorio temporal los recursos oficiales de CLEU e ITER para comprobar URL, formato, contenido y SHA-256; no guardé los originales en el repositorio ni ejecuté el cruce o el experimento M2.
 
 Este inventario separa las fuentes de la primera versión académica, los materiales adicionales encontrados en ATLAS y una candidata experimental de ML. La presencia de un archivo, una URL o una etiqueta en una rama no equivale a que la fuente, licencia o contenido estén aceptados.
 
@@ -48,7 +48,7 @@ La documentación primaria localizable de INEGI, CONABIO u otra institución deb
 
 ## 3. Fuentes candidatas para M1/M2 y revisión de Jesús
 
-La ampliación de ML sigue fuera de la propuesta académica. Como evidencia de coordinación consulté [M1](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/9e9269316c9b381cbe7180e9a6f887af6781c7f8/docs/ml/AUDITORIA-ML-M1.md) y [M2](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/e9b5d8a63616f7f5330dd352cfbfc4089fb24f92/docs/ml/INFORME-EXPERIMENTO-M2.md). Descargué de nuevo solo los dos recursos oficiales a almacenamiento temporal, verifiqué los hashes y leí el CSV CLEU; no ejecuté el cruce ni el entrenamiento de M2.
+La ampliación de ML sigue fuera de la propuesta académica. Como evidencia de coordinación consulté [M1](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/9e9269316c9b381cbe7180e9a6f887af6781c7f8/docs/ml/AUDITORIA-ML-M1.md) y [M2](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/9edb2a188532d1ca855b265dfdf853bd20280e37/docs/ml/INFORME-EXPERIMENTO-M2.md), ambos integrados en `main`. Descargué de nuevo solo los dos recursos oficiales a almacenamiento temporal, verifiqué los hashes y leí el CSV CLEU; no ejecuté el cruce ni el entrenamiento de M2.
 
 ### Etiqueta candidata: CLEU/EUL 2014
 
@@ -104,6 +104,6 @@ Cada registro de localidad conserva `clave_localidad` como cadena de nueve dígi
 
 ## 5. Registro de revisión
 
-- **Comprobado para esta revisión:** rama actualizada contra `main` `5f65ab86a48bfeef25e6f60975015921ecb6a649`; portal/ficha directa de ITER contrastados (la ficha antigua es soft-404); descargas oficiales temporales de ITER y CLEU con tamaños, miembros, campos y SHA-256; descriptor y metadatos DDI de `INUNDACION`; términos generales del INEGI. También se revisaron las fichas oficiales de CEM 4.0 y Red Hidrográfica.
+- **Comprobado para esta revisión:** rama actualizada contra `main` `e9a3a04119ecc8152d9205a51cb78e003119accc`; portal/ficha directa de ITER contrastados (la ficha antigua es soft-404); descargas oficiales temporales de ITER y CLEU con tamaños, miembros, campos y SHA-256; descriptor y metadatos DDI de `INUNDACION`; términos generales del INEGI. También se revisaron las fichas oficiales de CEM 4.0 y Red Hidrográfica.
 - **Pendiente:** revisión y aprobación de Omar al inventario/manifiesto; corrección por Jesús del nombre/narrativa temporal de la etiqueta M2 y revisión de que su reporte/cruce reflejen el archivo CLEU oficial verificado; carta hidrográfica exacta que cubra cada municipio; justificación temporal y transformación si se usa CEM; procedencia de fuentes ATLAS adicionales.
 - **Ejecutado:** GET de los dos recursos oficiales a un directorio temporal; se eliminaron al terminar la comprobación. No se ejecutaron los validadores del proyecto, el cruce, el entrenamiento M2, la importación, escritura en base ni servicio de nube. No se versionaron archivos de datos.
