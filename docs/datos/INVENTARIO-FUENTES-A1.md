@@ -2,7 +2,7 @@
 
 **Estado:** actualización A1 para revisión de Omar; no autoriza importar ni publicar datos nuevos.
 
-**Base de la primera versión:** `34b736b1d3fb40d554c651259ddd49c60a9ede01` (3 de diciembre de 2026). **Actualización contra main:** `92f6207417436eb4bf5fc1efc351b7166883eaf3` (3 de diciembre de 2026); incluye la integración Laravel vigente, M1 y el informe M2 actualizado.
+**Base de la primera versión:** `34b736b1d3fb40d554c651259ddd49c60a9ede01` (3 de diciembre de 2026). **Actualización contra main:** `1aa5f1a0181a47f199c345484e2a1ce5d34ae54f` (3 de diciembre de 2026); incluye la integración Laravel vigente, M1 y el informe M2 actualizado.
 
 **ATLAS revisado en solo lectura:** `9047da8dc27a5753235cb2e717cd45a8fc2182a2` (`main`, 3 de diciembre de 2026).
 
@@ -48,7 +48,7 @@ La documentación primaria localizable de INEGI, CONABIO u otra institución deb
 
 ## 3. Fuentes oficiales usadas en M2 y revisión de Jesús
 
-La ampliación de ML sigue fuera de la propuesta académica. Como evidencia de coordinación consulté [M1](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/9e9269316c9b381cbe7180e9a6f887af6781c7f8/docs/ml/AUDITORIA-ML-M1.md) y [M2](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/92f6207417436eb4bf5fc1efc351b7166883eaf3/docs/ml/INFORME-EXPERIMENTO-M2.md), ambos integrados en `main`. Descargué de nuevo solo los dos recursos oficiales a almacenamiento temporal, verifiqué los hashes y leí el CSV CLEU; no ejecuté el cruce ni el entrenamiento de M2.
+La ampliación de ML sigue fuera de la propuesta académica. Como evidencia de coordinación consulté [M1](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/9e9269316c9b381cbe7180e9a6f887af6781c7f8/docs/ml/AUDITORIA-ML-M1.md) y [M2](https://github.com/Shinra3245/TOPWEB-Consulta-Territorial/blob/1aa5f1a0181a47f199c345484e2a1ce5d34ae54f/docs/ml/INFORME-EXPERIMENTO-M2.md), ambos integrados en `main`. Descargué de nuevo solo los dos recursos oficiales a almacenamiento temporal, verifiqué los hashes y leí el CSV CLEU; no ejecuté el cruce ni el entrenamiento de M2.
 
 ### Etiqueta histórica: CLEU/EUL 2014 usada en M2
 
@@ -94,6 +94,6 @@ Cada registro de localidad conserva `clave_localidad` como cadena de nueve dígi
 
 ## 5. Registro de revisión
 
-- **Comprobado para esta revisión:** rama actualizada contra `main` `92f6207417436eb4bf5fc1efc351b7166883eaf3`; portal/ficha directa de ITER contrastados (la ficha antigua es soft-404); descargas oficiales temporales de ITER y el CSV directo CLEU con tamaños, miembros, campos y SHA-256; hash del ZIP CLEU y equivalencia de su miembro confirmados por Jesús; descriptor y metadatos DDI de `INUNDACION`; términos generales del INEGI. La licencia descrita aquí corresponde a los términos generales publicados por INEGI; el informe M2 mantiene su veredicto experimental.
+- **Comprobado para esta revisión:** rama actualizada contra `main` `1aa5f1a0181a47f199c345484e2a1ce5d34ae54f`; portal/ficha directa de ITER contrastados (la ficha antigua es soft-404); descargas oficiales temporales de ITER y el CSV directo CLEU con tamaños, miembros, campos y SHA-256; hash del ZIP CLEU y equivalencia de su miembro confirmados por Jesús; descriptor y metadatos DDI de `INUNDACION`; términos generales del INEGI. La licencia descrita aquí corresponde a los términos generales publicados por INEGI; el informe M2 mantiene su veredicto experimental.
 - **Pendiente:** revisión y aprobación de Omar al inventario/manifiesto y a A2; M2 está integrado y cerrado con `experimental_no_apto_para_decisiones`; no se buscan capas adicionales. Jesús confirma que su Draft PR quedó superado por la versión integrada y puede cerrarse.
 - **Ejecutado:** GET de los dos recursos oficiales a un directorio temporal; se eliminaron al terminar la comprobación. No se ejecutaron los validadores del proyecto, el cruce, el entrenamiento M2, la importación, escritura en base ni servicio de nube. No se versionaron archivos de datos.
