@@ -1,0 +1,5 @@
+name = "consulta-territorial-proxy-revision"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# RENDER_ORIGIN se configura en la plataforma para cada entorno, no aquí.

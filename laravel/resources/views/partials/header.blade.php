@@ -81,7 +81,7 @@
                 <small>Inicio de sesión y verificación de identidad en servidor</small>
               </span>
             </a>
-            <div class="public-pages-disabled" aria-disabled="true">
+            <a href="{{ route('administracion') }}" @if(request()->routeIs('administracion')) aria-current="page" @endif>
               <span class="public-pages-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -89,10 +89,10 @@
                 </svg>
               </span>
               <span class="public-pages-copy">
-                <strong>Fichas y administración (pendiente)</strong>
-                <small>Disponible cuando el catálogo y los permisos estén activos</small>
+                <strong>Administración e importación</strong>
+                <small>Gestión de catálogos, observaciones y lotes CSV (rol administrador)</small>
               </span>
-            </div>
+            </a>
           </div>
         </div>
       @else
