@@ -1,8 +1,16 @@
-# Autenticación Firebase y roles en Laravel (tarea 3, base inicial)
+# Autenticación Firebase, pantalla de acceso y perfil en Laravel
 
-Estado: **middleware y servicios implementados y probados solo con tokens simulados y PostgreSQL desechable**. No se ha validado un token de Firebase real ni se protege todavía ninguna ruta productiva.
+Estado: **flujo de acceso Blade (`/acceso`), endpoint de perfil (`/api/v1/perfil`), middleware `firebase`/`rol` y verificación RS256 implementados y probados únicamente con SDK/tokens Firebase simulados y PostgreSQL desechable**. No se ha validado con un proyecto Firebase real, cuentas humanas ni endpoints productivos de escritura administrativa.
 
-## Flujo
+## Mecanismo de sesión elegido (Bearer explícito, sin cookies de autenticación)
+
+- La pantalla pública `GET /acceso` inicia sesión contra Firebase Authentication en el navegador usando únicamente la configuración **pública** del proyecto web (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`).
+- El cliente mantiene la sesión de Firebase como máximo en memoria (`inMemoryPersistence`) o en la pestaña actual (`browserSessionPersistence`), nunca en `localStorage` ni en URL. No se registran ni imprimen contraseñas ni tokens.
+- Cada petición protegida al servidor (actualmente `GET /api/v1/perfil`, registrada en `routes/api.php` fuera del grupo `web`) envía `Authorization: Bearer <ID token>` con `credentials: 'omit'` y `cache: 'no-store'`.
+- **Por qué no se mezclan cookies de sesión:** al usar `Authorization: Bearer` stateless sobre `routes/api.php`, las rutas protegidas no dependen de cookies de sesión ni requieren CSRF de formularios web; si en el futuro se adoptara autenticación por cookies, deberá activarse CSRF de forma explícita antes de habilitarla.
+- **Limpieza al salir o cambiar de cuenta:** al cerrar sesión o detectar un cambio de usuario en `onAuthStateChanged`, `public/js/acceso.js` cancela cualquier petición en curso (`AbortController`), incrementa un contador de secuencia para descartar respuestas tardías, limpia el DOM del perfil y vacía el campo de contraseña para evitar fuga de datos entre sesiones.
+
+## Verificación en servidor y resolución de rol
 
 1. `firebase` (`App\Http\Middleware\AutenticarFirebase`) exige `Authorization: Bearer <ID token>`.
 2. `App\Auth\VerificadorTokenFirebase` verifica, sin dependencias externas (OpenSSL):
@@ -11,12 +19,19 @@ Estado: **middleware y servicios implementados y probados solo con tokens simula
    - `aud` = `FIREBASE_PROJECT_ID`; `iss` = `https://securetoken.google.com/<proyecto>`;
    - `exp` futuro; `iat` y `auth_time` no futuros; los tres numéricos (no texto ni booleanos);
    - `sub` cadena de 1 a 128 caracteres.
-3. El usuario se busca por `firebase_uid` en `usuarios` (PostgreSQL). **El rol solo sale de esa tabla**: los claims personalizados del token (`rol`, `admin`…) se ignoran.
-4. `rol:administrador` (`ExigirRol`) exige un rol de servidor; si se usa sin `firebase` antes, niega.
+3. El usuario se busca por `firebase_uid` en `usuarios` (PostgreSQL). **El rol solo sale de esa tabla**: los claims personalizados del token (`rol`, `admin`…) se ignoran y el cliente nunca elige ni envía su rol.
+4. `GET /api/v1/perfil` (`PerfilController@mostrar`) devuelve `{ uid, nombre, correo, rol }` con `Cache-Control: no-store, private`.
+5. `rol:administrador` (`ExigirRol`) exige un rol de servidor; si se usa sin `firebase` antes, niega.
 
 Certificados: `ProveedorCertificadosGoogle` descarga las claves **públicas** de `securetoken@system.gserviceaccount.com` y las cachea según `Cache-Control: max-age`. No usa cuentas de servicio, credenciales ni servicios de ATLAS.
 
-## Respuestas (mismos códigos que la API FastAPI previa)
+## CSP aplicada por ruta
+
+`App\Http\Middleware\EncabezadosSeguridad` mantiene la política mínima:
+- En `/`, `/consulta`, `/salud`, `/salud/bd` y `/api/*`: `default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`.
+- Únicamente en `/acceso`: agrega `script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com` para permitir el SDK modular de Firebase Auth y sus llamadas de autenticación/refresco sin `'unsafe-inline'`, sin `'unsafe-eval'`, sin comodines y sin abrir Firestore ni servicios de ATLAS.
+
+## Respuestas HTTP
 
 | Caso | HTTP | `error` |
 | --- | --- | --- |
@@ -27,21 +42,16 @@ Certificados: `ProveedorCertificadosGoogle` descarga las claves **públicas** de
 | Sin `FIREBASE_PROJECT_ID` o certificados inalcanzables | 503 | `AUTH_UNAVAILABLE` |
 | Base de datos no disponible | 503 | `DEPENDENCY_UNAVAILABLE` |
 
-Nunca se registra ni se devuelve el token. Respuestas con `Cache-Control: no-store`.
-
 ## Pruebas
 
-- `tests/Unit/VerificadorTokenFirebaseTest.php`: 20 tokens inválidos (aud/iss ajenos, vencido, `exp` = ahora, `iat`/`auth_time` futuros, claims ausentes o con tipo incorrecto, `sub` vacío/largo/numérico, otra clave, `kid` desconocido, `HS256`, `none`, payload alterado, sin firma) y el caso válido que ignora un claim de rol.
+- `tests/Unit/VerificadorTokenFirebaseTest.php`: 20 tokens inválidos y el caso válido que ignora un claim de rol.
 - `tests/Feature/AutenticacionTest.php`: 401/503 por middleware, caché y fallo cerrado del proveedor de certificados (`Http::fake`, sin red).
-- `tests/Postgres/AutorizacionTest.php`: 403 por UID sin registro, `consulta` lee pero no escribe, claim de rol no eleva privilegios, `administrador` escribe, cambio de rol en BD efectivo en la siguiente petición.
-
-Las rutas protegidas existen **solo dentro de las pruebas** (`/_prueba/*`); una prueba verifica que la aplicación no registra rutas productivas con `firebase`. Los tokens se firman con un par RSA efímero generado en memoria (`tests/Support/FirebaseSimulado.php`).
-
-Evidencia (3 de diciembre de 2026): `docker compose --profile pruebas run --rm --build pruebas` → **OK, 62 pruebas, 170 aserciones** en PostgreSQL 17 desechable; local sin PostgreSQL: 48 OK, 14 omitidas.
+- `tests/Feature/AccesoPerfilTest.php`: render de `/acceso` con y sin configuración pública Firebase, CSP estricta por ruta, ausencia de registro público y 401 en `/api/v1/perfil`.
+- `tests/Postgres/AutorizacionTest.php` y `tests/Postgres/PerfilPostgresTest.php`: 403 por UID sin registro, `consulta` y `administrador` en `/api/v1/perfil`, cambio de sesión sin fuga de datos, claim de rol ignorado y cambio de rol en BD efectivo en la siguiente petición (PostgreSQL 17 desechable).
+- Navegador headless (Playwright + Google Chrome a `1440 px` y `390 px`): flujo visual sin configuración y flujo simulado (interceptando el módulo SDK de Firebase en Playwright) para inicio de sesión, verificación contra `/api/v1/perfil`, error `403`, cierre de sesión y cambio de cuenta sin fuga de datos.
 
 ## Límites
 
-- **No validado con Firebase real**: no hay un token real disponible sin capturar sesiones o claves del usuario, y no se intentó. Tampoco se ejercitó la descarga real de certificados (probada con `Http::fake`).
-- **403 sobre escritura productiva real** se verificará cuando existan las rutas de administración; hoy solo se prueba con rutas de prueba.
-- Rutas futuras con Bearer deben ir fuera del grupo `web` (o excluir CSRF de forma explícita) para no mezclar sesión/cookies con el flujo Bearer; si se adoptan cookies, se aplicará CSRF.
-- Alta de usuarios: procedimiento administrativo aún no implementado; no hay autorregistro.
+- **No validado con Firebase real**: no se ejecutó un inicio de sesión contra un proyecto Firebase real ni la descarga real de certificados de Google (probado con SDK/tokens simulados y `Http::fake`).
+- **No se afirma `403` sobre escritura administrativa productiva real**: todavía no existen endpoints productivos de administración ni escritura; el `403` de escritura solo se probó en rutas de prueba (`/_prueba/*`).
+- **Alta controlada de cuentas**: no existe registro público (`/register` responde 404); la provisión administrativa de usuarios en `usuarios` sigue pendiente de un módulo dedicado.

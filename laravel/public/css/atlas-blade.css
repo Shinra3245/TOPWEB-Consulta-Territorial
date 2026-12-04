@@ -30,6 +30,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -602,6 +606,330 @@ li {
 
 .site-header.system-header .header-cta:hover {
   background: #0994ad;
+}
+
+.site-header.system-header .header-signin {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-color: rgba(181, 226, 240, 0.6);
+  background: #ffffff;
+  color: #0b3c5d;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.site-header.system-header .header-signin:hover {
+  background: #e8f8fd;
+}
+
+/* Pantalla de acceso (/acceso) · derivada de Access.jsx + public-ui.css de ATLAS */
+.auth-page {
+  position: relative;
+  min-height: calc(100dvh - 72px);
+  display: flex;
+  align-items: center;
+}
+
+.auth-layout {
+  width: min(1320px, calc(100% - 88px));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 500px);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+  padding-block: 40px;
+}
+
+.auth-intro {
+  max-width: 520px;
+}
+
+.auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #d4e6f0;
+  color: #087a9a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 20px;
+}
+
+.auth-intro h1 {
+  font-size: clamp(34px, 3.6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  margin-bottom: 16px;
+}
+
+.auth-intro-lead {
+  color: #325475;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  margin-bottom: 28px;
+}
+
+.auth-benefits {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-benefit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.auth-benefit-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #0878a3;
+  background: #e1f4fc;
+}
+
+.auth-benefit-icon-2 {
+  color: #136383;
+  background: #ddf2e8;
+}
+
+.auth-benefit-icon-3 {
+  color: #9e5814;
+  background: #ffefdf;
+}
+
+.auth-benefit strong {
+  display: block;
+  color: var(--navy);
+  font-size: 15.5px;
+  margin-bottom: 2px;
+}
+
+.auth-benefit small {
+  display: block;
+  color: #3c5d7e;
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+.auth-card {
+  width: 100%;
+  border: 1px solid #dce7ef;
+  border-radius: 16px;
+  padding: 32px clamp(22px, 3vw, 40px) 28px;
+  background: #ffffff;
+  box-shadow: 0 22px 54px rgba(17, 56, 88, 0.12);
+}
+
+.auth-card-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.auth-accent {
+  display: block;
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: #087c9e;
+  margin-bottom: 14px;
+}
+
+.auth-card h2 {
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+
+.auth-card-lead {
+  color: #446280;
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 15px;
+}
+
+.auth-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-input-wrap > svg {
+  position: absolute;
+  left: 14px;
+  color: #133d67;
+  pointer-events: none;
+}
+
+.auth-input-wrap input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #c8d8e7;
+  border-radius: 8px;
+  padding: 10px 46px 10px 44px;
+  background: #ffffff;
+  color: #0f3157;
+  font-size: 15px;
+}
+
+.auth-input-wrap input:disabled {
+  background: #f5f9fc;
+}
+
+.auth-reveal {
+  position: absolute;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #3e658a;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.auth-reveal:hover:not(:disabled) {
+  color: #087c9e;
+  background: #eaf7fb;
+}
+
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.auth-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #26466c;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #08799a;
+}
+
+.auth-text-link,
+.auth-back {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #06609a;
+  text-decoration: underline;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.auth-submit.button {
+  width: 100%;
+  min-height: 48px;
+  background: linear-gradient(110deg, #08729a, #066a91);
+  color: #ffffff;
+  border-color: #066a91;
+}
+
+.auth-submit.button:hover:not(:disabled) {
+  background: linear-gradient(110deg, #05648c, #0785a5);
+}
+
+.auth-error {
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid #f5c2b8;
+  background: #fff4f2;
+  color: #9a2f12;
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.auth-feedback {
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid #c5e3ee;
+  background: #eef8fc;
+  color: #164968;
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.auth-signed-in {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-profile-box {
+  border: 1px solid #dce7ef;
+  border-radius: 10px;
+  background: #f8fbfd;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.auth-profile-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+
+.auth-profile-row > span:first-child {
+  color: #536e87;
+  font-weight: 700;
+}
+
+.auth-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  color: #275375;
+  background: #eaf6fc;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.auth-disclaimer svg {
+  flex: none;
+  margin-top: 1px;
+  color: #0b4d7b;
 }
 
 /* Topographic subtle background from ATLAS */
@@ -1537,9 +1865,21 @@ details > summary::-webkit-details-marker {
   }
 
   .header-access-badge,
+  .site-header.system-header .header-signin,
   .site-header.system-header .header-cta {
     width: 100%;
     justify-content: center;
+  }
+
+  .auth-layout {
+    width: calc(100% - 32px);
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-block: 28px 40px;
+  }
+
+  .auth-intro {
+    max-width: none;
   }
 
   .hero-grid {
