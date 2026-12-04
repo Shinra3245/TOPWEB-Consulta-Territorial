@@ -17,9 +17,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LimitarCuerpo
 {
+    public const RUTA_IMPORTACION = 'api/v1/admin/importaciones/observaciones';
+
+    /** 2 MiB (archivo) + 16 KiB de cabeceras de parte y delimitadores. Igual en Apache y php.ini. */
+    public const MAX_IMPORTACION = 2097152 + 16384;
+
     public function handle(Request $request, Closure $next): Response
     {
-        $max = EntradaAdmin::MAX_BYTES;
+        // Por ruta: la importación CSV admite 2 MiB de archivo + 16 KiB de envoltura multipart; el resto, 1 MiB.
+        $max = $request->is(self::RUTA_IMPORTACION) ? self::MAX_IMPORTACION : EntradaAdmin::MAX_BYTES;
         if ($request->headers->has('Transfer-Encoding')) {
             return response()->json(ErrorApi::cuerpo('LENGTH_REQUIRED', 'Se requiere Content-Length; no se acepta Transfer-Encoding.'), 411);
         }

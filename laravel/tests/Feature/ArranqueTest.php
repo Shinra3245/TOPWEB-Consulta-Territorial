@@ -90,6 +90,7 @@ class ArranqueTest extends TestCase
             'acceso',
             'api/v1/admin/fuentes',
             'api/v1/admin/fuentes/{codigo}',
+            'api/v1/admin/importaciones/observaciones',
             'api/v1/admin/indicadores',
             'api/v1/admin/indicadores/{clave}',
             'api/v1/admin/localidades',
