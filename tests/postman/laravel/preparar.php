@@ -32,7 +32,7 @@ $token = function (string $uid, string $correo) use ($b, $privada, $proyecto) {
     $ahora = time();
     $h = $b(json_encode(['alg' => 'RS256', 'kid' => 'kid-postman-simulado', 'typ' => 'JWT']));
     $p = $b(json_encode(['iss' => 'https://securetoken.google.com/'.$proyecto, 'aud' => $proyecto, 'sub' => $uid,
-        'iat' => $ahora - 60, 'auth_time' => $ahora - 60, 'exp' => $ahora + 3600, 'email' => $correo]));
+        'iat' => $ahora - 60, 'auth_time' => $ahora - 60, 'exp' => $ahora + 3600, 'email' => $correo, 'email_verified' => true]));
     openssl_sign("{$h}.{$p}", $firma, $privada, OPENSSL_ALGO_SHA256);
 
     return "{$h}.{$p}.".$b($firma);
