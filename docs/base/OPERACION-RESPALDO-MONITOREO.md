@@ -10,7 +10,9 @@ El respaldo se restauró con `pg_restore --exit-on-error` en un PostgreSQL 17 ef
 
 Antes de reiniciar la aplicación, `pg_stat_activity` mostró cero sesiones activas y cero transacciones inactivas abiertas. Render registró el reinicio del servicio Laravel aislado el 4 de diciembre a las 05:08 UTC. Después, los seis conteos y sus hashes siguieron iguales; `/salud` y `/salud/bd` respondieron HTTP 200 y `/api/v1/perfil` sin token respondió 401. Se reinició solo la aplicación: PostgreSQL no se reinició.
 
-La sesión de inspección PostgreSQL forzó `verify-full` con la CA autorizada y negoció TLS 1.3; `pg_stat_ssl.ssl=true` para esa sesión. En una revisión posterior se contrastó el panel del servicio exacto `srv-dc91nfmc6qcc73as5b50`: el despliegue Live mostraba `DB_SSLMODE=verify-full` y `DB_SSLROOTCERT` apuntaba al Secret File `supabase-ca.crt`, montado bajo `/etc/secrets`. La ruta efectiva no se copia aquí. Laravel configura `sslmode` y `sslrootcert` desde esas variables y no se encontró `DB_URL` en el panel. La ruta `/salud/bd` respondió HTTP 200 y su controlador ejecuta `select 1`; junto con el modo efectivo `verify-full`, esto confirma que la aplicación pudo conectarse usando la CA montada y verificar el nombre del servidor en esa comprobación. La copia privada local que declaraba `DB_SSLMODE=require` no correspondía a la configuración efectiva observada y no se usó para concluir el estado del producto. Esta comprobación no demuestra el modo de todas las sesiones concurrentes ni que SSL enforcement global del proveedor esté activo. No fue necesario cambiar configuración ni reiniciar el servicio.
+La sesión de inspección PostgreSQL forzó `verify-full` con la CA autorizada y negoció TLS 1.3; `pg_stat_ssl.ssl=true` para esa sesión. En una revisión posterior se contrastó el panel del servicio exacto `srv-dc91nfmc6qcc73as5b50`: el despliegue Live mostraba `DB_SSLMODE=verify-full` y `DB_SSLROOTCERT` apuntaba al Secret File `supabase-ca.crt`, montado bajo `/etc/secrets`. La ruta efectiva no se copia aquí. Laravel configura `sslmode` y `sslrootcert` desde esas variables y no se encontró `DB_URL` en el panel. La ruta `/salud/bd` respondió HTTP 200 y su controlador ejecuta `select 1`; junto con el modo efectivo `verify-full`, esto confirma que la aplicación pudo conectarse usando la CA montada y verificar el nombre del servidor en esa comprobación. La copia privada local que declaraba `DB_SSLMODE=require` no correspondía a la configuración efectiva observada y no se usó para concluir el estado del producto. Esta comprobación no demuestra el modo de todas las sesiones concurrentes. No fue necesario cambiar configuración ni reiniciar el servicio.
+
+Por separado, una verificación previa registrada el 4 de diciembre de 2026 a las 04:37 UTC confirmó SSL enforcement activo en Supabase; una sesión nueva por pooler mostró TLS 1.3 y `pg_stat_ssl.ssl=true` con CA validada. Esto confirma el estado del proveedor y esa sesión en ese momento. No certifica que todos los clientes, conexiones directas o sesiones concurrentes negocien TLS.
 
 ## Automatización existente y trabajo manual
 
@@ -26,14 +28,14 @@ La sesión de inspección PostgreSQL forzó `verify-full` con la CA autorizada y
 
 ## Política operativa de retención
 
-Esta es la política manual propuesta para el esquema `public`; no está automatizada:
+Esta política manual para el esquema `public` es una **propuesta no aceptada por el equipo**; no está automatizada ni debe tratarse como retención vigente:
 
 1. Crear un respaldo cada lunes antes de las 12:00 (America/Mexico_City) mientras haya cambios de datos, y antes de cada migración, cambio de esquema, importación extraordinaria o intervención administrativa de riesgo.
 2. Conservar los cuatro respaldos semanales más recientes y un respaldo de fin de mes por los últimos seis meses. Mantener también cualquier respaldo previo a un cambio hasta que el nuevo respaldo supere la restauración aislada.
 3. Verificar SHA-256, permisos, contenido de `public` y restauración aislada al menos una vez al mes y después de cada migración. Registrar fecha UTC, revisión de aplicación, conteos, resultado de comparación y límites; nunca registrar nombres, correos, UID, tokens, URL de conexión ni claves.
 4. Mantener el archivo y su manifiesto en almacenamiento privado. El archivo actual tiene permisos `0600` y su directorio `0700`; antes de copiarlo fuera del equipo, cifrarlo para el destino autorizado. No subir dumps ni manifiestos con datos al repositorio.
 
-Objetivos propuestos para `public`: RPO máximo de siete días y RTO de una hora. No son garantías medidas: el RTO de recuperación en nube no está establecido y requeriría un procedimiento y autorización independientes.
+Objetivos propuestos, **no aprobados ni medidos**, para `public`: RPO máximo de siete días y RTO de una hora. El RTO de recuperación en nube no está establecido y requeriría un procedimiento y autorización independientes.
 
 ## Crear y verificar un respaldo
 
