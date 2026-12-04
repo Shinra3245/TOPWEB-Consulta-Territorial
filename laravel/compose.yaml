@@ -1,0 +1,68 @@
+# Desarrollo LOCAL de la base Laravel/Blade. No es despliegue ni contiene claves.
+# Requiere laravel/.env (copia de .env.example) con APP_KEY y DB_PASSWORD propios; ver README.md.
+name: consulta-laravel
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-consulta_territorial}
+      POSTGRES_USER: ${DB_USERNAME:-consulta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}         # referencia a laravel/.env; sin valor aquí
+    volumes:
+      - datos_pg_laravel:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    env_file: [{path: .env, required: true}]   # APP_KEY y DB_PASSWORD llegan solo desde laravel/.env
+    environment:
+      APP_ENV: local                      # local: permite http y APP_DEBUG; producción lo exige seguro
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: http://localhost:${APP_PUERTO:-8080}
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-consulta_territorial}
+      DB_USERNAME: ${DB_USERNAME:-consulta}
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    ports:
+      - "127.0.0.1:${APP_PUERTO:-8080}:8080"   # solo loopback
+    depends_on:
+      db: {condition: service_healthy}
+
+  db-pruebas:                    # PostgreSQL DESECHABLE (tmpfs, sin puerto publicado) solo para pruebas
+    profiles: ["pruebas"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: consulta_pruebas
+      POSTGRES_USER: pruebas
+      POSTGRES_HOST_AUTH_METHOD: trust          # sin clave: base efímera en red interna, sin puerto publicado
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pruebas -d consulta_pruebas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pruebas:                       # docker compose --profile pruebas run --rm pruebas
+    profiles: ["pruebas"]
+    build: {context: ., target: pruebas}
+    environment:
+      TOPWEB_PRUEBAS_PG: "1"
+      DB_CONNECTION: pgsql
+      DB_HOST: db-pruebas
+      DB_PORT: 5432
+      DB_DATABASE: consulta_pruebas
+      DB_USERNAME: pruebas
+    depends_on:
+      db-pruebas: {condition: service_healthy}
+
+volumes:
+  datos_pg_laravel: {}

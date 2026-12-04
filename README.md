@@ -2,6 +2,10 @@
 
 Sistema académico para consultar y comparar tres indicadores demográficos y habitacionales de 20 localidades de Celaya (ITER 2020). El equipo comunicó que el profesor aceptó la idea y permite reutilizar ATLAS (sin constancia en el repositorio). Para el rubro hay un expediente técnico-documental de fuentes oficiales y análisis sectorial ([docs/justificacion](docs/justificacion/README.md)); el equipo buscó contactar a un profesionista, pero no hubo entrevista ni encuesta, y que el docente lo considere suficiente no está comprobado.
 
+## Base Laravel/Blade (en transición)
+
+Conforme a la propuesta académica entregada, el equipo retomó Laravel/Blade con PostgreSQL. La base técnica vive en [`laravel/`](laravel/README.md) y por ahora solo ofrece portada Blade, rutas de salud y endurecimiento de configuración; modelo, autenticación con Firebase y roles son fases futuras **no terminadas**. El React/FastAPI descrito abajo se conserva sin cambios mientras se decide su retiro.
+
 ## Estado de implementación · 28 de noviembre de 2026
 
 Base ejecutable en preparación sobre `base/adaptacion-atlas`: React/Vite/Leaflet y FastAPI separados, con configuración propia. Es una **derivación selectiva**, no un fork completo ni una aplicación terminada. Se conserva el historial documental de TOPWEB. No se modifica ATLAS.
