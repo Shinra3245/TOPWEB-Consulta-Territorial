@@ -188,15 +188,19 @@ class GeneradorFichasTest extends TestCase
         exec('/usr/bin/pdftotext -bbox '.escapeshellarg($ruta).' -', $salida);
         $palabras = 0;
         foreach ($salida as $linea) {
-            if (preg_match('/yMax="([0-9.]+)">([^<]*)</', $linea, $m) && ! str_starts_with($m[2], 'Página') && ! preg_match('/^\d+$|^de$/', $m[2])) {
+            // Pie de página (número y leyenda fija, dibujados fuera del flujo) excluido; todo lo demás debe quedar en el área útil.
+            if (preg_match('/xMax="([0-9.]+)" yMax="([0-9.]+)">([^<]*)</', $linea, $m) && (float) $m[2] < 805.0) {
                 $palabras++;
-                $this->assertLessThanOrEqual(792.0, (float) $m[1], "Texto bajo el margen inferior: {$m[2]}");
+                $this->assertLessThanOrEqual(792.0, (float) $m[2], "Texto bajo el margen inferior: {$m[3]}");
+                $this->assertLessThanOrEqual(553.0, (float) $m[1], "Texto fuera del margen derecho: {$m[3]}");
+            } elseif (isset($m[3]) && ! preg_match('/^(Página|de|\d+|Consulta|Territorial|·|datos|tal|como|están|registrados)$/u', $m[3])) {
+                $this->fail("Texto inesperado en el pie: {$m[3]}");
             }
         }
         $this->assertGreaterThan(100, $palabras);
         $t = $this->texto(file_get_contents($ruta));
         @unlink($ruta);
-        foreach (['W' => 10000 + 1 /* «WGS84» */, '@' => 10000, 'Ж' => 4000, 'Щ' => 4000, 'Ф' => 100, 'Ю' => 200, '%' => 255, 'Q' => 2000, 'Ы' => 100] as $c => $n) {
+        foreach (['W' => 10000 + 1 /* «WGS84» */, '@' => 10000, 'Ж' => 4000, 'Щ' => 4000, 'Ф' => 200 /* unidad junto al indicador y en «Definiciones» */, 'Ю' => 200, '%' => 255, 'Q' => 2000, 'Ы' => 100] as $c => $n) {
             $this->assertSame($n, mb_substr_count($t, $c), "Todos los «{$c}» presentes");
         }
     }
