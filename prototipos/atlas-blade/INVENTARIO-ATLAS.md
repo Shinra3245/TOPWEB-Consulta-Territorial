@@ -1,5 +1,7 @@
 # Inventario y clasificación de ATLAS para traslado a Laravel / Blade
 
+> **Instantánea histórica:** este inventario describe el prototipo de presentación previo a la integración Laravel. Sus estados y pasos de copia ya no son vigentes. Para el contraste con el Laravel actual, consultar [A4 · Inventario visual y funcional de ATLAS frente a Laravel/Blade](../../docs/prototipos/REVISION-ATLAS-BLADE-A4.md). No copiar los archivos enumerados en la sección 4: las vistas, rutas y clientes actuales ya existen en `laravel/`.
+
 Estudio visual y de código en modo **solo lectura** del proyecto original **ATLAS** (`https://github.com/Shinra3245/ATLAS`, revisión de procedencia `9047da8dc27a5753235cb2e717cd45a8fc2182a2`), sin modificar su directorio ni reutilizar credenciales, usuarios, secretos ni servicios productivos.
 
 El usuario solicitó incorporar **todas las pantallas y funciones de ATLAS** y un flujo de fuentes y ML como **ampliación posterior** en el proyecto Laravel/Blade, separada de los **requisitos de la primera versión académica (v1)**. Este inventario clasifica lo que existe en ATLAS, lo que es prototipo o demostración, sus dependencias técnicas y los criterios de validación obligatorios antes de incorporar cada bloque (fuentes y procedencia, permisos y seguridad en servidor, viabilidad y límites reales, sin prometer capacidades ni predicciones).
@@ -56,7 +58,7 @@ El usuario solicitó incorporar **todas las pantallas y funciones de ATLAS** y u
 
 ---
 
-## 4. Ruta sugerida de integración en la base Laravel / Blade
+## 4. Ruta sugerida de integración en la base Laravel / Blade (histórica; no ejecutar)
 
 Sin modificar la base Laravel en `laravel/` ni interferir con el trabajo del equipo, este prototipo entrega una capa de presentación integrable cuando se acuerde su incorporación:
 
