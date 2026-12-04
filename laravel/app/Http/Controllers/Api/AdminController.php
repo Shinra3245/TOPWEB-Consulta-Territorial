@@ -248,7 +248,7 @@ final class AdminController extends Controller
         if (! str_starts_with(strtolower((string) $r->headers->get('Content-Type')), 'multipart/form-data')) {
             throw $noCsv('Se requiere multipart/form-data con un archivo CSV.');
         }
-        $archivo = $r->files->get('archivo');
+        $archivo = $r->file('archivo');
         try {
             if (! $archivo instanceof UploadedFile) {
                 throw $noCsv('Falta la parte `archivo` con el CSV.');

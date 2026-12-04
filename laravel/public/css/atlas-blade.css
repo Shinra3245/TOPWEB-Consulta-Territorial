@@ -2046,6 +2046,105 @@ details > summary::-webkit-details-marker {
   flex-wrap: wrap;
 }
 
+/* Administración (/administracion) */
+.admin-page {
+  padding-block: 28px 48px;
+  background: #f3f7fa;
+  min-height: calc(100dvh - 72px);
+}
+
+.admin-shell {
+  display: grid;
+  gap: 18px;
+  background: #ffffff;
+  border: 1px solid #d7e4ec;
+  border-radius: 14px;
+  padding: 26px 24px;
+  box-shadow: var(--shadow);
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #dce7ef;
+  padding-bottom: 10px;
+}
+
+.admin-tab {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #d0e1ec;
+  background: #f6fafd;
+  color: var(--navy);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.admin-tab.is-active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.admin-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-form-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-triple {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-help-text {
+  font-size: 13.5px;
+  margin: 0;
+  word-break: break-word;
+}
+
+.admin-details-box {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #f5c2b8;
+  background: #fff9f8;
+  color: #7d2610;
+  font-size: 13px;
+}
+
+.admin-details-box ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.admin-confirm-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.admin-confirm-text {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: #70491e;
+}
+
+.admin-confirm-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1250px) {
   .container {
@@ -2239,8 +2338,18 @@ details > summary::-webkit-details-marker {
   }
 
   .panel-pair,
-  .consulta-search-row {
+  .consulta-search-row,
+  .admin-triple {
     grid-template-columns: 1fr;
+  }
+
+  .admin-shell {
+    padding: 18px 14px;
+  }
+
+  .admin-shell code,
+  .notice code {
+    overflow-wrap: anywhere;
   }
 
   .workspace-map-stage {
