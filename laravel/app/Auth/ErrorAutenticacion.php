@@ -32,6 +32,11 @@ final class ErrorAutenticacion extends RuntimeException
         return new self(503, 'DEPENDENCY_UNAVAILABLE', 'La base de datos no está disponible.');
     }
 
+    public static function correoNoVerificado(): self
+    {
+        return new self(403, 'EMAIL_NOT_VERIFIED', 'Debe verificar su correo electrónico antes de usar el sistema.');
+    }
+
     public static function prohibido(string $mensaje): self
     {
         return new self(403, 'FORBIDDEN', $mensaje);

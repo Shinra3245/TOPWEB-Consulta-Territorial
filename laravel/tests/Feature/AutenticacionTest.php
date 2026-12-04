@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Auth\ErrorAutenticacion;
 use App\Auth\ProveedorCertificados;
 use App\Auth\ProveedorCertificadosGoogle;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FirebaseSimulado as F;
 use Tests\TestCase;
 
@@ -23,6 +25,7 @@ class AutenticacionTest extends TestCase
         config(['services.firebase.project_id' => F::PROYECTO]);
         $this->app->instance(ProveedorCertificados::class, new F);
         Route::middleware('firebase')->get('/_prueba/protegida', fn () => 'ok');
+        Route::middleware('firebase:registro')->get('/_prueba/registro', fn (Request $r) => $r->attributes->get('token_firebase')->uid);
     }
 
     public function test_sin_encabezado_responde_401_auth_required(): void
@@ -66,6 +69,41 @@ class AutenticacionTest extends TestCase
             ->assertStatus(503)->assertJson(['error' => 'AUTH_UNAVAILABLE']);
     }
 
+    /** @return array<string, array{0: array}> */
+    public static function claimsSinCorreoVerificado(): array
+    {
+        return [
+            'false' => [['email_verified' => false]],
+            'ausente' => [['email_verified' => '__omitir__']],
+            'cadena "true"' => [['email_verified' => 'true']],
+            'entero 1' => [['email_verified' => 1]],
+            'null' => [['email_verified' => null]],
+            'lista' => [['email_verified' => [true]]],
+        ];
+    }
+
+    #[DataProvider('claimsSinCorreoVerificado')]
+    public function test_correo_no_verificado_responde_403_antes_de_consultar_la_base(array $claims): void
+    {
+        // Base sin tabla `usuarios`: si el middleware llegara a consultarla respondería 503, no 403.
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        foreach (['/_prueba/protegida', '/_prueba/registro'] as $ruta) {
+            $r = $this->getJson($ruta, ['Authorization' => 'Bearer '.F::token($claims)]);
+            $r->assertStatus(403)->assertJson(['error' => 'EMAIL_NOT_VERIFIED']);
+        }
+    }
+
+    public function test_modo_registro_no_exige_fila_en_usuarios(): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        $this->getJson('/_prueba/registro', ['Authorization' => 'Bearer '.F::token(['sub' => 'uid-nuevo'])])
+            ->assertOk()->assertSeeText('uid-nuevo');
+        $this->getJson('/_prueba/registro', ['Authorization' => 'Bearer token-invalido'])->assertStatus(401)->assertJson(['error' => 'AUTH_INVALID']);
+        $this->getJson('/_prueba/registro')->assertStatus(401)->assertJson(['error' => 'AUTH_REQUIRED']);
+    }
+
     public function test_rol_sin_firebase_previo_se_niega(): void
     {
         Route::middleware('rol:administrador')->get('/_prueba/mal-configurada', fn () => 'ok');
@@ -79,6 +117,14 @@ class AutenticacionTest extends TestCase
         $this->assertNotEmpty($api);
         foreach ($api as $r) {
             $mw = $r->gatherMiddleware();
+            if ($r->uri() === 'api/v1/registro') {
+                // Única excepción: alta explícita. Exige token y correo verificado, sin rol previo; solo POST.
+                $this->assertSame(['POST'], $r->methods());
+                $this->assertContains('firebase:registro', $mw);
+                $this->assertNotContains('web', $mw);
+
+                continue;
+            }
             $this->assertContains('firebase', $mw, $r->uri());
             // Administración: solo `administrador`; el resto: consulta o administrador.
             $this->assertContains(str_starts_with($r->uri(), 'api/v1/admin/') ? 'rol:administrador' : 'rol:consulta,administrador', $mw, $r->uri());

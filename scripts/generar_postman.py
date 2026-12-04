@@ -2,8 +2,8 @@
 
 Uso: python -I scripts/generar_postman.py [--comprobar]   (--comprobar falla si los archivos versionados no coinciden con lo generado)
 Cobertura: cada ruta de laravel/routes/api.php (/api/v1) y las sondas /salud y /salud/bd de web.php tienen al menos una petición, y cada
-petición corresponde a una ruta Laravel con su método. El OpenAPI (docs/contratos/openapi-v1.yaml, heredado de FastAPI) se sigue
-contrastando para las operaciones que Laravel conserva. Los cuerpos de ejemplo son FICTICIOS. Sin secretos: los tokens son variables vacías.
+petición corresponde a una ruta Laravel con su método. Fuente de rutas vigente: laravel/routes. El OpenAPI histórico
+(docs/contratos/openapi-v1.yaml, del backend FastAPI previo) solo se contrasta como comprobación secundaria de las operaciones que Laravel conserva. Los cuerpos de ejemplo son FICTICIOS. Sin secretos: los tokens son variables vacías.
 """
 import json
 import re
@@ -19,7 +19,8 @@ RUTAS_WEB = RAIZ / "laravel/routes/web.php"
 # Operaciones del OpenAPI heredado que Laravel NO expone (sus sondas son /salud y /salud/bd, fuera de /api/v1).
 OPENAPI_SIN_LARAVEL = {"getHealth", "getReady"}
 # Operaciones propias de Laravel que el OpenAPI heredado no describe: (método, ruta Laravel).
-SOLO_LARAVEL = {"getPerfil": ("GET", "/api/v1/perfil"), "getSalud": ("GET", "/salud"), "getSaludBd": ("GET", "/salud/bd")}
+SOLO_LARAVEL = {"getPerfil": ("GET", "/api/v1/perfil"), "getSalud": ("GET", "/salud"), "getSaludBd": ("GET", "/salud/bd"),
+               "registrarUsuario": ("POST", "/api/v1/registro")}
 SALIDA = RAIZ / "docs/postman"
 COLECCION = SALIDA / "consulta-territorial.postman_collection.json"
 ENTORNO = SALIDA / "consulta-territorial-local.postman_environment.json"
@@ -41,12 +42,13 @@ R = []
 
 
 def r(carpeta, nombre, op, rol, esperado, ruta, query=None, cuerpo=None, escritura=False, csv=None, texto=None):
-    escritura = escritura or carpeta in (C3, C4, C5B)
+    escritura = escritura or carpeta in (C3, C4, C5B, C6)
     R.append(dict(carpeta=carpeta, nombre=nombre, op=op, rol=rol, esperado=esperado, ruta=ruta, query=query or {}, cuerpo=cuerpo,
                   escritura=escritura, csv=csv, texto=texto))
 
 
 C5B = "05b Rechazos esperados con POST (no escriben)"
+C6 = "06 Registro (alta idempotente; resultado según registro_publico)"
 C0, C1, C2, C3, C4, C5 = "00 Estado", "01 Lectura", "02 Fichas PDF", "03 Administración (escrituras)", "04 Importación CSV (escrituras)", "05 Errores esperados"
 r(C0, "Salud del proceso /salud (público)", "getSalud", None, 200, "/salud")
 r(C0, "Salud de la base /salud/bd (público; 200 o 503; en producción puede restringirse)", "getSaludBd", None, (200, 503), "/salud/bd")
@@ -96,6 +98,11 @@ r(C5, "Periodo inexistente → 404", "getLocalidad", "consulta", 404, "/localida
 r(C5B, "Cuerpo inválido con administrador → 422 (no escribe)", "createLocalidad", A, 422, "/admin/localidades", cuerpo={"clave_oficial": "12"})
 r(C5B, "CSV con tipo no admitido → 415 (no escribe)", "importObservaciones", A, 415, "/admin/importaciones/observaciones",
   texto="no es un archivo")
+# Registro: con usuarios YA existentes no escribe nada. registro_publico=true → 200 con creado=false y el rol intacto (sin escalamiento
+# ni degradación); registro_publico=false (por omisión, como el servidor) → 403 REGISTRATION_DISABLED. Sin token → 401 siempre.
+r(C6, "Registro de cuenta consulta existente (200 rol consulta | 403 deshabilitado)", "registrarUsuario", "consulta", (200, 403), "/registro")
+r(C6, "Registro de cuenta administrador existente (200 conserva rol | 403 deshabilitado)", "registrarUsuario", A, (200, 403), "/registro")
+r(C6, "Registro sin Authorization → 401 AUTH_REQUIRED", "registrarUsuario", None, 401, "/registro")
 
 
 def rutas_laravel():
@@ -105,7 +112,7 @@ def rutas_laravel():
     for linea in RUTAS_API.read_text(encoding="utf-8").splitlines():
         if "->group(" in linea:
             prefijo = "/admin" if "prefix('admin')" in linea else ""
-        m = re.search(r"Route::(get|post|patch|put|delete)\('([^']+)'", linea)
+        m = re.search(r"(?:Route::|->)(get|post|patch|put|delete)\('([^']+)'", linea)   # Route::post(...) o Route::middleware(...)->post(...)
         if m:
             rutas.add((m.group(1).upper(), "/api/v1" + prefijo + m.group(2)))
     for m in re.finditer(r"Route::get\('(/salud[^']*)'", RUTAS_WEB.read_text(encoding="utf-8")):
@@ -166,6 +173,13 @@ def construir(destructiva):
                 "pm.test('solo uid, nombre, correo y rol (sin tokens)', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['correo', 'nombre', 'rol', 'uid']); });",
                 "pm.test('Cache-Control no-store', function () { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
             ]
+        if x["op"] == "registrarUsuario" and x["rol"] in ("consulta", A):
+            pruebas += [
+                "const activo = pm.variables.get('registro_publico') === 'true';",
+                "pm.test('estado exacto según registro_publico', function () { pm.expect(pm.response.code).to.eql(activo ? 200 : 403); });",
+                f"pm.test('cuerpo coherente (rol {x['rol']} intacto o REGISTRATION_DISABLED)', function () {{ const j = pm.response.json(); "
+                f"if (activo) {{ pm.expect(j.rol).to.eql('{x['rol']}'); pm.expect(j.creado).to.eql(false); }} else {{ pm.expect(j.error).to.eql('REGISTRATION_DISABLED'); }} }});",
+            ]
         if x["esperado"] == 401:
             codigo = "AUTH_INVALID" if x["rol"] == "invalido" else "AUTH_REQUIRED"
             pruebas.append(f"pm.test('error {codigo}', function () {{ pm.expect(pm.response.json().error).to.eql('{codigo}'); }});")
@@ -197,6 +211,7 @@ def construir(destructiva):
            {"key": "periodo", "value": "2020", "type": "string"}]
     if destructiva:
         var.append({"key": "permitir_escrituras", "value": "false", "type": "string"})
+        var.append({"key": "registro_publico", "value": "false", "type": "string"})
     var += [{"key": "token_consulta", "value": "", "type": "string"}, {"key": "token_administrador", "value": "", "type": "string"}]
     desc = ("Generada con scripts/generar_postman.py y contrastada con las rutas Laravel (laravel/routes/api.php y web.php). Ver docs/postman/README.md. Datos ficticios; sin secretos. ")
     desc += ("COLECCIÓN DESTRUCTIVA: contiene POST/PATCH/DELETE. `base_url` viene VACÍA a propósito: asígnela solo a una base DESECHABLE. "
@@ -219,6 +234,7 @@ def entorno(destructiva):
     vals += [v("token_consulta", "", True), v("token_administrador", "", True)]
     if destructiva:
         vals.append(v("permitir_escrituras", "false"))
+        vals.append(v("registro_publico", "false"))
     vals += [v("cvegeo_a", "110070001"), v("cvegeo_b", "110070143"), v("periodo", "2020")]
     return {"id": "ct-destructivo" if destructiva else "ct-lectura",
             "name": "Consulta Territorial · ESCRITURAS destructivas (plantilla: base_url vacía)" if destructiva else "Consulta Territorial · lectura local (plantilla sin secretos)",

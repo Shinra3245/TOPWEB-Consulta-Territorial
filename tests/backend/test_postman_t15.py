@@ -95,7 +95,7 @@ def _ruta_completa(it):
 def test_cubre_todas_las_rutas_laravel_con_metodos_reales():
     rutas = _rutas_laravel()
     assert ("GET", "/api/v1/perfil") in rutas and ("GET", "/salud") in rutas and ("GET", "/salud/bd") in rutas
-    assert len([r for r in rutas if r[1].startswith("/api/v1/")]) == 21
+    assert len([r for r in rutas if r[1].startswith("/api/v1/")]) == 22
     vistas = set()
     for it in [*hojas(COL["item"]), *hojas(ESC["item"])]:
         met, ruta = it["request"]["method"], re.sub(r"\{\{[^}]+\}\}", "x", _ruta_completa(it))
@@ -154,9 +154,10 @@ def test_newman_real_contra_laravel_con_tokens_simulados(tmp_path):
     p = subprocess.run([str(RAIZ / "tests/postman/ejecutar_laravel.sh"), str(tmp_path)], capture_output=True, text=True, timeout=600,
                        env={**os.environ, "PY": sys.executable})
     assert p.returncode == 0, p.stdout[-1500:] + p.stderr[-800:]
-    assert p.stdout.count('"aserciones_fallidas": 0, "fallos": []') == 3
-    assert '"peticiones_enviadas": 0, "items": 22' in p.stdout  # sin permiso, la destructiva no envía nada
-    assert '"peticiones_enviadas": 22, "items": 22' in p.stdout
+    assert p.stdout.count('"aserciones_fallidas": 0, "fallos": []') == 4
+    assert '"peticiones_enviadas": 0, "items": 25' in p.stdout  # sin permiso, la destructiva no envía nada
+    assert '"peticiones_enviadas": 25, "items": 25' in p.stdout  # registro apagado: 403 REGISTRATION_DISABLED
+    assert '"peticiones_enviadas": 3, "items": 3' in p.stdout   # registro activo: 200 con rol intacto y 401 sin token
     assert "conteos finales: 20,3,2,60" in p.stdout and "base igual que al inicio" in p.stdout
     assert not list(tmp_path.rglob("tokens.json")) and not list(tmp_path.rglob("env-*.json")) and not list(tmp_path.rglob("newman-*.json"))
 

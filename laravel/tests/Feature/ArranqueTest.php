@@ -106,6 +106,7 @@ class ArranqueTest extends TestCase
             'api/v1/localidades',
             'api/v1/localidades/{cvegeo}',
             'api/v1/perfil',
+            'api/v1/registro',
             'consulta',
             'salud',
             'salud/bd',

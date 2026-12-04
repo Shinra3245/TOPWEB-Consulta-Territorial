@@ -27,7 +27,7 @@ PYEOF
 )"
 export DB_CONNECTION=pgsql DB_SSLMODE=disable APP_ENV=local APP_DEBUG=false LOG_CHANNEL=stderr SESSION_DRIVER=array CACHE_STORE=array
 export APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" FIREBASE_PROJECT_ID="proyecto-simulado-postman" TOPWEB_POSTMAN_SIMULADO=1
-export TOPWEB_POSTMAN_CERT="$SALIDA/cert.pem"
+export TOPWEB_POSTMAN_CERT="$SALIDA/cert.pem" FIREBASE_REGISTRO_PUBLICO=false   # como en producción por omisión; la 4.ª pasada lo activa
 export TOPWEB_POSTMAN_ESPERADO_HOST="$DB_HOST" TOPWEB_POSTMAN_ESPERADO_PUERTO="$DB_PORT" TOPWEB_POSTMAN_ESPERADO_BASE="$DB_DATABASE"
 export TOPWEB_POSTMAN_MARCA="topweb-postman-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # Marca en la base del contenedor recién creado (vía docker exec, sin red): la verificación exige leerla por la conexión de Laravel.
@@ -35,7 +35,7 @@ docker exec "$PG_postman_CONT" psql -q -U postgres -c "COMMENT ON DATABASE postg
 redactar() { sed -e "s|${DB_PASSWORD}|[REDACTADO]|g" -e "s|${APP_KEY#base64:}|[REDACTADO]|g" "$1"; }
 L="$RAIZ/laravel"
 VARS=(DB_URL DB_CONNECTION DB_HOST DB_PORT DB_USERNAME DB_PASSWORD DB_DATABASE DB_SSLMODE APP_ENV APP_DEBUG LOG_CHANNEL SESSION_DRIVER CACHE_STORE
-      APP_KEY FIREBASE_PROJECT_ID TOPWEB_POSTMAN_SIMULADO TOPWEB_POSTMAN_CERT
+      APP_KEY FIREBASE_PROJECT_ID FIREBASE_REGISTRO_PUBLICO TOPWEB_POSTMAN_SIMULADO TOPWEB_POSTMAN_CERT
       TOPWEB_POSTMAN_ESPERADO_HOST TOPWEB_POSTMAN_ESPERADO_PUERTO TOPWEB_POSTMAN_ESPERADO_BASE TOPWEB_POSTMAN_MARCA)
 if php -m 2>/dev/null | grep -qx pdo_pgsql; then
   php_() { php "$@"; }
@@ -56,20 +56,35 @@ php_ "$L/artisan" migrate --force --no-interaction > "$SALIDA/migrar.log" 2>&1 |
 php_ "$L/artisan" datos:cargar-t02 --no-interaction > "$SALIDA/carga-t02.log" 2>&1 || { echo "falló la carga T02"; redactar "$SALIDA/carga-t02.log"; exit 1; }
 php_ "$RAIZ/tests/postman/laravel/preparar.php" "$SALIDA"
 PUERTO="$(puerto_libre)"
-php_servidor -S "127.0.0.1:$PUERTO" -t "$L/public" "$RAIZ/tests/postman/laravel/router.php" > "$SALIDA/laravel.log" 2>&1
-for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null 2>&1 && break; sleep 1; done
-curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null || { echo "Laravel no arrancó"; redactar "$SALIDA/laravel.log" | tail -n 20; exit 1; }
+arrancar() {
+  php_servidor -S "127.0.0.1:$PUERTO" -t "$L/public" "$RAIZ/tests/postman/laravel/router.php" >> "$SALIDA/laravel.log" 2>&1
+  for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null 2>&1 && break; sleep 1; done
+  curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null || { echo "Laravel no arrancó"; redactar "$SALIDA/laravel.log" | tail -n 20; exit 1; }
+}
+detener() {
+  kill "$SRV" 2>/dev/null || true; docker rm -f "topweb-postman-laravel-$$" >/dev/null 2>&1 || true; wait "$SRV" 2>/dev/null || true
+  for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null 2>&1 || break; sleep 1; done
+}
+arrancar
 conteos() { docker exec "$PG_postman_CONT" psql -U postgres -tA -F, -c "select (select count(*) from localidades),(select count(*) from indicadores),(select count(*) from fuentes),(select count(*) from observaciones)"; }
 echo "conteos iniciales: $(conteos | tee "$SALIDA/conteos-iniciales.txt")"
 RC=0; DOCS="$RAIZ/docs/postman"; BASE="http://127.0.0.1:$PUERTO/api/v1"
-for t in lectura:consulta-territorial-local:consulta-territorial:false \
-         escrituras-sin-permiso:consulta-territorial-ESCRITURAS-DESTRUCTIVAS:consulta-territorial-ESCRITURAS-DESTRUCTIVAS:false \
-         escrituras:consulta-territorial-ESCRITURAS-DESTRUCTIVAS:consulta-territorial-ESCRITURAS-DESTRUCTIVAS:true; do
-  IFS=: read -r nombre env col permitir <<< "$t"
+ESC=consulta-territorial-ESCRITURAS-DESTRUCTIVAS
+for t in lectura:consulta-territorial-local:consulta-territorial:false:false \
+         escrituras-sin-permiso:$ESC:$ESC:false:false \
+         escrituras:$ESC:$ESC:true:false \
+         registro-activo:$ESC:$ESC:true:true; do
+  IFS=: read -r nombre env col permitir registro <<< "$t"
+  CARPETA=()
+  if [ "$registro" = true ]; then
+    # 4.ª pasada: se reinicia Laravel con el registro público ACTIVO y solo se ejecuta la carpeta 06 (usuarios ya existentes: no escribe).
+    detener; export FIREBASE_REGISTRO_PUBLICO=true; arrancar
+    CARPETA=(--folder "06 Registro (alta idempotente; resultado según registro_publico)")
+  fi
   registrar_temporal "$SALIDA/env-$nombre.json"; registrar_temporal "$SALIDA/newman-$nombre.json"   # contienen tokens simulados / cabeceras Authorization
-  "$PY" "$RAIZ/tests/postman/entorno_newman.py" "$DOCS/$env.postman_environment.json" "$SALIDA/tokens.json" "$SALIDA/env-$nombre.json" "$BASE" "$permitir"
+  "$PY" "$RAIZ/tests/postman/entorno_newman.py" "$DOCS/$env.postman_environment.json" "$SALIDA/tokens.json" "$SALIDA/env-$nombre.json" "$BASE" "$permitir" "$registro"
   echo "== Newman (Laravel): $nombre"
-  "$NEWMAN" run "$DOCS/$col.postman_collection.json" -e "$SALIDA/env-$nombre.json" --working-dir "$DOCS" --reporters cli,json \
+  "$NEWMAN" run "$DOCS/$col.postman_collection.json" -e "$SALIDA/env-$nombre.json" "${CARPETA[@]}" --working-dir "$DOCS" --reporters cli,json \
     --reporter-json-export "$SALIDA/newman-$nombre.json" --color off --disable-unicode > "$SALIDA/newman-$nombre.txt" 2>&1 || RC=1
   "$PY" - "$SALIDA/newman-$nombre.json" <<'PYEOF' | tee "$SALIDA/resumen-$nombre.txt"
 import json, sys

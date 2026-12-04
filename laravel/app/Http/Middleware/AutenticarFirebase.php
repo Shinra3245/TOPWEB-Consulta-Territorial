@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Auth\ErrorAutenticacion;
+use App\Auth\TokenVerificado;
 use App\Auth\VerificadorTokenFirebase;
 use App\Models\Usuario;
 use Closure;
@@ -15,14 +16,22 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Exige `Authorization: Bearer <ID token de Firebase>` y resuelve el usuario por UID en PostgreSQL.
  * UID sin registro → 403. El rol SOLO proviene de la tabla `usuarios`. Nunca registra el token.
+ * Exige además el claim `email_verified` === true (403 EMAIL_NOT_VERIFIED), también para cuentas ya registradas.
  * El usuario resuelto queda en `$request->attributes->get('usuario')`.
+ * Modo `firebase:registro`: solo verifica token y correo (sin exigir fila en `usuarios`) y deja el token en
+ * `$request->attributes->get('token_firebase')`; lo usa únicamente el alta explícita POST /api/v1/registro.
  */
 final class AutenticarFirebase
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $modo = 'usuario'): Response
     {
         try {
-            $request->attributes->set('usuario', $this->resolver($request));
+            $verificado = $this->verificarToken($request);
+            if ($modo === 'registro') {
+                $request->attributes->set('token_firebase', $verificado);
+            } else {
+                $request->attributes->set('usuario', $this->resolver($verificado));
+            }
         } catch (ErrorAutenticacion $e) {
             return self::respuesta($e);
         }
@@ -30,7 +39,7 @@ final class AutenticarFirebase
         return $next($request);
     }
 
-    private function resolver(Request $request): Usuario
+    private function verificarToken(Request $request): TokenVerificado
     {
         $cabecera = (string) $request->header('Authorization', '');
         if (trim($cabecera) === '') {
@@ -41,7 +50,15 @@ final class AutenticarFirebase
         }
 
         $verificado = app(VerificadorTokenFirebase::class)->verificar($m[1]);
+        if (! $verificado->correoVerificado) {
+            throw ErrorAutenticacion::correoNoVerificado();
+        }
 
+        return $verificado;
+    }
+
+    private function resolver(TokenVerificado $verificado): Usuario
+    {
         try {
             $usuario = Usuario::query()->where('firebase_uid', $verificado->uid)->first();
         } catch (QueryException|PDOException) {
