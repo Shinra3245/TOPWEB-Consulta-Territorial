@@ -97,3 +97,41 @@ test('con soporte nativo se detecta y usa context.source', async () => {
   const m = await cargar();
   assert.equal(m.PARSE_CON_FUENTE, true, 'Node 24 expone context.source');
 });
+
+test('__proto__ en el JSON es un dato propio: no muta prototipos (ambos caminos)', async () => {
+  const m = await cargar();
+  const t = '{"__proto__":{"contaminado":true},"a":{"__proto__":[1]},"constructor":{"prototype":{"x":1}}}';
+  for (const f of [m.parseJsonExacto, m.parseJsonExactoManual, JSON.parse]) {
+    const r = f(t);
+    assert.equal(Object.getPrototypeOf(r), Object.prototype);
+    assert.ok(Object.hasOwn(r, '__proto__'));
+    assert.deepEqual(Object.keys(r), ['__proto__', 'a', 'constructor']);
+    assert.equal(r.contaminado, undefined);
+    assert.equal({}.contaminado, undefined, 'Object.prototype intacto');
+    assert.equal(Object.getPrototypeOf(r.a), Object.prototype);
+    assert.ok(Array.isArray(Object.getOwnPropertyDescriptor(r.a, '__proto__').value));
+  }
+  // jsonExacto vuelve a emitir la clave propia sin tocar prototipos.
+  assert.equal(m.jsonExacto(m.parseJsonExactoManual('{"__proto__":{"b":1}}')), '{"__proto__":{"b":1}}');
+});
+
+test('límites y errores del analizador manual', async () => {
+  const m = await cargar();
+  const p = m.parseJsonExactoManual;
+  const prof = m.JSON_MAX_PROFUNDIDAD;
+  assert.equal(prof, 512);
+  assert.doesNotThrow(() => p('['.repeat(prof) + ']'.repeat(prof)));
+  assert.throws(() => p('['.repeat(prof + 1) + ']'.repeat(prof + 1)), /demasiado anidado/);
+  assert.throws(() => p('{"a":'.repeat(prof + 1) + '1' + '}'.repeat(prof + 1)), /demasiado anidado/);
+  assert.throws(() => p('['.repeat(100000)), SyntaxError, 'sin desbordar la pila');
+  assert.throws(() => p(null), TypeError);
+  for (const malo of ['"sin cierre', '"\\', '"\\u12"', '"a\nb"', '[1 2]', '{"a":1 "b":2}', '{1:2}', '[01]', '[-]', '[1e]', '[1.e1]', '"\\ud800"x']) {
+    assert.throws(() => p(malo), SyntaxError, malo);
+  }
+  // Cadenas grandes y escapes válidos idénticos a JSON.parse.
+  const largo = JSON.stringify({ t: 'x'.repeat(200000), e: '\\u00f1\\ud83d\\ude00\\"' });
+  assert.deepEqual(p(largo), JSON.parse(largo));
+  assert.equal(p('"\\ud800"'), JSON.parse('"\\ud800"'), 'surrogate suelto como JSON.parse');
+  // Mensaje con posición, sin contenido del texto.
+  assert.throws(() => p('[1,]'), (e) => e instanceof SyntaxError && /posición 3/.test(e.message) && !e.message.includes('['));
+});

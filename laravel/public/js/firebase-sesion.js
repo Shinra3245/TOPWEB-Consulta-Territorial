@@ -78,22 +78,147 @@ export async function initFirebaseSession(firebaseConfig) {
 }
 
 
-/** JSON con enteros exactos: BigInt se serializa como literal numérico decimal sin redondeo. */
+/**
+ * JSON con enteros exactos, determinista y sin marcadores: BigInt se escribe como literal decimal;
+ * el resto sigue la semántica de JSON.stringify (toJSON, undefined/funciones omitidos en objetos y
+ * null en arreglos, números no finitos → null). Las cadenas se escapan con JSON.stringify, así que
+ * ningún texto del usuario puede confundirse con un número.
+ */
 export function jsonExacto(valor) {
-  const marcas = [];
-  const nonce = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2)).join("");
-  const texto = JSON.stringify(valor, (_k, v) => {
-    if (typeof v === "bigint") {
-      marcas.push(v.toString());
-      return `@@BIG_${nonce}_${marcas.length - 1}@@`;
+  const pila = new Set();
+  const ser = (v, enArreglo) => {
+    if (v !== null && typeof v === "object" && typeof v.toJSON === "function") v = v.toJSON();
+    switch (typeof v) {
+      case "bigint":
+        return v.toString();
+      case "string":
+      case "boolean":
+        return JSON.stringify(v);
+      case "number":
+        return Number.isFinite(v) ? JSON.stringify(v) : "null";
+      case "undefined":
+      case "function":
+      case "symbol":
+        return enArreglo ? "null" : undefined;
+      default:
+        break;
     }
-    return v;
-  });
-  return texto.replace(new RegExp(`"@@BIG_${nonce}_(\\d+)@@"`, "g"), (_m, i) => marcas[Number(i)]);
+    if (v === null) return "null";
+    if (pila.has(v)) throw new TypeError("Estructura circular en el cuerpo JSON.");
+    pila.add(v);
+    try {
+      if (Array.isArray(v)) return `[${v.map((x) => ser(x, true)).join(",")}]`;
+      const partes = [];
+      for (const k of Object.keys(v)) {
+        const t = ser(v[k], false);
+        if (t !== undefined) partes.push(`${JSON.stringify(k)}:${t}`);
+      }
+      return `{${partes.join(",")}}`;
+    } finally {
+      pila.delete(v);
+    }
+  };
+  return ser(valor, false);
 }
 
-/** JSON.parse que conserva como BigInt los enteros fuera del rango seguro (usa el texto fuente). */
+/** ¿El motor expone el texto fuente en el reviver de JSON.parse (context.source)? */
+export const PARSE_CON_FUENTE = (() => {
+  try {
+    let ok = false;
+    JSON.parse("[9007199254740993]", (_k, v, ctx) => {
+      if (typeof v === "number" && ctx && ctx.source === "9007199254740993") ok = true;
+      return v;
+    });
+    return ok;
+  } catch {
+    return false;
+  }
+})();
+
+/** Analizador JSON estricto (RFC 8259) que conserva como BigInt los enteros fuera del rango seguro. */
+export const JSON_MAX_PROFUNDIDAD = 512;
+
+export function parseJsonExactoManual(texto) {
+  if (typeof texto !== "string") throw new TypeError("Se esperaba texto JSON.");
+  let i = 0;
+  let prof = 0;
+  const n = texto.length;
+  const err = () => { throw new SyntaxError(`JSON inválido en la posición ${i}`); };
+  const ws = () => { while (i < n && " \t\n\r".includes(texto[i])) i++; };
+  const valor = () => {
+    ws();
+    const c = texto[i];
+    if (c === "{" || c === "[") {
+      if (++prof > JSON_MAX_PROFUNDIDAD) throw new SyntaxError(`JSON demasiado anidado (máximo ${JSON_MAX_PROFUNDIDAD} niveles)`);
+    }
+    if (c === "{") {
+      i++;
+      const o = {};
+      ws();
+      if (texto[i] === "}") { i++; prof--; return o; }
+      for (;;) {
+        ws();
+        if (texto[i] !== '"') err();
+        const k = cadena();
+        ws();
+        if (texto[i++] !== ":") err();
+        // Como JSON.parse: la última aparición de una clave gana; "__proto__" queda como propiedad propia.
+        Object.defineProperty(o, k, { value: valor(), enumerable: true, writable: true, configurable: true });
+        ws();
+        if (texto[i] === ",") { i++; continue; }
+        if (texto[i] === "}") { i++; prof--; return o; }
+        err();
+      }
+    }
+    if (c === "[") {
+      i++;
+      const a = [];
+      ws();
+      if (texto[i] === "]") { i++; prof--; return a; }
+      for (;;) {
+        a.push(valor());
+        ws();
+        if (texto[i] === ",") { i++; continue; }
+        if (texto[i] === "]") { i++; prof--; return a; }
+        err();
+      }
+    }
+    if (c === '"') return cadena();
+    for (const [lit, v] of [["true", true], ["false", false], ["null", null]]) {
+      if (texto.startsWith(lit, i)) { i += lit.length; return v; }
+    }
+    const m = /-?(?:0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?[0-9]+)?/y;
+    m.lastIndex = i;
+    const r = m.exec(texto);
+    if (!r) err();
+    i = m.lastIndex;
+    const num = Number(r[0]);
+    return !r[1] && !r[2] && !Number.isSafeInteger(num) ? BigInt(r[0]) : num;
+  };
+  const cadena = () => {
+    // Delimita la cadena respetando escapes y la decodifica con JSON.parse (exacto y estricto).
+    const ini = i++;
+    while (i < n && texto[i] !== '"') {
+      if (texto[i] === "\\") i++;
+      else if (texto.charCodeAt(i) < 0x20) err();
+      i++;
+    }
+    if (i >= n) err();
+    i++;
+    return JSON.parse(texto.slice(ini, i));
+  };
+  const res = valor();
+  ws();
+  if (i !== n) err();
+  return res;
+}
+
+/**
+ * JSON.parse que conserva como BigInt los enteros fuera del rango seguro. Usa context.source del
+ * motor si existe y, si no, el analizador manual: nunca devuelve un entero redondeado.
+ */
 export function parseJsonExacto(texto) {
+  if (!PARSE_CON_FUENTE) return parseJsonExactoManual(texto);
   return JSON.parse(texto, (_k, v, ctx) => {
     if (typeof v === "number" && !Number.isSafeInteger(v) && ctx && typeof ctx.source === "string" && /^-?[0-9]+$/.test(ctx.source)) {
       return BigInt(ctx.source);
