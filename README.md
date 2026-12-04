@@ -41,8 +41,9 @@ Abrir http://127.0.0.1:5188. Vite redirige `/api` al backend en 8018. No se nece
 
 - [Definición, arquitectura, modelo, requisitos y criterios de aceptación](docs/DEFINICION.md).
 - [Límites de cuerpo, documentación interactiva y limitación de tasa](docs/base/SEGURIDAD-OPERACION.md).
+- [Operación manual de respaldos, recuperación aislada y monitoreo](docs/base/OPERACION-RESPALDO-MONITOREO.md): alcance `public`; retención y objetivos RPO/RTO son propuestas pendientes de aceptación.
 - [Docker Compose local (desarrollo/demostración; no es un despliegue)](docs/base/DOCKER.md).
-- [Colección Postman](docs/postman/README.md) (generada desde el OpenAPI, sin secretos; lectura y escrituras destructivas en colecciones separadas; validada con Newman 6.2.3 y tokens simulados, no en la GUI de Postman).
+- [Colección Postman](docs/postman/README.md) (generada y contrastada contra las rutas Laravel; OpenAPI heredado como comprobación secundaria; sin secretos, lecturas y escrituras destructivas separadas; validada con Newman 6.2.3 y tokens simulados, no en la GUI de Postman).
 - [Guía reproducible](docs/base/GUIA-REPRODUCIBLE.md) (instalación, desarrollo, datos, CSV, fichas) y [matriz RF/RNF → código, prueba, evidencia y pendientes](docs/base/MATRIZ-RF-RNF.md).
 - [Contrato HTTP `/api/v1` (aceptado por el equipo; las 22 operaciones están implementadas)](docs/contratos/API-v1.md) y [OpenAPI](docs/contratos/openapi-v1.yaml).
 - [Entornos, variables y Firebase independiente](docs/base/ENTORNOS.md).
