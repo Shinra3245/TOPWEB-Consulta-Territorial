@@ -27,9 +27,13 @@ final class GeneradorFichas
     public const SIN_OBS = 'Sin observación registrada';
 
     /** Anchos de columna en mm (área útil A4 con márgenes de 15 mm: 180 mm). */
-    private const ANCHOS_IND = [28, 18, 48, 28, 22, 36];
+    private const ANCHOS_IND = [58, 36, 30, 56];
 
-    private const ANCHOS_COMP = [32, 18, 48, 41, 41];
+    /** Comparativa: indicador · A (valor, fuente y nota) · B (valor, fuente y nota). */
+    private const ANCHOS_COMP = [50, 26, 39, 26, 39];
+
+    /** Definiciones: clave · unidad · universo íntegro a ancho casi completo. */
+    private const ANCHOS_DEF = [32, 22, 126];
 
     private const ANCHOS_FUENTES = [24, 30, 42, 24, 40, 20];
 
@@ -37,6 +41,12 @@ final class GeneradorFichas
     private const PT_CELDA = 7.5;
 
     private const LINEAS_POR_FRAGMENTO = 40;
+
+    /**
+     * El primer fragmento de cada fila es más corto (≈ 170 pt): así cabe bajo la cabecera, tarjetas y
+     * aviso de la página 1 en lugar de saltar entero a la página 2 y dejar la tabla solo con su encabezado.
+     */
+    private const LINEAS_PRIMER_FRAGMENTO = 18;
 
     /** Margen de seguridad sobre el ancho medido (relleno 3 pt por lado, bordes y redondeos). */
     private const HOLGURA_PT = 9;
@@ -50,6 +60,11 @@ final class GeneradorFichas
         .'diferencias ni totales, y no se compara entre universos distintos. «—» indica que el dato no está disponible '
         .'(ver el estado y la nota); 0 es un valor registrado.';
 
+    private const REF_DEF = 'Universo: ver «Definiciones»';
+
+    /** Alterna el fondo de cada fila lógica (sus continuaciones comparten color). */
+    private int $fila = 0;
+
     /** @var array<int, true>|null */
     private static ?array $glifos = null;
 
@@ -62,20 +77,25 @@ final class GeneradorFichas
         $claves = array_column($catalogo, 'clave');
 
         $filas = '';
+        $defs = [];
+        $this->fila = 0;
         foreach ($catalogo as $i) {
             $o = $obs[$i['clave']] ?? null;
-            $filas .= $this->filas(["{$i['clave']}\n{$i['descripcion']}", $i['unidad'], $i['universo'], $this->valor($o), $o['fuente'] ?? '—', ($o['nota'] ?? null) ?: '—'], self::ANCHOS_IND, $i['clave']);
+            $filas .= $this->filas([$this->indicador($i['clave'], $i['descripcion'], $i['unidad']), $this->celdaValor($o), $o['fuente'] ?? '—', ($o['nota'] ?? null) ?: '—'], self::ANCHOS_IND, $i['clave']);
+            $defs[] = [$i['clave'], $i['unidad'], $i['universo']];
         }
         foreach ($obs as $clave => $o) { // observaciones de indicadores fuera del catálogo (no debería ocurrir)
             if (! in_array($clave, $claves, true)) {
-                $filas .= $this->filas([$o['indicador'], $o['unidad'], $o['universo'], $this->valor($o), $o['fuente'], $o['nota'] ?: '—'], self::ANCHOS_IND, (string) $clave);
+                $filas .= $this->filas([$this->indicador($o['indicador'], '', $o['unidad']), $this->celdaValor($o), $o['fuente'], $o['nota'] ?: '—'], self::ANCHOS_IND, (string) $clave);
+                $defs[] = [$o['indicador'], $o['unidad'], $o['universo']];
             }
         }
 
-        $cuerpo = $this->cabecera("Ficha de localidad: {$loc['nombre']}", $periodo, $emision)
-            .$this->p("CVEGEO: {$loc['clave_oficial']} · Municipio: {$loc['municipio']} · ".$this->coords($loc))
-            .$this->p(self::AVISO)
-            .'<h2>Indicadores</h2>'.$this->tabla(['Indicador', 'Unidad', 'Universo', 'Valor (estado)', 'Fuente', 'Nota'], self::ANCHOS_IND, $filas)
+        $cuerpo = $this->cabecera("Ficha de localidad: {$loc['nombre']}", 'Ficha individual', $periodo, $emision)
+            .$this->tarjetas([['', 'a', $loc]])
+            .$this->aviso(self::AVISO)
+            .'<h2>Indicadores</h2>'.$this->tabla(['Indicador', 'Valor (estado)', 'Fuente', 'Nota'], self::ANCHOS_IND, $filas)
+            .$this->definiciones($defs)
             .$this->fuentes($detalle['fuentes']);
 
         return $this->pdf("Ficha {$loc['clave_oficial']} {$periodo}", $cuerpo);
@@ -84,21 +104,23 @@ final class GeneradorFichas
     public function comparacion(array $comp, DateTimeInterface $emision): string
     {
         [$a, $b, $periodo] = [$comp['localidad_a'], $comp['localidad_b'], $comp['periodo']];
-        $lado = fn (?array $o) => $o === null ? self::SIN_OBS
-            : $this->valor($o)."\nFuente: {$o['fuente']}".($o['nota'] ? "\nNota: {$o['nota']}" : '');
+        $detalle = fn (?array $o) => $o === null ? '—'
+            : "Fuente: {$o['fuente']}".($o['nota'] ? "\nNota: {$o['nota']}" : '');
 
         $filas = '';
+        $defs = [];
+        $this->fila = 0;
         foreach ($comp['indicadores'] as $c) {
             $i = $c['indicador'];
-            $filas .= $this->filas(["{$i['clave']}\n{$i['descripcion']}", $i['unidad'], $i['universo'], $lado($c['a']), $lado($c['b'])], self::ANCHOS_COMP, $i['clave']);
+            $filas .= $this->filas([$this->indicador($i['clave'], $i['descripcion'], $i['unidad']), $this->celdaValor($c['a'], 'a'), $detalle($c['a']), $this->celdaValor($c['b'], 'b'), $detalle($c['b'])], self::ANCHOS_COMP, $i['clave'], [null, 'lado-a', 'lado-a', 'lado-b', 'lado-b']);
+            $defs[] = [$i['clave'], $i['unidad'], $i['universo']];
         }
 
-        $cuerpo = $this->cabecera("Ficha comparativa: {$a['nombre']} y {$b['nombre']}", $periodo, $emision)
-            .$this->p("A: {$a['nombre']} (CVEGEO {$a['clave_oficial']}, {$a['municipio']}) · ".$this->coords($a))
-            .$this->p("B: {$b['nombre']} (CVEGEO {$b['clave_oficial']}, {$b['municipio']}) · ".$this->coords($b))
-            .$this->p(self::AVISO)
-            .$this->p('Los valores de A y B se muestran lado a lado sin ordenar ni elegir una localidad.')
-            .'<h2>Indicadores</h2>'.$this->tabla(['Indicador', 'Unidad', 'Universo', "A: {$a['clave_oficial']}", "B: {$b['clave_oficial']}"], self::ANCHOS_COMP, $filas)
+        $cuerpo = $this->cabecera("Ficha comparativa: {$a['nombre']} y {$b['nombre']}", 'Ficha comparativa A/B', $periodo, $emision)
+            .$this->tarjetas([['A', 'a', $a], ['B', 'b', $b]])
+            .$this->aviso(self::AVISO.' Los valores de A y B se muestran lado a lado sin ordenar ni elegir una localidad.')
+            .'<h2>Indicadores</h2>'.$this->tabla(['Indicador', "A: {$a['clave_oficial']}", 'Fuente y nota (A)', "B: {$b['clave_oficial']}", 'Fuente y nota (B)'], self::ANCHOS_COMP, $filas, [null, 'th-a', 'th-a', 'th-b', 'th-b'])
+            .$this->definiciones($defs)
             .$this->fuentes($comp['fuentes']);
 
         return $this->pdf("Ficha comparativa {$a['clave_oficial']} {$b['clave_oficial']} {$periodo}", $cuerpo);
@@ -115,6 +137,83 @@ final class GeneradorFichas
         return "{$n} ({$o['estado']})";
     }
 
+    /** Indicador: clave, descripción, unidad y referencia a su universo en «Definiciones». */
+    private function indicador(string $clave, string $descripcion, string $unidad): string
+    {
+        return $clave.($descripcion !== '' ? "\n{$descripcion}" : '')."\nUnidad: {$unidad}\n".self::REF_DEF;
+    }
+
+    /**
+     * Celda de valor ya maquetada: número destacado y estado como etiqueta. El texto plano
+     * (para medir y fragmentar) es exactamente valor(): «N (ESTADO)» o SIN_OBS.
+     *
+     * @return array{texto:string,html:string}
+     */
+    private function celdaValor(?array $o, string $lado = ''): array
+    {
+        $texto = $this->valor($o);
+        if ($o === null) {
+            return ['texto' => $texto, 'html' => '<span class="sinobs">'.$this->e(self::SIN_OBS).'</span>'];
+        }
+        $n = $o['valor'] === null ? '—' : number_format($o['valor'], 0, '', ' ');
+        $clase = $o['valor'] === null ? 'num falta' : 'num'.($lado ? " num-{$lado}" : '');
+        $estado = $this->seguro($o['estado']);
+        $tipo = $estado === 'DISPONIBLE' ? 'ok' : 'otro';
+
+        return ['texto' => $texto, 'html' => "<span class=\"{$clase}\">{$this->e($n)}</span><br><span class=\"est est-{$tipo}\">({$this->e($estado)})</span>"];
+    }
+
+    private function e(string $t): string
+    {
+        return htmlspecialchars($this->seguro($t), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** @param list<array{0:string,1:string,2:array}> $locs [etiqueta, lado, localidad] */
+    private function tarjetas(array $locs): string
+    {
+        $celdas = '';
+        foreach ($locs as [$etq, $lado, $l]) {
+            $marca = $etq !== '' ? "<span class=\"marca marca-{$lado}\">{$etq}</span> " : '';
+            $ancho = count($locs) > 1 ? 88 - 5.7 : 180 - 5.7; // menos relleno 8 pt por lado
+            $celdas .= "<td class=\"tarjeta tarjeta-{$lado}\" style=\"width: {$ancho}mm\">{$marca}<span class=\"t-nombre\">".$this->html($this->seguro($l['nombre']), 0).'</span><br>'
+                .'<span class="t-dato">'.$this->html($this->seguro("CVEGEO: {$l['clave_oficial']} · Municipio: {$l['municipio']}"), 0).'</span><br>'
+                .'<span class="t-dato">'.$this->html($this->seguro($this->coords($l)), 0).'</span></td>';
+        }
+        $sep = count($locs) > 1 ? str_replace('</td><td', '</td><td class="hueco"></td><td', $celdas) : $celdas;
+
+        return "<table class=\"tarjetas\"><tr>{$sep}</tr></table>";
+    }
+
+    /**
+     * Título + tabla. Si la sección es breve (≈ menos de media página) se mantiene unida para que
+     * el título y el encabezado no queden solos al pie; las largas fluyen y se fragmentan.
+     */
+    private function seccion(string $titulo, string $tabla): string
+    {
+        $h2 = '<h2>'.$this->e($titulo).'</h2>';
+
+        return mb_strlen(strip_tags($tabla)) < 1800
+            ? '<div class="junta">'.$h2.$tabla.'</div>'
+            : $h2.$tabla;
+    }
+
+    private function aviso(string $texto): string
+    {
+        return '<div class="aviso">'.$this->html($this->seguro($texto), 0).'</div>';
+    }
+
+    /** Unidad y universo íntegros de cada indicador, a ancho legible (referenciados desde la tabla). */
+    private function definiciones(array $defs): string
+    {
+        $filas = '';
+        $this->fila = 0;
+        foreach ($defs as [$clave, $unidad, $universo]) {
+            $filas .= $this->filas([$clave, $unidad, $universo], self::ANCHOS_DEF, $clave);
+        }
+
+        return $this->seccion('Definiciones: unidad y universo', $this->tabla(['Indicador', 'Unidad', 'Universo'], self::ANCHOS_DEF, $filas));
+    }
+
     private function coords(array $l): string
     {
         return $l['latitud'] === null || $l['longitud'] === null
@@ -128,26 +227,30 @@ final class GeneradorFichas
             return '<h2>Fuentes</h2>'.$this->p('No hay fuentes: no existen observaciones para citar.');
         }
         $filas = '';
+        $this->fila = 0;
         foreach ($fuentes as $f) {
             $filas .= $this->filas([$f['codigo'], $f['institucion'], $f['titulo'], $f['edicion'] ?? 'sin dato', $f['enlace'] ?? 'sin dato', $f['fecha_consulta'] ?? 'sin dato'], self::ANCHOS_FUENTES, $f['codigo']);
         }
 
-        return '<h2>Fuentes</h2>'.$this->tabla(['Código', 'Institución', 'Título', 'Edición', 'Enlace', 'Fecha de consulta'], self::ANCHOS_FUENTES, $filas);
+        return $this->seccion('Fuentes', $this->tabla(['Código', 'Institución', 'Título', 'Edición', 'Enlace', 'Fecha de consulta'], self::ANCHOS_FUENTES, $filas));
     }
 
-    private function cabecera(string $titulo, int $periodo, DateTimeInterface $emision): string
+    private function cabecera(string $titulo, string $tipo, int $periodo, DateTimeInterface $emision): string
     {
-        return '<h1>'.$this->html($this->seguro($titulo), 100).'</h1>'
-            .$this->p("Periodo de los datos: {$periodo}. Fecha de emisión de este documento: {$emision->format('Y-m-d')}. "
-                .'El periodo es el año al que corresponden los datos; la fecha de emisión es el día en que se generó el PDF.');
+        return '<div class="banda"><div class="marca-sitio">CONSULTA TERRITORIAL · CELAYA · ITER 2020 · '.$this->e(mb_strtoupper($tipo)).'</div>'
+            .'<h1>'.$this->html($this->seguro($titulo), 100).'</h1></div>'
+            .'<table class="fechas"><tr><td class="f-periodo"><span class="f-etq">Periodo de los datos: </span><span class="f-val">'.$periodo.'</span>.</td>'
+            .'<td class="f-emision"><span class="f-etq">Fecha de emisión de este documento: </span><span class="f-val2">'.$emision->format('Y-m-d').'</span>.</td></tr></table>'
+            .'<p class="nota-fechas">El periodo es el año al que corresponden los datos; la fecha de emisión es el día en que se generó el PDF.</p>';
     }
 
-    private function tabla(array $titulos, array $anchos, string $filas): string
+    private function tabla(array $titulos, array $anchos, string $filas, array $clases = []): string
     {
         $col = implode('', array_map(fn ($w) => "<col style=\"width: {$w}mm\">", $anchos));
         $th = '';
         foreach ($titulos as $k => $t) {
-            $th .= '<th>'.$this->html($this->seguro($t), $this->porLinea($anchos[$k])).'</th>';
+            // dompdf no aplica <col>: el ancho va en la celda de encabezado (primera fila, diseño fijo).
+            $th .= '<th'.(isset($clases[$k]) ? " class=\"{$clases[$k]}\"" : '')." style=\"width: ".$this->anchoContenido($anchos[$k])."mm\">".$this->html($this->seguro($t), $this->porLinea($anchos[$k])).'</th>';
         }
 
         return "<table><colgroup>{$col}</colgroup><thead><tr>{$th}</tr></thead><tbody>{$filas}</tbody></table>";
@@ -158,12 +261,20 @@ final class GeneradorFichas
      * estimadas. Las filas de continuación repiten la clave seguida de «(cont.)» en la primera
      * columna cuando esta ya terminó, y dejan vacías las celdas agotadas.
      */
-    private function filas(array $celdas, array $anchos, string $clave): string
+    private function filas(array $celdas, array $anchos, string $clave, array $clases = []): string
     {
         $partes = [];
+        $maquetadas = [];
         foreach (array_values($celdas) as $k => $c) {
+            if (is_array($c)) { // celda corta ya maquetada (valor): se mide con su texto plano
+                $partes[] = $this->fragmentar($this->seguro($c['texto']), $this->porLinea($anchos[$k]));
+                $maquetadas[$k] = $c['html'];
+
+                continue;
+            }
             $partes[] = $this->fragmentar($this->seguro($c), $this->porLinea($anchos[$k]));
         }
+        $zebra = ($this->fila++ % 2) === 1 ? ' par' : '';
         $n = max(array_map('count', $partes));
         $html = '';
         for ($f = 0; $f < $n; $f++) {
@@ -173,12 +284,22 @@ final class GeneradorFichas
                 if ($k === 0 && $f > 0 && ! isset($trozos[$f])) {
                     $texto = $this->seguro($clave).' (cont.)';
                 }
-                $tr .= '<td>'.$this->html($texto, $this->porLinea($anchos[$k])).'</td>';
+                $contenido = isset($maquetadas[$k]) && count($partes[$k]) === 1 && $f === 0
+                    ? $maquetadas[$k]
+                    : $this->html($texto, $this->porLinea($anchos[$k]));
+                $clase = trim(($k === 0 ? 'c-ind' : '').' '.($clases[$k] ?? ''));
+                $tr .= ($clase !== '' ? "<td class=\"{$clase}\">" : '<td>').$contenido.'</td>';
             }
-            $html .= $f > 0 ? "<tr class=\"cont\">{$tr}</tr>" : "<tr>{$tr}</tr>";
+            $html .= $f > 0 ? "<tr class=\"cont{$zebra}\">{$tr}</tr>" : "<tr class=\"fila{$zebra}\">{$tr}</tr>";
         }
 
         return $html;
+    }
+
+    /** Ancho de contenido de una celda en mm: columna menos relleno (3 pt por lado) y borde (0,4 pt). */
+    private function anchoContenido(float $anchoMm): string
+    {
+        return number_format($anchoMm - 6.4 * 25.4 / 72, 2, '.', '');
     }
 
     /** Ancho útil de una columna en puntos tipográficos. */
@@ -224,7 +345,7 @@ final class GeneradorFichas
         foreach (explode("\n", $texto) as $i => $parrafo) {
             $piezas = $this->lineas($parrafo, $porLinea);
             foreach ($piezas as $j => $pieza) {
-                if ($lineas >= self::LINEAS_POR_FRAGMENTO) {
+                if ($lineas >= ($fragmentos === [] ? self::LINEAS_PRIMER_FRAGMENTO : self::LINEAS_POR_FRAGMENTO)) {
                     $fragmentos[] = $actual;
                     $actual = '';
                     $lineas = 0;
@@ -355,11 +476,31 @@ final class GeneradorFichas
     {
         $html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'.htmlspecialchars($this->seguro($titulo)).'</title><style>
             @page { size: A4; margin: 15mm 15mm 18mm 15mm; }
-            body { font-family: "DejaVu Sans"; font-size: 8.5pt; line-height: 1.3; }
-            h1 { font-size: 15pt; margin: 0 0 4pt; word-wrap: break-word; } p { word-wrap: break-word; } h2 { font-size: 11pt; margin: 10pt 0 4pt; }
-            table { width: 180mm; border-collapse: collapse; table-layout: fixed; } thead { display: table-header-group; }
-            th, td { border: 0.4pt solid #9ca3af; padding: 2pt 3pt; vertical-align: top; font-size: 7.5pt; line-height: 9.4pt; text-align: left; word-wrap: break-word; overflow-wrap: anywhere; }
-            th { background: #e5e7eb; } tr { page-break-inside: avoid; } tr.cont td { border-top: 0.4pt dashed #9ca3af; }
+            body { font-family: "DejaVu Sans"; font-size: 8.5pt; line-height: 1.3; color: #1b2b3a; }
+            p, div { word-wrap: break-word; }
+            .banda { background: #0b2a4a; color: #ffffff; padding: 9pt 11pt 8pt; border-bottom: 3pt solid #13a3b4; }
+            .marca-sitio { font-size: 7pt; letter-spacing: 1pt; color: #8fe3ec; font-weight: bold; margin-bottom: 3pt; }
+            h1 { font-size: 15pt; margin: 0; color: #ffffff; word-wrap: break-word; }
+            h2 { font-size: 10.5pt; margin: 12pt 0 4pt; color: #0b2a4a; border-left: 3pt solid #13a3b4; padding-left: 5pt; }
+            table { width: 180mm; border-collapse: collapse; } thead { display: table-header-group; }
+            th, td { border: 0.4pt solid #c9d6e2; padding: 2pt 3pt; vertical-align: top; font-size: 7.5pt; line-height: 9.4pt; text-align: left; word-wrap: break-word; overflow-wrap: anywhere; }
+            th { background: #0b2a4a; color: #ffffff; border-color: #0b2a4a; } th.th-a { background: #0d7480; border-color: #0d7480; } th.th-b { background: #2f4f99; border-color: #2f4f99; }
+            tr { page-break-inside: avoid; } tr.par td { background: #f1f6fa; } tr.cont td { border-top: 0.4pt dashed #9fb3c4; }
+            td.c-ind { color: #0b2a4a; } td.lado-a { border-left-color: #8fd0d6; } td.lado-b { border-left-color: #a9b9e0; }
+            .num { font-size: 10pt; line-height: 12pt; font-weight: bold; color: #0b2a4a; } .num-a { color: #0d6670; } .num-b { color: #2a4689; }
+            .num.falta { color: #7a8794; }
+            .est { font-size: 6.5pt; font-weight: bold; } .est-ok { color: #0d6670; } .est-otro { color: #8a5a00; }
+            .sinobs { color: #6b7785; font-style: italic; }
+            table.fechas { margin: 6pt 0 2pt; } table.fechas td { border: 0; padding: 4pt 6pt; font-size: 8pt; }
+            td.f-periodo { background: #e3f5f7; border-left: 3pt solid #13a3b4; } td.f-emision { background: #eef1f5; border-left: 3pt solid #8a99a8; }
+            .f-etq { color: #3f5568; } .f-val { font-size: 11pt; font-weight: bold; color: #0d6670; } .f-val2 { font-weight: bold; color: #3f5568; }
+            .nota-fechas { font-size: 7pt; color: #5a6b7b; margin: 2pt 0 6pt; }
+            table.tarjetas td { border: 0; padding: 6pt 8pt; vertical-align: top; font-size: 7.5pt; } table.tarjetas td.hueco { width: 4mm; padding: 0; background: #ffffff; }
+            td.tarjeta-a { background: #e6f5f6; border-top: 3pt solid #13a3b4; } td.tarjeta-b { background: #e9eef9; border-top: 3pt solid #3f63b5; }
+            .t-nombre { font-size: 11.5pt; font-weight: bold; color: #0b2a4a; } .t-dato { color: #3f5568; }
+            .marca { font-weight: bold; color: #ffffff; padding: 1pt 4pt; font-size: 9pt; } .marca-a { background: #0d7480; } .marca-b { background: #2f4f99; }
+            .junta { page-break-inside: avoid; }
+            .aviso { margin: 8pt 0 2pt; padding: 5pt 7pt; background: #fff8e6; border-left: 3pt solid #e0a526; font-size: 7.5pt; color: #4a3b12; }
         </style></head><body>'.$cuerpo.'</body></html>';
 
         $dompdf = new Dompdf(self::opciones());
@@ -369,7 +510,8 @@ final class GeneradorFichas
         $dompdf->addInfo('Author', 'Consulta Territorial');
         $dompdf->addInfo('Subject', 'Ficha de consulta territorial');
         $dompdf->render();
-        $dompdf->getCanvas()->page_text(500, 815, 'Página {PAGE_NUM} de {PAGE_COUNT}', $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 8);
+        $dompdf->getCanvas()->page_text(42, 815, 'Consulta Territorial · datos tal como están registrados', $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 7, [0.35, 0.42, 0.48]);
+        $dompdf->getCanvas()->page_text(500, 815, 'Página {PAGE_NUM} de {PAGE_COUNT}', $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 8, [0.04, 0.16, 0.29]);
 
         return $dompdf->output();
     }
