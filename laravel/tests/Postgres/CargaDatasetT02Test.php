@@ -119,10 +119,18 @@ class CargaDatasetT02Test extends PostgresTestCase
 
     public function test_comando_rechaza_host_remoto_y_carga_con_autorizacion(): void
     {
-        // En este contenedor la base está en el host `db-pruebas`: cuenta como remota.
-        $this->assertNotNull(DestinoLocal::motivoRechazo(config('database.connections.pgsql'), getenv()));
-        $this->assertSame(2, Artisan::call('datos:cargar-t02'));
-        $this->assertStringContainsString('no es local', Artisan::output());
+        // Determinista con cualquier DB_HOST: se simula un destino remoto solo en la configuración.
+        // El comando decide ANTES de abrir conexión y la conexión de la prueba ya está abierta,
+        // por lo que no se intenta conectar a remote.invalid.
+        $original = config('database.connections.pgsql');
+        config(['database.connections.pgsql.host' => 'remote.invalid']);
+        try {
+            $this->assertNotNull(DestinoLocal::motivoRechazo(config('database.connections.pgsql'), getenv()));
+            $this->assertSame(2, Artisan::call('datos:cargar-t02'));
+            $this->assertStringContainsString('no es local', Artisan::output());
+        } finally {
+            config(['database.connections.pgsql' => $original]);
+        }
         $this->assertSame(0, Observacion::count());
 
         $this->assertSame(0, Artisan::call('datos:cargar-t02', ['--permitir-host-remoto' => true]));
