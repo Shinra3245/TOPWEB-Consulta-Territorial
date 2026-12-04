@@ -80,7 +80,8 @@ class AutenticacionTest extends TestCase
         foreach ($api as $r) {
             $mw = $r->gatherMiddleware();
             $this->assertContains('firebase', $mw, $r->uri());
-            $this->assertContains('rol:consulta,administrador', $mw, $r->uri());
+            // Administración: solo `administrador`; el resto: consulta o administrador.
+            $this->assertContains(str_starts_with($r->uri(), 'api/v1/admin/') ? 'rol:administrador' : 'rol:consulta,administrador', $mw, $r->uri());
             $this->assertNotContains('web', $mw, $r->uri().' no debe usar sesión/CSRF');
         }
     }

@@ -82,12 +82,21 @@ class ArranqueTest extends TestCase
             ->run([PHP_BINARY, 'artisan', 'route:list', '--json']);
 
         $this->assertTrue($resultado->successful(), $resultado->errorOutput());
-        $uris = array_column(json_decode($resultado->output(), true), 'uri');
+        $uris = array_values(array_unique(array_column(json_decode($resultado->output(), true), 'uri')));
         sort($uris);
-        // Superficie mínima: ninguna ruta de archivos, registro público o administración.
+        // Superficie mínima: ninguna ruta de archivos ni registro público; administración solo bajo api/v1/admin.
         $this->assertSame([
             '/',
             'acceso',
+            'api/v1/admin/fuentes',
+            'api/v1/admin/fuentes/{codigo}',
+            'api/v1/admin/importaciones/observaciones',
+            'api/v1/admin/indicadores',
+            'api/v1/admin/indicadores/{clave}',
+            'api/v1/admin/localidades',
+            'api/v1/admin/localidades/{cvegeo}',
+            'api/v1/admin/observaciones',
+            'api/v1/admin/observaciones/{cvegeo}/{indicador}/{periodo}',
             'api/v1/comparaciones',
             'api/v1/fichas/comparacion/pdf',
             'api/v1/fichas/localidades/{cvegeo}/pdf',

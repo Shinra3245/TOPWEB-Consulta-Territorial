@@ -29,7 +29,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && a2enmod rewrite headers \
  && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
- && echo 'expose_php = Off' > "$PHP_INI_DIR/conf.d/zz-seguridad.ini"
+ && printf 'expose_php = Off\nupload_max_filesize = 2M\npost_max_size = 2113536\nmax_file_uploads = 1\n' > "$PHP_INI_DIR/conf.d/zz-seguridad.ini"
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
     PORT=8080 \
