@@ -95,7 +95,11 @@ class ApiAdminTest extends PostgresTestCase
         // Cuerpo inválido, malformado o enorme sin identidad: 401, no se revela validación ni se lee.
         $this->json($m, $url, ['campo_raro' => 1])->assertStatus(401);
         $this->crudo($m, $ruta, '{malformado')->assertStatus(401);
-        $this->crudo($m, $ruta, str_repeat('x', 1100000), $this->como('uid-consulta'))->assertStatus(403);
+        // El límite de cuerpo va antes de la autenticación: 413/411 sin leer el cuerpo ni escribir.
+        $this->crudo($m, $ruta, str_repeat('x', 1100000), ['Content-Length' => '1100000'] + $this->como('uid-consulta'))->assertStatus(413)->assertJson(['error' => 'PAYLOAD_TOO_LARGE']);
+        $this->crudo($m, $ruta, '{}', ['Content-Length' => '999999999'])->assertStatus(413);
+        $this->crudo($m, $ruta, '{}', ['Content-Length' => '12abc'])->assertStatus(413);
+        $this->crudo($m, $ruta, '{}', ['Transfer-Encoding' => 'chunked'] + $this->como())->assertStatus(411)->assertJson(['error' => 'LENGTH_REQUIRED']);
         $this->assertSame($antes, $this->conteos());
     }
 
@@ -224,7 +228,11 @@ class ApiAdminTest extends PostgresTestCase
         $this->crudo('POST', '/fuentes', "\xff\xfe", $adm)->assertStatus(400);
         $this->error422($this->crudo('POST', '/fuentes', '[1,2]', $adm), 'body');
         $this->error422($this->crudo('POST', '/fuentes', '"texto"', $adm), 'body');
-        $this->crudo('POST', '/indicadores', json_encode(['descripcion' => str_repeat('x', 1048600)] + self::IND), $adm)->assertStatus(413)->assertJson(['error' => 'PAYLOAD_TOO_LARGE']);
+        $grande = json_encode(['descripcion' => str_repeat('x', 1048600)] + self::IND);
+        $this->crudo('POST', '/indicadores', $grande, ['Content-Length' => (string) strlen($grande)] + $adm)->assertStatus(413)->assertJson(['error' => 'PAYLOAD_TOO_LARGE']);
+        // Sin Content-Length (como lo vería PHP sin Apache), la comprobación dentro de la API sigue aplicando.
+        $this->crudo('POST', '/indicadores', $grande, $adm)->assertStatus(413);
+        $this->assertNull(Indicador::firstWhere('clave', 'IND_PRUEBA'));
         $this->error422($this->crudo('PATCH', '/fuentes/INEGI_CENSO_2020', '{}', $adm), 'body');
         $this->admin('GET', '/fuentes')->assertStatus(405)->assertJson(['error' => 'METHOD_NOT_ALLOWED']);
     }
