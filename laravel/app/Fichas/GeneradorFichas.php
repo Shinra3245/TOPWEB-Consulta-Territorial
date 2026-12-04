@@ -132,7 +132,8 @@ final class GeneradorFichas
         if ($o === null) {
             return self::SIN_OBS;
         }
-        $n = $o['valor'] === null ? '—' : number_format($o['valor'], 0, '', ' ');
+        // Agrupación sobre el texto decimal: number_format pasa por float y redondea > 2^53.
+        $n = $o['valor'] === null ? '—' : preg_replace('/\B(?=(\d{3})+(?!\d))/', ' ', (string) $o['valor']);
 
         return "{$n} ({$o['estado']})";
     }
@@ -155,7 +156,7 @@ final class GeneradorFichas
         if ($o === null) {
             return ['texto' => $texto, 'html' => '<span class="sinobs">'.$this->e(self::SIN_OBS).'</span>'];
         }
-        $n = $o['valor'] === null ? '—' : number_format($o['valor'], 0, '', ' ');
+        $n = $o['valor'] === null ? '—' : preg_replace('/\B(?=(\d{3})+(?!\d))/', ' ', (string) $o['valor']);
         $clase = $o['valor'] === null ? 'num falta' : 'num'.($lado ? " num-{$lado}" : '');
         $estado = $this->seguro($o['estado']);
         $tipo = $estado === 'DISPONIBLE' ? 'ok' : 'otro';

@@ -77,6 +77,39 @@ export async function initFirebaseSession(firebaseConfig) {
   }
 }
 
+
+/** JSON con enteros exactos: BigInt se serializa como literal numérico decimal sin redondeo. */
+export function jsonExacto(valor) {
+  const marcas = [];
+  const nonce = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2)).join("");
+  const texto = JSON.stringify(valor, (_k, v) => {
+    if (typeof v === "bigint") {
+      marcas.push(v.toString());
+      return `@@BIG_${nonce}_${marcas.length - 1}@@`;
+    }
+    return v;
+  });
+  return texto.replace(new RegExp(`"@@BIG_${nonce}_(\\d+)@@"`, "g"), (_m, i) => marcas[Number(i)]);
+}
+
+/** JSON.parse que conserva como BigInt los enteros fuera del rango seguro (usa el texto fuente). */
+export function parseJsonExacto(texto) {
+  return JSON.parse(texto, (_k, v, ctx) => {
+    if (typeof v === "number" && !Number.isSafeInteger(v) && ctx && typeof ctx.source === "string" && /^-?[0-9]+$/.test(ctx.source)) {
+      return BigInt(ctx.source);
+    }
+    return v;
+  });
+}
+
+async function leerJson(response) {
+  try {
+    return parseJsonExacto(await response.text());
+  } catch {
+    return null;
+  }
+}
+
 function validarRutaApi(url) {
   const destino = new URL(url, window.location.origin);
   if (destino.origin !== window.location.origin || !destino.pathname.startsWith("/api/v1/")) {
@@ -104,12 +137,7 @@ export async function apiFetchJson(url, user, signal) {
     signal,
   });
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+  const payload = await leerJson(response);
 
   return {
     ok: response.ok,
@@ -225,7 +253,7 @@ export async function apiRequestJson(url, user, { method = "POST", body = null, 
 
   if (body !== null && method !== "GET" && method !== "DELETE") {
     headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(body);
+    init.body = jsonExacto(body);
   }
 
   const response = await fetch(url, init);
@@ -233,14 +261,7 @@ export async function apiRequestJson(url, user, { method = "POST", body = null, 
     throw new DOMException("Aborted", "AbortError");
   }
 
-  let payload = null;
-  if (response.status !== 204) {
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
-  }
+  const payload = response.status !== 204 ? await leerJson(response) : null;
 
   return {
     ok: response.ok,
@@ -273,12 +294,7 @@ export async function apiUploadMultipart(url, user, formData, signal) {
     throw new DOMException("Aborted", "AbortError");
   }
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+  const payload = await leerJson(response);
 
   return {
     ok: response.ok,

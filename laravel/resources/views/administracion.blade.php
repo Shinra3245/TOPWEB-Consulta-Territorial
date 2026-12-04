@@ -71,11 +71,11 @@
     <div class="admin-details-box" data-admin-error-details hidden></div>
 
     {{-- CONFIRMACIÓN EXPLÍCITA DE BAJA --}}
-    <div class="notice notice-warning" data-admin-confirm role="alertdialog" aria-labelledby="admin-confirm-title" hidden>
+    <div class="notice notice-warning" data-admin-confirm role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-text" hidden>
       <div class="admin-confirm-body">
         <div>
           <strong id="admin-confirm-title">Confirmar eliminación</strong>
-          <p data-admin-confirm-text class="admin-confirm-text">—</p>
+          <p id="admin-confirm-text" data-admin-confirm-text class="admin-confirm-text">—</p>
         </div>
         <div class="admin-confirm-actions">
           <button type="button" class="button button-primary button-sm" data-admin-confirm-yes>Confirmar baja</button>
@@ -87,10 +87,10 @@
     {{-- PESTAÑAS MODULARES --}}
     <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
       <button type="button" role="tab" id="tab-observaciones" aria-selected="true" aria-controls="panel-observaciones" class="admin-tab is-active" data-admin-tab="observaciones">Observaciones</button>
-      <button type="button" role="tab" id="tab-csv" aria-selected="false" aria-controls="panel-csv" class="admin-tab" data-admin-tab="csv">Importación CSV</button>
-      <button type="button" role="tab" id="tab-localidades" aria-selected="false" aria-controls="panel-localidades" class="admin-tab" data-admin-tab="localidades">Localidades</button>
-      <button type="button" role="tab" id="tab-indicadores" aria-selected="false" aria-controls="panel-indicadores" class="admin-tab" data-admin-tab="indicadores">Indicadores</button>
-      <button type="button" role="tab" id="tab-fuentes" aria-selected="false" aria-controls="panel-fuentes" class="admin-tab" data-admin-tab="fuentes">Fuentes</button>
+      <button type="button" role="tab" id="tab-csv" aria-selected="false" tabindex="-1" aria-controls="panel-csv" class="admin-tab" data-admin-tab="csv">Importación CSV</button>
+      <button type="button" role="tab" id="tab-localidades" aria-selected="false" tabindex="-1" aria-controls="panel-localidades" class="admin-tab" data-admin-tab="localidades">Localidades</button>
+      <button type="button" role="tab" id="tab-indicadores" aria-selected="false" tabindex="-1" aria-controls="panel-indicadores" class="admin-tab" data-admin-tab="indicadores">Indicadores</button>
+      <button type="button" role="tab" id="tab-fuentes" aria-selected="false" tabindex="-1" aria-controls="panel-fuentes" class="admin-tab" data-admin-tab="fuentes">Fuentes</button>
     </div>
 
     {{-- PANEL 1: OBSERVACIONES --}}
@@ -128,7 +128,7 @@
           </div>
           <div class="panel-field">
             <label for="obs-valor">Valor entero (vacío si no es DISPONIBLE)</label>
-            <input id="obs-valor" type="number" min="0" step="1" placeholder="Ej. 0 o 378143" data-admin-control disabled aria-disabled="true">
+            <input id="obs-valor" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="19" autocomplete="off" placeholder="Ej. 0 o 378143" data-admin-control disabled aria-disabled="true">
           </div>
         </div>
 
@@ -141,7 +141,7 @@
           </div>
           <div class="panel-field">
             <label for="obs-nota">Nota / fundamento (opcional)</label>
-            <input id="obs-nota" type="text" maxlength="1000" placeholder="Fundamento documental si aplica" data-admin-control disabled aria-disabled="true">
+            <input id="obs-nota" type="text" maxlength="10000" placeholder="Fundamento documental si aplica" data-admin-control disabled aria-disabled="true">
           </div>
         </div>
 
@@ -186,7 +186,7 @@
           </div>
           <div class="panel-field">
             <label for="loc-municipio">Municipio</label>
-            <input id="loc-municipio" type="text" maxlength="120" value="Celaya" data-admin-control disabled aria-disabled="true">
+            <input id="loc-municipio" type="text" maxlength="100" placeholder="Celaya" data-admin-control disabled aria-disabled="true">
           </div>
         </div>
         <div class="panel-pair">
@@ -199,6 +199,8 @@
             <input id="loc-lon" type="text" placeholder="-100.815700" data-admin-control disabled aria-disabled="true">
           </div>
         </div>
+        <p class="admin-hint">En «Actualizar» solo se envían los campos con contenido; las coordenadas vacías se conservan.</p>
+        <label class="admin-check"><input id="loc-borrar-coords" type="checkbox" data-admin-control disabled aria-disabled="true"> Borrar coordenadas existentes al actualizar (pide confirmación)</label>
         <div class="consulta-compare-actions">
           <button type="submit" class="button button-primary button-sm" data-admin-control disabled aria-disabled="true">Crear localidad (POST)</button>
           <button type="button" class="button button-outline button-sm" data-btn-loc-patch data-admin-control disabled aria-disabled="true">Actualizar (PATCH)</button>
@@ -229,8 +231,8 @@
       <form method="post" class="admin-form-grid" data-form-indicador novalidate>
         <div class="panel-pair">
           <div class="panel-field">
-            <label for="ind-clave">Clave</label>
-            <input id="ind-clave" type="text" maxlength="50" placeholder="Ej. POBTOT" data-admin-control disabled aria-disabled="true">
+            <label for="ind-clave">Clave (A-Z, 0-9, «_», «.», «-»)</label>
+            <input id="ind-clave" type="text" maxlength="50" pattern="[A-Za-z0-9_.\-]+" placeholder="Ej. POBTOT" data-admin-control disabled aria-disabled="true">
           </div>
           <div class="panel-field">
             <label for="ind-unidad">Unidad</label>
@@ -240,11 +242,11 @@
         <div class="panel-pair">
           <div class="panel-field">
             <label for="ind-descripcion">Descripción</label>
-            <input id="ind-descripcion" type="text" maxlength="1000" placeholder="Descripción oficial del indicador" data-admin-control disabled aria-disabled="true">
+            <input id="ind-descripcion" type="text" maxlength="10000" placeholder="Descripción oficial del indicador" data-admin-control disabled aria-disabled="true">
           </div>
           <div class="panel-field">
             <label for="ind-universo">Universo</label>
-            <input id="ind-universo" type="text" maxlength="1000" placeholder="Ej. Población total" data-admin-control disabled aria-disabled="true">
+            <input id="ind-universo" type="text" maxlength="10000" placeholder="Ej. Población total" data-admin-control disabled aria-disabled="true">
           </div>
         </div>
         <div class="consulta-compare-actions">
@@ -277,8 +279,8 @@
       <form method="post" class="admin-form-grid" data-form-fuente novalidate>
         <div class="admin-triple">
           <div class="panel-field">
-            <label for="fue-codigo">Código</label>
-            <input id="fue-codigo" type="text" maxlength="50" placeholder="Ej. INEGI-ITER-2020" data-admin-control disabled aria-disabled="true">
+            <label for="fue-codigo">Código (A-Z, 0-9, «_», «.», «-»)</label>
+            <input id="fue-codigo" type="text" maxlength="50" pattern="[A-Za-z0-9_.\-]+" placeholder="Ej. INEGI-ITER-2020" data-admin-control disabled aria-disabled="true">
           </div>
           <div class="panel-field">
             <label for="fue-institucion">Institución</label>
