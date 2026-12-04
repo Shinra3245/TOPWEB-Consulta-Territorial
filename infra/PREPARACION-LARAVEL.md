@@ -14,6 +14,8 @@ Se probó localmente PostgreSQL efímero con una CA sintética: Laravel/PDO acep
 
 No se estableció una cadena de confianza segura para las cabeceras de proxy. Mantener sin configurar la confianza global; verificar primero qué proxy conecta a Apache y qué encabezados sustituye Render, probar cabeceras falsificadas a través del Worker y del origen directo, y aceptar únicamente el protocolo del salto confiable. Confirmar HTTPS, cookies seguras, URLs generadas y HSTS en el servicio real antes de pedir credenciales. La prueba actual de Render respondió HTTPS 200 tanto sin cabeceras como con `X-Forwarded-Proto` y `X-Forwarded-Host` sintéticos, sin HSTS; eso caracteriza únicamente la prueba temporal y no acredita el producto ni demuestra que los encabezados falsificados sean ignorados.
 
+En producción y staging, las URL generadas por Laravel usan el origen HTTPS explícito de `APP_URL`, sin derivarlo de cabeceras del cliente. Configurar `APP_URL` con el origen público del Worker, no con el de Render, y comprobar la configuración antes de habilitar Firebase. Esta medida evita generar acciones y recursos HTTP o hacia un host falsificado, pero no establece confianza de proxy, no impide el acceso directo al origen Render y no activa HSTS por sí sola.
+
 Apache registra ahora método, estado, bytes y duración sin URL, consulta, Referer ni User-Agent; una prueba local con marcadores sintéticos devolvió 200 y ninguno apareció en el log. El reporte de errores PostgreSQL de `main` cubre excepciones identificadas, no garantiza la sanitización de excepciones ajenas ni de los registros de Render, Cloudflare o Supabase: confirmar su nivel, acceso y retención antes de usar credenciales reales.
 
 ## Integración posterior
