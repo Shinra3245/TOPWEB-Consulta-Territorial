@@ -6,6 +6,13 @@
 # pdo_pgsql; si no, PHP_IMAGEN (p. ej. la etapa `pruebas` de laravel/Dockerfile) con red del anfitrión y las mismas rutas montadas.
 source "$(dirname "$0")/../carga/lib.sh"
 : "${NEWMAN:?defina NEWMAN=/ruta/al/newman (instalado aislado: npm install --ignore-scripts newman@6)}"
+# Variables heredadas que podrían redirigir la conexión (DB_URL prevalece en Laravel; PG* en libpq; APP_CONFIG_CACHE apunta a otra caché).
+unset DATABASE_URL APP_CONFIG_CACHE PGHOST PGHOSTADDR PGPORT PGDATABASE PGUSER PGPASSWORD PGPASSFILE PGSERVICE PGSERVICEFILE PGSSLMODE PGOPTIONS
+for v in $(compgen -e | grep -E '^DB_' || true); do unset "$v"; done
+export DB_URL=""   # definida y vacía: un laravel/.env no puede rellenarla (Dotenv no sobrescribe variables existentes)
+if [ -e "$RAIZ/laravel/bootstrap/cache/config.php" ]; then
+  echo "ERROR: existe laravel/bootstrap/cache/config.php (caché de configuración ajena); bórrela antes del ensayo. No se toca nada." >&2; exit 1
+fi
 SALIDA="$(salida_segura "${1:-}")" || exit 1
 registrar_temporal "$SALIDA/tokens.json"; registrar_temporal "$SALIDA/cert.pem"
 pg_nuevo postman
@@ -21,9 +28,15 @@ PYEOF
 export DB_CONNECTION=pgsql DB_SSLMODE=disable APP_ENV=local APP_DEBUG=false LOG_CHANNEL=stderr SESSION_DRIVER=array CACHE_STORE=array
 export APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" FIREBASE_PROJECT_ID="proyecto-simulado-postman" TOPWEB_POSTMAN_SIMULADO=1
 export TOPWEB_POSTMAN_CERT="$SALIDA/cert.pem"
+export TOPWEB_POSTMAN_ESPERADO_HOST="$DB_HOST" TOPWEB_POSTMAN_ESPERADO_PUERTO="$DB_PORT" TOPWEB_POSTMAN_ESPERADO_BASE="$DB_DATABASE"
+export TOPWEB_POSTMAN_MARCA="topweb-postman-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+# Marca en la base del contenedor recién creado (vía docker exec, sin red): la verificación exige leerla por la conexión de Laravel.
+docker exec "$PG_postman_CONT" psql -q -U postgres -c "COMMENT ON DATABASE postgres IS '$TOPWEB_POSTMAN_MARCA'" >/dev/null
+redactar() { sed -e "s|${DB_PASSWORD}|[REDACTADO]|g" -e "s|${APP_KEY#base64:}|[REDACTADO]|g" "$1"; }
 L="$RAIZ/laravel"
-VARS=(DB_CONNECTION DB_HOST DB_PORT DB_USERNAME DB_PASSWORD DB_DATABASE DB_SSLMODE APP_ENV APP_DEBUG LOG_CHANNEL SESSION_DRIVER CACHE_STORE
-      APP_KEY FIREBASE_PROJECT_ID TOPWEB_POSTMAN_SIMULADO TOPWEB_POSTMAN_CERT)
+VARS=(DB_URL DB_CONNECTION DB_HOST DB_PORT DB_USERNAME DB_PASSWORD DB_DATABASE DB_SSLMODE APP_ENV APP_DEBUG LOG_CHANNEL SESSION_DRIVER CACHE_STORE
+      APP_KEY FIREBASE_PROJECT_ID TOPWEB_POSTMAN_SIMULADO TOPWEB_POSTMAN_CERT
+      TOPWEB_POSTMAN_ESPERADO_HOST TOPWEB_POSTMAN_ESPERADO_PUERTO TOPWEB_POSTMAN_ESPERADO_BASE TOPWEB_POSTMAN_MARCA)
 if php -m 2>/dev/null | grep -qx pdo_pgsql; then
   php_() { php "$@"; }
   php_servidor() { php "$@" & SRV=$!; }
@@ -34,13 +47,18 @@ else
   php_() { "${DOCKER_PHP[@]}" "$PHP_IMAGEN" php "$@"; }
   php_servidor() { CONTENEDORES+=("topweb-postman-laravel-$$"); "${DOCKER_PHP[@]}" --name "topweb-postman-laravel-$$" "$PHP_IMAGEN" php "$@" & SRV=$!; }
 fi
-php_ "$L/artisan" migrate --force --no-interaction > "$SALIDA/migrar.log" 2>&1 || { echo "falló la migración"; cat "$SALIDA/migrar.log"; exit 1; }
-php_ "$L/artisan" datos:cargar-t02 --no-interaction > "$SALIDA/carga-t02.log" 2>&1 || { echo "falló la carga T02"; cat "$SALIDA/carga-t02.log"; exit 1; }
+# Fail-closed: configuración efectiva (sin conexión) y luego marca del contenedor, ANTES de migrar o cargar.
+php_ "$RAIZ/tests/postman/laravel/verificar_destino.php" > "$SALIDA/destino.log" 2>&1 || { echo "destino no verificado"; redactar "$SALIDA/destino.log"; exit 1; }
+php_ "$RAIZ/tests/postman/laravel/verificar_destino.php" --marca >> "$SALIDA/destino.log" 2>&1 || { echo "destino no verificado"; redactar "$SALIDA/destino.log"; exit 1; }
+[ "$(grep -c '^destino verificado' "$SALIDA/destino.log")" = 2 ] || { echo "destino no verificado"; redactar "$SALIDA/destino.log"; exit 1; }
+cat "$SALIDA/destino.log"
+php_ "$L/artisan" migrate --force --no-interaction > "$SALIDA/migrar.log" 2>&1 || { echo "falló la migración"; redactar "$SALIDA/migrar.log"; exit 1; }
+php_ "$L/artisan" datos:cargar-t02 --no-interaction > "$SALIDA/carga-t02.log" 2>&1 || { echo "falló la carga T02"; redactar "$SALIDA/carga-t02.log"; exit 1; }
 php_ "$RAIZ/tests/postman/laravel/preparar.php" "$SALIDA"
 PUERTO="$(puerto_libre)"
 php_servidor -S "127.0.0.1:$PUERTO" -t "$L/public" "$RAIZ/tests/postman/laravel/router.php" > "$SALIDA/laravel.log" 2>&1
 for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null 2>&1 && break; sleep 1; done
-curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null || { echo "Laravel no arrancó"; tail -n 20 "$SALIDA/laravel.log"; exit 1; }
+curl -fs "http://127.0.0.1:$PUERTO/salud" >/dev/null || { echo "Laravel no arrancó"; redactar "$SALIDA/laravel.log" | tail -n 20; exit 1; }
 conteos() { docker exec "$PG_postman_CONT" psql -U postgres -tA -F, -c "select (select count(*) from localidades),(select count(*) from indicadores),(select count(*) from fuentes),(select count(*) from observaciones)"; }
 echo "conteos iniciales: $(conteos | tee "$SALIDA/conteos-iniciales.txt")"
 RC=0; DOCS="$RAIZ/docs/postman"; BASE="http://127.0.0.1:$PUERTO/api/v1"

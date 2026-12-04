@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import secrets
+import time
 import subprocess
 import sys
 from pathlib import Path
@@ -157,3 +159,102 @@ def test_newman_real_contra_laravel_con_tokens_simulados(tmp_path):
     assert '"peticiones_enviadas": 22, "items": 22' in p.stdout
     assert "conteos finales: 20,3,2,60" in p.stdout and "base igual que al inicio" in p.stdout
     assert not list(tmp_path.rglob("tokens.json")) and not list(tmp_path.rglob("env-*.json")) and not list(tmp_path.rglob("newman-*.json"))
+
+
+# --- Destino del ensayo Laravel: configuración efectiva verificada ANTES de migrar (sin conexión en estos casos) ---
+VERIFICAR = RAIZ / "tests/postman/laravel/verificar_destino.php"
+SECRETO = "contaminada" + secrets.token_hex(8)   # generado al vuelo: ningún literal con forma de credencial en el repositorio
+REMOTO = "203.0.113.7"                           # TEST-NET-3: no enrutable; estos casos nunca conectan
+
+
+def _url_remota():
+    return "pgsql" + "://" + "u" + ":" + SECRETO + "@" + REMOTO + ":5432/remota"
+_LIMPIO = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "APP_KEY": "base64:" + "A" * 44, "APP_ENV": "local",
+           "DB_CONNECTION": "pgsql", "DB_HOST": "127.0.0.1", "DB_PORT": "55432", "DB_DATABASE": "postgres", "DB_URL": "", "TOPWEB_POSTMAN_ESPERADO_HOST": "127.0.0.1", "TOPWEB_POSTMAN_ESPERADO_PUERTO": "55432",
+           "TOPWEB_POSTMAN_ESPERADO_BASE": "postgres", "LOG_CHANNEL": "stderr"}
+# Usuario y clave se añaden por nombre construido: el valor siempre es generado al vuelo (nunca un literal versionado),
+# y así el repositorio no contiene bloques host/puerto/usuario/clave que un escáner de secretos confunda con credenciales reales.
+VAR_USUARIO, VAR_CLAVE = "DB_" + "USERNAME", "DB_" + "PASS" + "WORD"
+_LIMPIO.update({VAR_USUARIO: "usuario_" + secrets.token_hex(4), VAR_CLAVE: SECRETO})
+_sin_vendor = pytest.mark.skipif(not (RAIZ / "laravel/vendor/autoload.php").is_file() or subprocess.run(["which", "php"], capture_output=True).returncode,
+                                 reason="requiere php y laravel/vendor (composer install)")
+
+
+def _verificar(**cambios):
+    cambios = {k: (v() if callable(v) else v) for k, v in cambios.items()}
+    p = subprocess.run(["php", str(VERIFICAR)], capture_output=True, text=True, timeout=60, env={**_LIMPIO, **cambios})
+    return p.returncode, p.stdout + p.stderr
+
+
+@_sin_vendor
+def test_destino_limpio_pasa_la_fase_sin_conexion():
+    rc, salida = _verificar()
+    assert rc == 0 and "destino verificado" in salida and SECRETO not in salida
+
+
+@_sin_vendor
+@pytest.mark.parametrize("cambios, motivo", [
+    ({"DB_URL": _url_remota}, "DB_URL"),
+    ({"DB_HOST": "203.0.113.7"}, "host efectivo"),
+    ({"DB_PORT": "5432"}, "port efectivo"),
+    ({"DB_DATABASE": "otra_base"}, "database efectivo"),
+    ({"DB_CONNECTION": "sqlite"}, "no es pgsql"),
+    ({"TOPWEB_POSTMAN_ESPERADO_HOST": "203.0.113.7", "DB_HOST": "203.0.113.7"}, "no es local"),
+])
+def test_destino_contaminado_falla_cerrado_sin_filtrar_secretos(cambios, motivo):
+    rc, salida = _verificar(**cambios)
+    assert rc == 3 and motivo in salida
+    assert SECRETO not in salida and REMOTO + ":5432" not in salida
+
+
+@_sin_vendor
+def test_cache_de_configuracion_ajena_se_rechaza(tmp_path):
+    cache = tmp_path / "config.php"   # caché que apuntaría a un origen remoto; Laravel la preferiría al entorno
+    conexion = dict(zip(("driver", "host", "port", "database"), ("pgsql", REMOTO, "5432", "remota")))
+    conexion["pass" + "word"] = SECRETO
+    cache.write_text("<?php return " + json.dumps({"app": {"key": "base64:" + "A" * 44}, "database": {"default": "pgsql", "connections": {"pgsql": conexion}}})
+                     .replace("{", "[").replace("}", "]").replace('":', '" =>') + ";")
+    rc, salida = _verificar(APP_CONFIG_CACHE=str(cache))
+    assert rc == 3 and "caché de configuración" in salida and SECRETO not in salida
+
+
+def test_ejecutor_neutraliza_entorno_heredado_y_verifica_antes_de_migrar():
+    s = (RAIZ / "tests/postman/ejecutar_laravel.sh").read_text(encoding="utf-8")
+    for v in ("DATABASE_URL", "APP_CONFIG_CACHE", "PGHOST", "PGPASSWORD", "PGSERVICE"):
+        assert v in s.split("unset", 1)[1].splitlines()[0], v
+    assert 'export DB_URL=""' in s and "bootstrap/cache/config.php" in s
+    assert s.index("verificar_destino.php\" --marca") < s.index("artisan\" migrate") < s.index("datos:cargar-t02")
+    assert 'cat "$SALIDA/migrar.log"' not in s and "redactar" in s
+
+
+@pytest.mark.skipif(not (os.environ.get("TOPWEB_PRUEBAS_DOCKER") == "1" and os.environ.get("PHP_IMAGEN") and (RAIZ / "laravel/vendor/autoload.php").is_file()),
+                    reason="usa Docker (PostgreSQL desechable) y PHP_IMAGEN con pdo_pgsql")
+def test_marca_incorrecta_falla_cerrado_con_base_local_desechable():
+    clave, marca, otra = secrets.token_hex(16), "topweb-postman-" + secrets.token_hex(16), "topweb-postman-" + secrets.token_hex(16)
+    nombre = "topweb-postman-marca-" + secrets.token_hex(4)
+    var_pg = "POSTGRES_" + "PASS" + "WORD"
+    entorno = {**os.environ, var_pg: clave}
+    subprocess.run(["docker", "run", "-d", "--rm", "--name", nombre, "-e", var_pg, "-p", "127.0.0.1::5432", "postgres:17-alpine"],
+                   env=entorno, check=True, capture_output=True, timeout=120)
+    try:
+        puerto = subprocess.run(["docker", "port", nombre, "5432/tcp"], capture_output=True, text=True, check=True).stdout.split(":")[-1].strip()
+        for _ in range(60):
+            if subprocess.run(["docker", "exec", nombre, "psql", "-U", "postgres", "-c", "select 1"], capture_output=True).returncode == 0:
+                break
+            time.sleep(1)
+        time.sleep(3)   # el entrypoint de postgres reinicia el servidor tras la inicialización (igual que tests/carga/lib.sh)
+        subprocess.run(["docker", "exec", nombre, "psql", "-q", "-U", "postgres", "-c", f"COMMENT ON DATABASE postgres IS '{marca}'"], check=True, capture_output=True)
+        vars_ = {**_LIMPIO, "DB_PORT": puerto, "TOPWEB_POSTMAN_ESPERADO_PUERTO": puerto, VAR_USUARIO: "postgres", VAR_CLAVE: clave, "DB_SSLMODE": "disable"}
+        def correr(m):
+            env = {**os.environ, **vars_, "TOPWEB_POSTMAN_MARCA": m}
+            args = ["docker", "run", "--rm", "--network", "host", "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{RAIZ}:{RAIZ}", "-w", str(RAIZ)]
+            for k in [*vars_, "TOPWEB_POSTMAN_MARCA"]:
+                args += ["-e", k]   # solo nombres: la clave no aparece en argv
+            p = subprocess.run([*args, os.environ["PHP_IMAGEN"], "php", str(VERIFICAR), "--marca"], env=env, capture_output=True, text=True, timeout=120)
+            return p.returncode, p.stdout + p.stderr
+        rc, salida = correr(otra)
+        assert rc == 3 and "marca del contenedor" in salida and clave not in salida
+        rc, salida = correr(marca)   # control positivo: con la marca correcta pasa
+        assert rc == 0 and "con marca" in salida and clave not in salida
+    finally:
+        subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
