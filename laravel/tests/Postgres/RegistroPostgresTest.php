@@ -78,6 +78,10 @@ class RegistroPostgresTest extends PostgresTestCase
             'correo ausente' => [['email' => '__omitir__'], 422, 'EMAIL_INVALID'],
             'correo inválido' => [['email' => 'no-es-correo'], 422, 'EMAIL_INVALID'],
             'correo no cadena' => [['email' => ['a@b.test']], 422, 'EMAIL_INVALID'],
+            'proveedor google' => [['firebase' => ['sign_in_provider' => 'google.com']], 403, 'PROVIDER_NOT_ALLOWED'],
+            'proveedor anónimo' => [['firebase' => ['sign_in_provider' => 'anonymous']], 403, 'PROVIDER_NOT_ALLOWED'],
+            'proveedor ausente' => [['firebase' => '__omitir__'], 403, 'PROVIDER_NOT_ALLOWED'],
+            'proveedor no cadena' => [['firebase' => ['sign_in_provider' => ['password']]], 403, 'PROVIDER_NOT_ALLOWED'],
         ];
     }
 
@@ -94,6 +98,17 @@ class RegistroPostgresTest extends PostgresTestCase
         $this->postJson('/api/v1/registro')->assertStatus(401)->assertJson(['error' => 'AUTH_REQUIRED']);
         $this->getJson('/api/v1/registro', ['Authorization' => 'Bearer '.F::token()])->assertStatus(405);
         $this->assertSame(0, Usuario::count());
+    }
+
+    public function test_cuenta_existente_de_otro_proveedor_conserva_acceso_y_rol(): void
+    {
+        $u = new Usuario(['firebase_uid' => 'uid-google', 'nombre' => 'G', 'correo' => 'g@ejemplo.test']);
+        $u->rol = Usuario::ROL_ADMINISTRADOR;
+        $u->save();
+        $t = F::token(['sub' => 'uid-google', 'firebase' => ['sign_in_provider' => 'google.com']]);
+        $this->getJson('/api/v1/perfil', ['Authorization' => "Bearer {$t}"])->assertOk()->assertJson(['rol' => 'administrador']);
+        $this->postJson('/api/v1/registro', [], ['Authorization' => "Bearer {$t}"])->assertStatus(403)->assertJson(['error' => 'PROVIDER_NOT_ALLOWED']);
+        $this->assertSame('administrador', Usuario::where('firebase_uid', 'uid-google')->value('rol'));
     }
 
     public function test_registro_deshabilitado_no_escribe(): void

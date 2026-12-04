@@ -46,6 +46,7 @@ final class FirebaseSimulado implements ProveedorCertificados
             'exp' => $ahora + 3600,
             'email' => 'persona@ejemplo.test',
             'email_verified' => true,
+            'firebase' => ['sign_in_provider' => 'password'],
         ], $cambios);
     }
 

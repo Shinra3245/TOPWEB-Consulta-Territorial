@@ -42,6 +42,8 @@ Apagado por omisión: `FIREBASE_REGISTRO_PUBLICO=false`. Activarlo es una decisi
   - `409 EMAIL_IN_USE` si el correo (sin distinguir mayúsculas) pertenece a otro UID: no se fusionan cuentas;
   - `422 EMAIL_INVALID` si el token no trae un correo válido (vacío, ausente, no cadena o mal formado);
   - `403 REGISTRATION_DISABLED` con el registro apagado; `401`/`403 EMAIL_NOT_VERIFIED`/`503` como el resto de la API. Solo `POST` (`GET` → 405).
+  - `403 PROVIDER_NOT_ALLOWED` si `firebase.sign_in_provider` no es exactamente `"password"`.
+  **Decisión sobre proveedores:** el alta pública es solo la del formulario de correo y contraseña. Un token de Google, teléfono, anónimo o personalizado se rechaza aunque traiga `email_verified: true`: así se evita que habilitar otro proveedor en Firebase abra el alta sin decidirlo. Las cuentas de otros proveedores que **ya** están en `usuarios` siguen accediendo con su rol (solo se les exige `email_verified`), y pueden provisionarse de forma administrativa.
   Concurrencia: dos altas simultáneas del mismo UID dejan una sola fila (la perdedora lee la ganadora). No se guardan contraseñas ni tokens; no se usa el registro de contraseñas de Laravel.
 
 ## CSP aplicada por ruta

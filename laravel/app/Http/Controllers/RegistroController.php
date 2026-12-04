@@ -16,6 +16,9 @@ use PDOException;
  * - UID, correo y nombre salen SOLO del token verificado; el cuerpo de la petición se ignora por completo.
  * - Rol fijo `consulta` para cuentas nuevas. Una cuenta existente se devuelve tal cual (nunca se cambia su rol).
  * - Concurrencia: un único INSERT ... ON CONFLICT DO NOTHING; quien pierde la carrera lee la fila ganadora.
+ * - Solo cuentas de correo y contraseña (`firebase.sign_in_provider` === "password"): el alta pública es la del formulario
+ *   de /acceso. Otros proveedores (Google, teléfono, anónimo, personalizado…) → 403 PROVIDER_NOT_ALLOWED aunque traigan
+ *   email_verified; sus cuentas siguen pudiendo provisionarse de forma administrativa y, si ya existen, acceden como siempre.
  * - No guarda contraseñas ni tokens.
  */
 class RegistroController extends Controller
@@ -27,6 +30,9 @@ class RegistroController extends Controller
         }
         /** @var TokenVerificado $t */
         $t = $request->attributes->get('token_firebase');
+        if ($t->proveedor !== 'password') {
+            return $this->error(403, 'PROVIDER_NOT_ALLOWED', 'El registro público solo admite cuentas de correo y contraseña.');
+        }
         $correo = is_string($t->correo) ? trim($t->correo) : '';
         if ($correo === '' || strlen($correo) > 320 || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
             return $this->error(422, 'EMAIL_INVALID', 'El token no contiene un correo electrónico válido.');

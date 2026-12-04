@@ -68,6 +68,7 @@ final class VerificadorTokenFirebase
             is_string($c['email'] ?? null) ? $c['email'] : null,
             is_string($c['name'] ?? null) ? $c['name'] : null,
             ($c['email_verified'] ?? null) === true,
+            is_array($c['firebase'] ?? null) && is_string($c['firebase']['sign_in_provider'] ?? null) ? $c['firebase']['sign_in_provider'] : null,
         );
     }
 
