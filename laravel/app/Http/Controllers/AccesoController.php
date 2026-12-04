@@ -24,6 +24,8 @@ class AccesoController extends Controller
             'firebaseConfigurado' => $configurado,
             'firebaseWebConfig' => $configurado ? $web : null,
             'perfilUrl' => route('api.v1.perfil'),
+            'registroUrl' => route('api.v1.registro'),
+            'registroPublico' => (bool) config('services.firebase.registro_publico'),
         ]);
     }
 }

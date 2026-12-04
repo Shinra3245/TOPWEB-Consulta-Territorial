@@ -11,6 +11,8 @@
   class="auth-page topo-background"
   tabindex="-1"
   data-perfil-url="{{ $perfilUrl }}"
+  data-registro-url="{{ $registroUrl }}"
+  data-registro-publico="{{ $registroPublico ? '1' : '0' }}"
   @if($firebaseConfigurado)
     data-firebase-config="{{ json_encode($firebaseWebConfig, JSON_UNESCAPED_SLASHES) }}"
   @endif
@@ -125,6 +127,23 @@
         <button type="button" class="button button-outline" data-auth-signout>Cerrar sesión</button>
       </div>
 
+      {{-- PANEL DE VERIFICACIÓN DE CORREO: el servidor rechaza todo token sin email_verified === true --}}
+      <div class="auth-signed-in" data-auth-verify hidden>
+        @include('partials.notice', [
+          'tone' => 'warning',
+          'message' => '<strong>Verifica tu correo electrónico:</strong> enviamos un enlace de verificación a la dirección indicada abajo. Hasta confirmarla no podrás consultar el sistema; esto aplica también a cuentas ya existentes.'
+        ])
+        <div class="auth-profile-box">
+          <div class="auth-profile-row">
+            <span>Correo pendiente</span>
+            <strong data-verify-email>—</strong>
+          </div>
+        </div>
+        <button type="button" class="button button-primary" data-verify-check>Ya verifiqué mi correo</button>
+        <button type="button" class="button button-outline" data-verify-resend>Reenviar correo de verificación</button>
+        <button type="button" class="button button-outline" data-verify-signout>Cerrar sesión</button>
+      </div>
+
       {{-- PANEL DE CUENTA AUTENTICADA PERO NO AUTORIZADA (403) --}}
       <div class="auth-signed-in" data-auth-forbidden hidden>
         @include('partials.notice', [
@@ -189,6 +208,24 @@
           </div>
         </div>
 
+        <div class="auth-field" data-confirm-group hidden>
+          <label for="acceso-password-confirm">Confirma la contraseña</label>
+          <div class="auth-input-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input
+              id="acceso-password-confirm"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Repite la contraseña"
+              disabled
+              aria-disabled="true"
+            >
+          </div>
+        </div>
+
         <div class="auth-options" data-login-options>
           <label class="auth-check">
             <input
@@ -224,6 +261,12 @@
         <button type="button" class="auth-back" data-cancel-reset hidden>
           ← Volver a iniciar sesión
         </button>
+
+        @if($registroPublico)
+          <button type="button" class="auth-text-link" data-toggle-register disabled aria-disabled="true">
+            ¿No tienes cuenta? Crear cuenta de consulta
+          </button>
+        @endif
       </form>
 
       <div class="auth-disclaimer">
@@ -232,7 +275,11 @@
           <line x1="12" y1="16" x2="12" y2="12"/>
           <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
-        <span>Las cuentas se asignan de forma controlada. No existe registro público ni selección de rol desde el navegador.</span>
+        @if($registroPublico)
+          <span>Las cuentas nuevas se crean con rol de consulta y requieren verificar el correo. El rol lo asigna el servidor; no se elige desde el navegador.</span>
+        @else
+          <span>Las cuentas se asignan de forma controlada. No existe registro público ni selección de rol desde el navegador.</span>
+        @endif
       </div>
     </section>
   </div>

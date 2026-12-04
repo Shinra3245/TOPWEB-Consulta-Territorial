@@ -63,6 +63,37 @@ class AccesoPerfilTest extends TestCase
         $this->assertMatchesRegularExpression('/<button[^>]*data-auth-submit[^>]*\bdisabled\b/s', $html);
     }
 
+    public function test_registro_publico_apagado_por_omision_no_muestra_alta(): void
+    {
+        $html = $this->get('/acceso')->assertOk()->getContent();
+        $this->assertStringContainsString('data-registro-publico="0"', $html);
+        $this->assertStringNotContainsString('data-toggle-register', $html);
+        $this->assertStringContainsString('No existe registro público', $html);
+    }
+
+    public function test_registro_publico_activo_es_fail_closed_y_sin_campos_sensibles_con_name(): void
+    {
+        config([
+            'services.firebase.registro_publico' => true,
+            'services.firebase.web.apiKey' => 'api-key-publica-prueba',
+            'services.firebase.web.authDomain' => 'proyecto-prueba.firebaseapp.com',
+            'services.firebase.web.projectId' => 'proyecto-prueba',
+            'services.firebase.web.appId' => '1:123456:web:abcdef',
+        ]);
+        $r = $this->get('/acceso')->assertOk();
+        $html = $r->getContent();
+        $this->assertStringContainsString('data-registro-publico="1"', $html);
+        $this->assertStringContainsString('data-registro-url="'.route('api.v1.registro').'"', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-toggle-register[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*id="acceso-password-confirm"[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<div[^>]*data-auth-verify[^>]*\bhidden\b/s', $html);
+        $this->assertStringContainsString('method="post"', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*\bname=/i', $html);
+        $this->assertStringNotContainsString('style="', $html);
+        $this->assertStringNotContainsString('No existe registro público', $html);
+        $this->assertStringNotContainsString('unsafe-inline', (string) $r->headers->get('Content-Security-Policy'));
+    }
+
     public function test_csp_estricta_se_mantiene_fuera_de_acceso_y_consulta(): void
     {
         $cspInicio = (string) $this->get('/')->headers->get('Content-Security-Policy');

@@ -8,5 +8,7 @@ final class TokenVerificado
         public readonly string $uid,
         public readonly ?string $correo = null,
         public readonly ?string $nombre = null,
+        /** Solo true si el claim `email_verified` es exactamente el booleano true (nunca "true", 1 ni ausente). */
+        public readonly bool $correoVerificado = false,
     ) {}
 }

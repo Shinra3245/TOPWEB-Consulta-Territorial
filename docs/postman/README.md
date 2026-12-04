@@ -73,3 +73,8 @@ El script crea un PostgreSQL 17 nuevo (clave aleatoria efímera, solo `127.0.0.1
 ## Contrato `Fuente`: entrada vs respuesta
 
 Revisado contra el YAML y `app.openapi()`. La respuesta `Fuente` (`FuenteRead`) declara `fecha_consulta` como `string | null` y eso es correcto para una respuesta. El alta `POST /admin/fuentes` usa `FuenteEntrada` (`app.openapi()`), que la exige **obligatoria y no nula** (la columna es `NOT NULL`; con `null` o sin ella: 422) y deja `enlace` y `edicion` opcionales. El YAML reutilizaba `Fuente` como cuerpo de entrada, lo que era una discrepancia real (fecha nullable y `enlace`/`edicion` obligatorios): se añadió `FuenteEntrada` al YAML y se corrigió `ObservacionEntrada` (`valor` es opcional en el backend). `tests/backend/test_contrato_entradas_t16.py` compara propiedades y obligatorios de todos los cuerpos JSON del YAML con `app.openapi()`.
+
+## Registro y correo verificado (rama `feat/registro-correo-verificado`)
+
+- Laravel exige ahora `email_verified: true` en todo token: los tokens simulados que se peguen en `token_consulta`/`token_administrador` deben incluir ese claim (los ID tokens reales solo lo traen si la cuenta verificó su correo); sin él toda petición protegida responde `403 EMAIL_NOT_VERIFIED`.
+- `POST /api/v1/registro` (alta idempotente con rol fijo `consulta`, apagada por omisión) **todavía no está en la colección**: el generador de esta rama se basa en el OpenAPI heredado de FastAPI. Se añadirá a la colección destructiva cuando se integre la validación Newman contra Laravel (PR #65), cuyo generador lee `laravel/routes`.

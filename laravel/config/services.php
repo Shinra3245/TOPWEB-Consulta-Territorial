@@ -19,6 +19,8 @@ return [
     // Firebase Authentication: solo configuración pública de proyecto web. No se usan cuentas de servicio.
     'firebase' => [
         'project_id' => env('FIREBASE_PROJECT_ID'),
+        // Registro público (alta propia con rol fijo `consulta`). Apagado por omisión: activarlo es una decisión de despliegue.
+        'registro_publico' => filter_var(env('FIREBASE_REGISTRO_PUBLICO', false), FILTER_VALIDATE_BOOL),
         'certificados_url' => 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
         'web' => [
             'apiKey' => env('FIREBASE_API_KEY'),

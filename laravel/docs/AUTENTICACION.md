@@ -19,12 +19,30 @@ Estado: **flujo de acceso Blade (`/acceso`), endpoint de perfil (`/api/v1/perfil
    - firma RS256 contra el certificado X.509 de ese `kid`;
    - `aud` = `FIREBASE_PROJECT_ID`; `iss` = `https://securetoken.google.com/<proyecto>`;
    - `exp` futuro; `iat` y `auth_time` no futuros; los tres numéricos (no texto ni booleanos);
-   - `sub` cadena de 1 a 128 caracteres.
+   - `sub` cadena de 1 a 128 caracteres;
+   - **`email_verified` exactamente `true`** (booleano JSON). Falso, ausente, `"true"`, `1`, `null` o cualquier otro tipo → `403 EMAIL_NOT_VERIFIED`, **antes** de consultar la base. Aplica a toda ruta protegida y también a cuentas ya registradas (incluidos administradores): quienes no hayan verificado su correo deberán hacerlo; su rol no cambia.
 3. El usuario se busca por `firebase_uid` en `usuarios` (PostgreSQL). **El rol solo sale de esa tabla**: los claims personalizados del token (`rol`, `admin`…) se ignoran y el cliente nunca elige ni envía su rol.
 4. `GET /api/v1/perfil` (`PerfilController@mostrar`) devuelve `{ uid, nombre, correo, rol }` con `Cache-Control: no-store, private`.
 5. `rol:administrador` (`ExigirRol`) exige un rol de servidor; si se usa sin `firebase` antes, niega.
 
 Certificados: `ProveedorCertificadosGoogle` descarga las claves **públicas** de `securetoken@system.gserviceaccount.com` y las cachea según `Cache-Control: max-age`. No usa cuentas de servicio, credenciales ni servicios de ATLAS.
+
+## Registro público con correo verificado
+
+Apagado por omisión: `FIREBASE_REGISTRO_PUBLICO=false`. Activarlo es una decisión de despliegue (y requiere habilitar el proveedor *Email/Password* en Firebase).
+
+- **Cliente (`/acceso`, `public/js/acceso.js`)**: el enlace «Crear cuenta de consulta» solo aparece con el registro activo y nace deshabilitado hasta que el SDK se inicializa. Pide correo, contraseña (≥ 8) y confirmación; los campos no tienen `name`, el formulario es `method="post"` y nunca se envía al servidor de Laravel. Usa `createUserWithEmailAndPassword` y `sendEmailVerification` de Firebase y muestra un panel de espera con:
+  - «Ya verifiqué mi correo»: `user.reload()`; si `emailVerified` sigue en falso, avisa y no llama a la API. Si es verdadero, `getIdToken(true)` (token nuevo con el claim) y consulta el perfil;
+  - «Reenviar»: `sendEmailVerification` con espera de 60 s (también tras `auth/too-many-requests`);
+  - «Cerrar sesión»: `signOut` y limpieza de estado y contraseñas.
+  La bandera `emailVerified` del cliente **solo decide qué se muestra**; si el servidor responde `EMAIL_NOT_VERIFIED`, se vuelve al panel de espera.
+- **Alta explícita (`POST /api/v1/registro`, `RegistroController`)**: middleware `firebase:registro` (token válido + `email_verified === true`, sin exigir fila previa). Se llama solo cuando el perfil responde `403 FORBIDDEN` a una cuenta verificada. UID, correo y nombre salen **solo del token**; el cuerpo se ignora. Un único `INSERT … ON CONFLICT DO NOTHING` con rol fijo `consulta`:
+  - `201` `{uid, nombre, correo, rol: "consulta", creado: true}` si se creó;
+  - `200` con `creado: false` si el UID ya existía: **no cambia nombre ni rol** (un administrador sigue siéndolo; no hay escalamiento ni degradación);
+  - `409 EMAIL_IN_USE` si el correo (sin distinguir mayúsculas) pertenece a otro UID: no se fusionan cuentas;
+  - `422 EMAIL_INVALID` si el token no trae un correo válido (vacío, ausente, no cadena o mal formado);
+  - `403 REGISTRATION_DISABLED` con el registro apagado; `401`/`403 EMAIL_NOT_VERIFIED`/`503` como el resto de la API. Solo `POST` (`GET` → 405).
+  Concurrencia: dos altas simultáneas del mismo UID dejan una sola fila (la perdedora lee la ganadora). No se guardan contraseñas ni tokens; no se usa el registro de contraseñas de Laravel.
 
 ## CSP aplicada por ruta
 
@@ -38,6 +56,7 @@ Certificados: `ProveedorCertificadosGoogle` descarga las claves **públicas** de
 | --- | --- | --- |
 | Sin encabezado | 401 | `AUTH_REQUIRED` (+ `WWW-Authenticate: Bearer`) |
 | Formato distinto de `Bearer <token>`; firma, `aud`, `iss`, tiempos o `sub` inválidos | 401 | `AUTH_INVALID` |
+| Token válido sin `email_verified === true` | 403 | `EMAIL_NOT_VERIFIED` |
 | UID válido sin registro en `usuarios` | 403 | `FORBIDDEN` |
 | Rol insuficiente | 403 | `FORBIDDEN` |
 | Sin `FIREBASE_PROJECT_ID` o certificados inalcanzables | 503 | `AUTH_UNAVAILABLE` |
@@ -51,8 +70,13 @@ Certificados: `ProveedorCertificadosGoogle` descarga las claves **públicas** de
 - `tests/Postgres/AutorizacionTest.php` y `tests/Postgres/PerfilPostgresTest.php`: 403 por UID sin registro, `consulta` y `administrador` en `/api/v1/perfil`, cambio de sesión sin fuga de datos, claim de rol ignorado y cambio de rol en BD efectivo en la siguiente petición (PostgreSQL 17 desechable).
 - Navegador headless (Playwright + Google Chrome a `1440 px` y `390 px`): flujo visual sin configuración y flujo simulado (interceptando el módulo SDK de Firebase en Playwright) para inicio de sesión, verificación contra `/api/v1/perfil`, error `403`, cierre de sesión y cambio de cuenta sin fuga de datos.
 
+- `tests/Feature/AutenticacionTest.php` (registro): `email_verified` falso, ausente, cadena, entero, `null` y lista → 403 antes de la base; modo `firebase:registro` sin fila previa.
+- `tests/Postgres/RegistroPostgresTest.php`: alta nueva con rol `consulta` ignorando cuerpo y claims de rol, idempotencia, administrador conserva rol, 409 por correo de otro UID, 422/403 sin escritura, 401, 405, registro apagado, cuenta existente sin verificar bloqueada sin cambio de rol y carrera simulada con `ON CONFLICT`.
+- `tests/js/registro/ejecutar.mjs`: Chrome headless sobre el HTML real de `/acceso` con SDK de Firebase y API **simulados** (9 casos: alta, espera, reenvío con espera, verificación con token forzado, alta POST sin cuerpo, 409, contraseñas distintas, cuenta existente sin verificar, servidor que rechaza aunque el cliente diga verificado, cierre de sesión y ausencia de credenciales en URL/almacenamiento).
+
 ## Límites
 
 - **No validado con Firebase real**: no se ejecutó un inicio de sesión contra un proyecto Firebase real ni la descarga real de certificados de Google (probado con SDK/tokens simulados y `Http::fake`).
 - **No se afirma `403` sobre escritura administrativa productiva real**: todavía no existen endpoints productivos de administración ni escritura; el `403` de escritura solo se probó en rutas de prueba (`/_prueba/*`).
-- **Alta controlada de cuentas**: no existe registro público (`/register` responde 404); la provisión administrativa de usuarios en `usuarios` sigue pendiente de un módulo dedicado.
+- **Registro público**: implementado y apagado por omisión. **No se envió ningún correo real** ni se creó ninguna cuenta en Firebase: todo se probó con SDK y tokens simulados. Falta probarlo con el proyecto real (proveedor Email/Password, plantilla y dominio del correo de verificación, dominios autorizados) antes de activarlo. `/register` de Laravel sigue sin existir.
+- **Cuentas existentes**: al desplegar este cambio, toda cuenta cuyo token no tenga `email_verified: true` queda bloqueada con `EMAIL_NOT_VERIFIED` hasta verificar su correo (su rol no cambia). Conviene avisar y comprobar el estado de las cuentas en Firebase antes del despliegue.

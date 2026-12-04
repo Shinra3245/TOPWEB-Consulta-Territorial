@@ -4,7 +4,11 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\ConsultaController;
 use App\Http\Controllers\Api\FichasController;
 use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\RegistroController;
 use Illuminate\Support\Facades\Route;
+
+// Alta explícita e idempotente (rol fijo `consulta`): token válido con email_verified === true; no exige fila previa.
+Route::middleware('firebase:registro')->post('/registro', [RegistroController::class, 'registrar'])->name('api.v1.registro');
 
 // Lectura y perfil (contrato /api/v1). Grupo `api`: sin sesión ni CSRF; Bearer Firebase y rol de servidor.
 Route::middleware(['firebase', 'rol:consulta,administrador'])->group(function () {

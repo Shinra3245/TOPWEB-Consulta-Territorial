@@ -67,6 +67,7 @@ final class VerificadorTokenFirebase
             $sub,
             is_string($c['email'] ?? null) ? $c['email'] : null,
             is_string($c['name'] ?? null) ? $c['name'] : null,
+            ($c['email_verified'] ?? null) === true,
         );
     }
 
