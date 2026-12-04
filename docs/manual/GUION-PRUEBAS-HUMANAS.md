@@ -22,7 +22,7 @@
 | **C-02** Inicio de sesión `consulta` | Escritorio | Ir a `/acceso` e iniciar sesión con cuenta `consulta`. | Acceso concedido; el perfil refleja rol `consulta` resuelto por servidor. | Pendiente |
 | **C-03** Catálogo y búsqueda | Escritorio y móvil (360 px) | Abrir `/consulta`, buscar por nombre (ej. `Celaya`) y por `CVEGEO` (`110070001`). | Filtra correctamente sin desborde horizontal en móvil; `CVEGEO` conserva 9 dígitos. | Pendiente |
 | **C-04** Mapa y detalle | Escritorio y móvil (360 px) | Seleccionar una localidad en catálogo/mapa y revisar su ficha de detalle. | Muestra los 3 indicadores con valor, unidad, universo, periodo y fuente; distingue `0` de dato faltante; sin dictamen de riesgo ni ganador. | Pendiente |
-| **C-05** Comparación A/B | Escritorio y móvil (360 px) | Seleccionar dos localidades distintas (A y B); intentar también A = B. | Con A ≠ B muestra tabla comparativa sin ganador ni porcentajes de universos distintos; con A = B muestra error `422`. | Pendiente |
+| **C-05** Comparación A/B | Escritorio y móvil (360 px) | Seleccionar dos localidades distintas (A y B); intentar también A = B. | Con A ≠ B muestra tabla comparativa sin ganador ni porcentajes de universos distintos; con A = B el servidor rechaza con `400 INVALID_COMPARISON`. | Pendiente |
 | **C-06** Descarga de PDFs | Escritorio | Descargar ficha PDF individual y ficha PDF comparativa. | Ambos PDFs se abren correctamente, coinciden con la vista e incluyen fuente, periodo y fecha de emisión del servidor. | Pendiente |
 | **C-07** Bloqueo de permisos (`403`) | Escritorio | Con sesión `consulta`, intentar acceder a `/administracion` o enviar una escritura a `/api/v1/admin/*`. | El servidor rechaza la operación con **`403`** y no modifica datos. | Pendiente |
 | **C-08** Cierre de sesión | Escritorio | Cerrar sesión desde la interfaz y recargar `/consulta`. | Se limpia el estado local y el acceso vuelve a requerir autenticación (`401`). | Pendiente |
@@ -34,7 +34,7 @@
 | Caso | Dispositivo | Pasos | Resultado esperado | Estado |
 |---|---|---|---|---|
 | **A-01** Acceso `administrador` | Escritorio | Iniciar sesión en `/acceso` con cuenta `administrador` y entrar a `/administracion`. | Carga catálogos y formularios de administración. | Pendiente |
-| **A-02** CRUD de catálogo/observación | Escritorio | Crear un registro de prueba, editarlo y eliminarlo (dejando la base limpia). | Alta (`201`), edición (`200`) y baja (`200`) exitosas; cambios reflejados al recargar. | Pendiente |
+| **A-02** CRUD de catálogo/observación | Escritorio | Crear un registro de prueba, editarlo y eliminarlo (dejando la base limpia). | Alta (`201`), edición (`200`) y baja (`204`, sin cuerpo) exitosas; cambios reflejados al recargar. | Pendiente |
 | **A-03** Integridad referencial (`409`) | Escritorio | Intentar eliminar una localidad o fuente con observaciones asociadas. | El servidor rechaza con **`409`** y conserva el registro intacto. | Pendiente |
 | **A-04** Validación (`422`) | Escritorio | Intentar guardar `CVEGEO` inválido (≠ 9 dígitos) o solo una coordenada (latitud sin longitud). | El servidor rechaza con **`422`** indicando el campo con error. | Pendiente |
 | **A-05** Importación CSV con error (atomicidad) | Escritorio | Subir un CSV donde una fila es válida y otra tiene error o duplicado. | El servidor rechaza **todo el lote** (`422`/`409`) e informa fila y campo; **0 filas guardadas**. | Pendiente |

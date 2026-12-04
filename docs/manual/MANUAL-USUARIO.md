@@ -44,7 +44,7 @@ Disponible para roles **`consulta`** y **`administrador`**.
 
 ### 3.3 Comparación A/B
 - Seleccione dos localidades **distintas** (A y B) para compararlas lado a lado (`GET /api/v1/comparaciones`).
-- Si se intenta comparar la misma localidad consigo misma (`A = B`), el sistema rechaza la solicitud (`422`).
+- Si se intenta comparar la misma localidad consigo misma (`A = B`), el sistema rechaza la solicitud (`400 INVALID_COMPARISON`).
 - La tabla comparativa presenta valores, unidades, periodos y fuentes sin marcar un ganador ni calcular razones entre universos incompatibles.
 
 ### 3.4 Descarga de fichas PDF
@@ -94,6 +94,7 @@ clave_localidad,nombre_localidad,indicador,periodo,unidad,valor,estado,fuente
 
 | Código HTTP | Qué significa para la persona usuaria | Qué hacer |
 |---|---|---|
+| `400` | Solicitud no válida, p. ej. comparar una localidad consigo misma (`INVALID_COMPARISON`). | Elegir dos localidades distintas. |
 | `401` | Sesión ausente, vencida o token inválido. | Volver a `/acceso` e iniciar sesión nuevamente. |
 | `403` | La cuenta autenticada no tiene rol `administrador`. | Usar una cuenta autorizada para administración o volver a `/consulta`. |
 | `404` | La localidad, indicador, fuente u observación no existe. | Verificar la clave (`CVEGEO` de 9 dígitos) o actualizar la lista. |

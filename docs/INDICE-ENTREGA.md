@@ -7,6 +7,7 @@
 
 ## 1. Propuesta académica, alcance y definición
 
+- **Ancla académica:** [consigna explícita del profesor](referencia/CONSIGNA-PROFESOR.md), [propuesta entregada](referencia/propuesta-entregada.pdf) y [contraste de cumplimiento](referencia/CONTRASTE-CUMPLIMIENTO.md).
 - [README del repositorio](../README.md): panorama general y estado de la implementación.
 - [Definición técnica vigente](DEFINICION.md): alcance académico (20 localidades de Celaya `11007`, 3 indicadores ITER 2020), arquitectura objetivo (**Laravel/Blade + PostgreSQL + Firebase Authentication**) y ampliaciones posteriores.
 - [Expediente de justificación sectorial](justificacion/README.md) y [respaldo profesional documental](semana-1/05-respaldo-profesional.md): sustento normativo y de planeación oficial (sin entrevista ni encuesta).
@@ -32,7 +33,7 @@
 
 - **Matriz RF/RNF vigente:** [docs/base/MATRIZ-RF-RNF.md](base/MATRIZ-RF-RNF.md) *(actualizada en J2 contra `laravel/` en `1aa5f1a`)*.
 - **Manual de usuario y guion de pruebas humanas:** entregables de J3 (`docs/manual/MANUAL-USUARIO.md` y `docs/manual/GUION-PRUEBAS-HUMANAS.md`, en PR `docs/manual-pruebas-j3`).
-- **Colección Postman y compatibilidad Laravel:** [docs/postman/README.md](postman/README.md) (tokens vacíos, lecturas separadas de escrituras destructivas; 20 rutas `/api/v1/*` coincidentes, diferencia documentada en `/salud` y `/salud/bd`).
+- **Colección Postman y compatibilidad Laravel:** [docs/postman/README.md](postman/README.md) (tokens vacíos, lecturas separadas de escrituras destructivas; Laravel expone 21 rutas `/api/v1/*`; la colección cubre 20 (7 de lectura + 13 administrativas), no cubre `GET /perfil` y sus sondas `/health`/`/ready` no existen en Laravel; **compatibilidad por contraste estático, sin ejecución Postman/Newman contra Laravel**).
 - **Antecedentes y ensayos del código previo (React/FastAPI):** [VERIFICACION.md](base/VERIFICACION.md), [AUDITORIA-T12.md](base/AUDITORIA-T12.md), [ENSAYO-T13.md](base/ENSAYO-T13.md), [GUIA-REPRODUCIBLE.md](base/GUIA-REPRODUCIBLE.md).
 
 ---

@@ -1,6 +1,6 @@
 # Matriz de trazabilidad RF/RNF → código, prueba, evidencia y pendientes (Laravel vigente)
 
-Estado: 3 de diciembre de 2026 (J2), `main` `1aa5f1a`. Fuente de los requisitos: [propuesta entregada](../referencia/propuesta-entregada.pdf) y [DEFINICIÓN §7](../DEFINICION.md).
+Estado: 3 de diciembre de 2026 (J2), `main` `1aa5f1a`. Fuente de los requisitos: [consigna explícita del profesor](../referencia/CONSIGNA-PROFESOR.md) (ancla académica), [propuesta entregada](../referencia/propuesta-entregada.pdf) y [DEFINICIÓN §7](../DEFINICION.md).
 
 La columna **Estado** distingue explícitamente el alcance verificado en la implementación objetivo (**Laravel/Blade + PostgreSQL**):
 
