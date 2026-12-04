@@ -91,6 +91,7 @@ if (root) {
   let leafletMap = null;
   let markersLayer = null;
   const markerByCvegeo = new Map();
+  const MENSAJE_PERIODO_INVALIDO = "El periodo debe ser un año entero entre 1900 y 2100.";
 
   function setStatus(msg) {
     if (!statusEl) return;
@@ -109,7 +110,8 @@ if (root) {
   }
 
   function syncPdfButtons() {
-    const canLocalidad = Boolean(currentUser && !pdfBusy && CVEGEO_RE.test(selectedA || ""));
+    const periodoValido = readPeriodo() !== null;
+    const canLocalidad = Boolean(currentUser && !pdfBusy && periodoValido && CVEGEO_RE.test(selectedA || ""));
     if (pdfLocalidadBtn) {
       pdfLocalidadBtn.disabled = !canLocalidad;
       if (canLocalidad) pdfLocalidadBtn.removeAttribute("aria-disabled");
@@ -119,7 +121,7 @@ if (root) {
 
     const a = selectorA?.value || "";
     const b = selectorB?.value || "";
-    const canComparacion = Boolean(currentUser && !pdfBusy && CVEGEO_RE.test(a) && CVEGEO_RE.test(b) && a !== b);
+    const canComparacion = Boolean(currentUser && !pdfBusy && periodoValido && CVEGEO_RE.test(a) && CVEGEO_RE.test(b) && a !== b);
     if (pdfComparacionBtn) {
       pdfComparacionBtn.disabled = !canComparacion;
       if (canComparacion) pdfComparacionBtn.removeAttribute("aria-disabled");
@@ -148,6 +150,7 @@ if (root) {
         el.setAttribute("aria-disabled", "true");
       }
     }
+    if (compareBtn) compareBtn.disabled = !enabled || readPeriodo() === null;
     syncPdfButtons();
   }
 
@@ -218,6 +221,18 @@ if (root) {
         selectLocality(loc.clave_oficial);
       });
       marker.addTo(markersLayer);
+      const markerElement = marker.getElement();
+      if (markerElement) {
+        markerElement.setAttribute("role", "button");
+        markerElement.setAttribute("aria-label", `Seleccionar ${loc.nombre} (CVEGEO ${loc.clave_oficial})`);
+        markerElement.setAttribute("tabindex", "0");
+        markerElement.addEventListener("keydown", (event) => {
+          if (event.repeat || (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          marker.fire("click");
+        });
+      }
       markerByCvegeo.set(loc.clave_oficial, marker);
       bounds.push([loc.latitud, loc.longitud]);
     }
@@ -422,8 +437,24 @@ if (root) {
   }
 
   function readPeriodo() {
-    const raw = Number.parseInt(periodoInput?.value || "2020", 10);
-    return Number.isInteger(raw) && raw >= 1900 && raw <= 2100 ? raw : 2020;
+    const raw = Number(periodoInput?.value ?? "2020");
+    return Number.isInteger(raw) && raw >= 1900 && raw <= 2100 ? raw : null;
+  }
+
+  function mostrarErrorPeriodo() {
+    if (periodoInput) periodoInput.setAttribute("aria-invalid", "true");
+    if (compareBtn) compareBtn.disabled = true;
+    syncPdfButtons();
+    renderEmptyDetail(MENSAJE_PERIODO_INVALIDO);
+    renderEmptyComparison();
+    setError(MENSAJE_PERIODO_INVALIDO);
+  }
+
+  function limpiarErrorPeriodo() {
+    if (periodoInput) periodoInput.removeAttribute("aria-invalid");
+    if (compareBtn) compareBtn.disabled = !currentUser;
+    if (errorEl?.textContent === MENSAJE_PERIODO_INVALIDO) setError("");
+    syncPdfButtons();
   }
 
   async function handleAuthApiFailure(status) {
@@ -498,13 +529,17 @@ if (root) {
 
   async function loadDetail(cvegeo) {
     if (!currentUser || !CVEGEO_RE.test(cvegeo)) return;
+    const periodo = readPeriodo();
+    if (periodo === null) {
+      mostrarErrorPeriodo();
+      return;
+    }
     if (detailCtrl) detailCtrl.abort();
     detailSeq += 1;
     const seq = detailSeq;
     const controller = new AbortController();
     detailCtrl = controller;
 
-    const periodo = readPeriodo();
     if (detallePeriodoBadge) detallePeriodoBadge.textContent = `Periodo: ${periodo}`;
     setError("");
     renderEmptyDetail("Consultando indicadores de la localidad…");
@@ -591,6 +626,11 @@ if (root) {
 
   async function loadComparison() {
     if (!currentUser) return;
+    const periodo = readPeriodo();
+    if (periodo === null) {
+      mostrarErrorPeriodo();
+      return;
+    }
     const a = selectorA?.value || "";
     const b = selectorB?.value || "";
     if (!CVEGEO_RE.test(a) || !CVEGEO_RE.test(b)) {
@@ -614,7 +654,6 @@ if (root) {
     setError("");
     setStatus("Consultando comparación A/B…");
 
-    const periodo = readPeriodo();
     const url = `${apiBase}/comparaciones?localidad_a=${encodeURIComponent(a)}&localidad_b=${encodeURIComponent(b)}&periodo=${encodeURIComponent(String(periodo))}`;
 
     try {
@@ -748,6 +787,10 @@ if (root) {
       return;
     }
     const periodo = readPeriodo();
+    if (periodo === null) {
+      mostrarErrorPeriodo();
+      return;
+    }
     const url = `${apiBase}/fichas/localidades/${encodeURIComponent(cvegeo)}/pdf?periodo=${encodeURIComponent(String(periodo))}`;
     const filename = `ficha-${cvegeo}-${periodo}.pdf`;
     downloadPdf({
@@ -765,6 +808,10 @@ if (root) {
       return;
     }
     const periodo = readPeriodo();
+    if (periodo === null) {
+      mostrarErrorPeriodo();
+      return;
+    }
     const url = `${apiBase}/fichas/comparacion/pdf?localidad_a=${encodeURIComponent(a)}&localidad_b=${encodeURIComponent(b)}&periodo=${encodeURIComponent(String(periodo))}`;
     const filename = `ficha-comparacion-${a}-${b}-${periodo}.pdf`;
     downloadPdf({
@@ -868,9 +915,22 @@ if (root) {
   }
 
   if (periodoInput) {
+    periodoInput.addEventListener("input", () => {
+      const valido = readPeriodo() !== null;
+      if (valido) periodoInput.removeAttribute("aria-invalid");
+      else periodoInput.setAttribute("aria-invalid", "true");
+      if (compareBtn) compareBtn.disabled = !currentUser || !valido;
+      syncPdfButtons();
+    });
+
     periodoInput.addEventListener("change", () => {
       cancelPdfDownload();
       if (!currentUser) return;
+      if (readPeriodo() === null) {
+        mostrarErrorPeriodo();
+        return;
+      }
+      limpiarErrorPeriodo();
       if (selectedA) loadDetail(selectedA);
       if (selectorA?.value && selectorB?.value && selectorA.value !== selectorB.value) {
         loadComparison();
