@@ -190,7 +190,7 @@ if (root) {
     if (markersLayer) markersLayer.clearLayers();
   }
 
-  function renderMapMarkers(localidades) {
+  function renderMapMarkers(localidades, focusCvegeo = "") {
     ensureMap();
     clearMapMarkers();
     if (!leafletMap || !markersLayer) return;
@@ -226,8 +226,15 @@ if (root) {
       mapCountEl.textContent = `${localidades.length} localidades en lista · ${withCoords} con coordenadas válidas`;
     }
 
-    if (bounds.length > 0) {
-      leafletMap.invalidateSize();
+    if (bounds.length === 0) return;
+    leafletMap.invalidateSize();
+    const focusMarker = focusCvegeo ? markerByCvegeo.get(focusCvegeo) : null;
+    if (focusMarker) {
+      // Centrar la localidad elegida sin alejar más de lo necesario.
+      leafletMap.setView(focusMarker.getLatLng(), Math.max(leafletMap.getZoom(), 13));
+      focusMarker.bringToFront();
+      focusMarker.openTooltip();
+    } else {
       leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
     }
   }
@@ -779,7 +786,7 @@ if (root) {
           )
         : allLocalidades
     );
-    renderMapMarkers(allLocalidades);
+    renderMapMarkers(allLocalidades, cvegeo);
     loadDetail(cvegeo);
   }
 

@@ -1620,6 +1620,13 @@ details > summary::-webkit-details-marker {
 }
 
 .workspace-map {
+  /* El mapa no debe estirarse con el panel de detalle: fitBounds/setView
+     centran en el contenedor y un mapa de miles de px deja puntos fuera de vista. */
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  height: calc(100dvh - 104px);
+  min-height: 480px;
   border: 1px solid #d7e4ec;
   border-radius: 12px;
   overflow: hidden;
@@ -1728,6 +1735,15 @@ details > summary::-webkit-details-marker {
   padding: 11px 12px;
   border-bottom: 1px solid #e6eff5;
   vertical-align: top;
+}
+
+.indicator-table td:nth-child(2) {
+  min-width: 14rem;
+}
+
+.indicator-table td:nth-child(3),
+.indicator-table td:nth-child(4) {
+  white-space: nowrap;
 }
 
 .indicator-table th {
@@ -2270,6 +2286,13 @@ details > summary::-webkit-details-marker {
 
   .workspace {
     grid-template-columns: 1fr;
+  }
+
+  .workspace-map {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
   }
 
   .workspace-map-canvas {
