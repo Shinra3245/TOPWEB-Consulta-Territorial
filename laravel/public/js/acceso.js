@@ -1,5 +1,6 @@
 /* Flujo cliente de acceso con Firebase Authentication y verificación de identidad/rol en servidor.
-   - Usa únicamente configuración pública provista por el entorno (data-firebase-config).
+   - Fail-closed: los controles inician deshabilitados en SSR y solo se habilitan tras inicializar el SDK.
+   - Persistencia explícita: initializeAuth con [browserSessionPersistence, inMemoryPersistence] (nunca IndexedDB/local).
    - Envía Authorization: Bearer <ID token> a GET /api/v1/perfil (sin cookies de auth ni rol en cliente).
    - Nunca escribe contraseñas ni tokens en consola, URL ni localStorage.
    - Limpia todo el estado local y cancela peticiones en curso al cerrar o cambiar sesión. */
@@ -36,12 +37,33 @@ if (root) {
   const profileCorreo = root.querySelector("[data-profile-correo]");
   const profileRol = root.querySelector("[data-profile-rol]");
 
+  const interactiveControls = [
+    emailInput,
+    passwordInput,
+    persistCheckbox,
+    togglePasswordBtn,
+    toggleResetBtn,
+    submitBtn,
+  ].filter(Boolean);
+
   let resetMode = false;
   let busy = false;
+  let sdkReady = false;
   let authInstance = null;
   let authMod = null;
   let activeController = null;
   let requestSeq = 0;
+
+  function setControlsEnabled(enabled) {
+    for (const el of interactiveControls) {
+      el.disabled = !enabled;
+      if (enabled) {
+        el.removeAttribute("aria-disabled");
+      } else {
+        el.setAttribute("aria-disabled", "true");
+      }
+    }
+  }
 
   function setError(message) {
     if (!errorEl) return;
@@ -92,7 +114,7 @@ if (root) {
   function setBusy(nextBusy) {
     busy = nextBusy;
     if (submitBtn) {
-      submitBtn.disabled = nextBusy;
+      submitBtn.disabled = nextBusy || !sdkReady;
       submitBtn.textContent = nextBusy
         ? (resetMode ? "Enviando solicitud…" : "Verificando acceso…")
         : (resetMode ? "Enviar enlace de restablecimiento" : "Iniciar sesión");
@@ -210,7 +232,7 @@ if (root) {
       setStatus("");
       if (form) form.hidden = false;
       setError("El servidor respondió de forma inesperada al consultar el perfil.");
-    } catch (err) {
+    } catch {
       if (seq !== requestSeq || controller.signal.aborted) return;
       setStatus("");
       if (form) form.hidden = false;
@@ -243,6 +265,56 @@ if (root) {
     }
   }
 
+  // Bloquea cualquier envío nativo del formulario desde el primer momento (fail-closed).
+  if (form) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (busy || !sdkReady || !authInstance || !authMod) return;
+      setError("");
+      setStatus("");
+
+      const email = (emailInput?.value || "").trim();
+      const password = passwordInput?.value || "";
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setError("Escribe un correo electrónico válido.");
+        emailInput?.focus();
+        return;
+      }
+
+      if (!resetMode && password.length < 6) {
+        setError("Escribe tu contraseña.");
+        passwordInput?.focus();
+        return;
+      }
+
+      setBusy(true);
+      try {
+        if (resetMode) {
+          await authMod.sendPasswordResetEmail(authInstance, email);
+          setStatus("Si el correo corresponde a una cuenta registrada, recibirás un enlace para restablecer tu contraseña.");
+          return;
+        }
+
+        const persistence = persistCheckbox?.checked
+          ? authMod.browserSessionPersistence
+          : authMod.inMemoryPersistence;
+        await authMod.setPersistence(authInstance, persistence);
+
+        const credential = await authMod.signInWithEmailAndPassword(authInstance, email, password);
+        clearSensitiveInputs();
+        if (credential && credential.user) {
+          await verifyProfileOnServer(credential.user);
+        }
+      } catch (err) {
+        clearSensitiveInputs();
+        setError(mapFirebaseError(err));
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
+
   if (togglePasswordBtn && passwordInput) {
     togglePasswordBtn.addEventListener("click", () => {
       const visible = passwordInput.type === "text";
@@ -265,6 +337,8 @@ if (root) {
     signoutForbiddenBtn.addEventListener("click", handleSignOut);
   }
 
+  setControlsEnabled(false);
+
   if (rawConfig && form) {
     let firebaseConfig = null;
     try {
@@ -274,6 +348,7 @@ if (root) {
     }
 
     if (firebaseConfig) {
+      setStatus("Inicializando servicio de identidad…");
       (async () => {
         try {
           const [appMod, importedAuth] = await Promise.all([
@@ -284,7 +359,33 @@ if (root) {
           const app = appMod.getApps().length > 0
             ? appMod.getApp()
             : appMod.initializeApp(firebaseConfig);
-          authInstance = authMod.getAuth(app);
+
+          // Evita la persistencia por defecto (IndexedDB/local) usando explícitamente sesión de pestaña o memoria.
+          const allowedPersistence = [
+            authMod.browserSessionPersistence,
+            authMod.inMemoryPersistence,
+          ];
+          if (typeof authMod.initializeAuth === "function") {
+            try {
+              authInstance = authMod.initializeAuth(app, {
+                persistence: allowedPersistence,
+              });
+            } catch (initErr) {
+              if (initErr && initErr.code === "auth/already-initialized" && typeof authMod.getAuth === "function") {
+                authInstance = authMod.getAuth(app);
+                await authMod.setPersistence(authInstance, authMod.browserSessionPersistence);
+              } else {
+                throw initErr;
+              }
+            }
+          } else {
+            authInstance = authMod.getAuth(app);
+            await authMod.setPersistence(authInstance, authMod.browserSessionPersistence);
+          }
+
+          sdkReady = true;
+          setStatus("");
+          setControlsEnabled(true);
 
           authMod.onAuthStateChanged(authInstance, (user) => {
             if (!user) {
@@ -297,62 +398,14 @@ if (root) {
             verifyProfileOnServer(user);
           });
         } catch {
-          setError("No fue posible cargar el SDK de autenticación en este navegador.");
-          if (submitBtn) submitBtn.disabled = true;
+          sdkReady = false;
+          authInstance = null;
+          clearSensitiveInputs();
+          setControlsEnabled(false);
+          setStatus("");
+          setError("No fue posible inicializar el SDK de autenticación. Los campos permanecen deshabilitados por seguridad.");
         }
       })();
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        setError("");
-        setStatus("");
-
-        const email = (emailInput?.value || "").trim();
-        const password = passwordInput?.value || "";
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setError("Escribe un correo electrónico válido.");
-          emailInput?.focus();
-          return;
-        }
-
-        if (!resetMode && password.length < 6) {
-          setError("Escribe tu contraseña.");
-          passwordInput?.focus();
-          return;
-        }
-
-        if (!authInstance || !authMod) {
-          setError("El servicio de autenticación aún se está inicializando o no está disponible.");
-          return;
-        }
-
-        setBusy(true);
-        try {
-          if (resetMode) {
-            await authMod.sendPasswordResetEmail(authInstance, email);
-            setStatus("Si el correo corresponde a una cuenta registrada, recibirás un enlace para restablecer tu contraseña.");
-            return;
-          }
-
-          const persistence = persistCheckbox?.checked
-            ? authMod.browserSessionPersistence
-            : authMod.inMemoryPersistence;
-          await authMod.setPersistence(authInstance, persistence);
-
-          const credential = await authMod.signInWithEmailAndPassword(authInstance, email, password);
-          clearSensitiveInputs();
-          if (credential && credential.user) {
-            await verifyProfileOnServer(credential.user);
-          }
-        } catch (err) {
-          clearSensitiveInputs();
-          setError(mapFirebaseError(err));
-        } finally {
-          setBusy(false);
-        }
-      });
     }
   }
 }

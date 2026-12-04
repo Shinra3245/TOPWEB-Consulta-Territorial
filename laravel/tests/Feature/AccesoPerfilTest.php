@@ -47,12 +47,20 @@ class AccesoPerfilTest extends TestCase
         $respuesta->assertOk()
             ->assertSee('data-firebase-config=', false)
             ->assertSee('proyecto-prueba.firebaseapp.com')
+            ->assertSee('<noscript>', false)
+            ->assertSee('method="post"', false)
+            ->assertDontSee('name="email"', false)
+            ->assertDontSee('name="password"', false)
             ->assertDontSee('Acceso no configurado en este entorno');
 
         $html = $respuesta->getContent();
         $this->assertSame(1, preg_match_all('/<h1\b/i', $html));
         $this->assertStringNotContainsString('style="', $html);
         $this->assertStringNotContainsString('onsubmit="', $html);
+        // Fail-closed: incluso con configuración presente, los campos nacen deshabilitados en SSR hasta iniciar el SDK.
+        $this->assertMatchesRegularExpression('/<input[^>]*id="acceso-email"[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*id="acceso-password"[^>]*\bdisabled\b/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-auth-submit[^>]*\bdisabled\b/s', $html);
     }
 
     public function test_csp_estricta_se_mantiene_fuera_de_acceso(): void

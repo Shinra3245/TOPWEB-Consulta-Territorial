@@ -88,6 +88,13 @@
         Ingresa con tu cuenta autorizada para validar tu identidad y consultar tu perfil.
       </p>
 
+      <noscript>
+        @include('partials.notice', [
+          'tone' => 'warning',
+          'message' => '<strong>JavaScript requerido para el acceso:</strong> por seguridad, los campos permanecen deshabilitados cuando JavaScript no está activo para evitar envíos inseguros de credenciales.'
+        ])
+      </noscript>
+
       @if(! $firebaseConfigurado)
         @include('partials.notice', [
           'tone' => 'warning',
@@ -127,8 +134,9 @@
         <button type="button" class="button button-outline" data-auth-signout-forbidden>Cerrar sesión</button>
       </div>
 
-      {{-- FORMULARIO DE ACCESO --}}
-      <form class="auth-form" data-auth-form novalidate>
+      {{-- FORMULARIO FAIL-CLOSED: sin atributos name, method="post" explícito y controles deshabilitados
+           en SSR hasta que el SDK cliente de identidad se inicialice correctamente. --}}
+      <form class="auth-form" method="post" action="{{ route('acceso') }}" data-auth-form novalidate>
         <div class="auth-field">
           <label for="acceso-email">Correo electrónico</label>
           <div class="auth-input-wrap">
@@ -138,12 +146,12 @@
             </svg>
             <input
               id="acceso-email"
-              name="email"
               type="email"
               autocomplete="username"
               placeholder="correo@ejemplo.org"
               required
-              @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+              disabled
+              aria-disabled="true"
             >
           </div>
         </div>
@@ -157,12 +165,12 @@
             </svg>
             <input
               id="acceso-password"
-              name="password"
               type="password"
               autocomplete="current-password"
               placeholder="Ingresa tu contraseña"
               required
-              @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+              disabled
+              aria-disabled="true"
             >
             <button
               type="button"
@@ -170,7 +178,8 @@
               data-toggle-password
               aria-label="Mostrar contraseña"
               aria-pressed="false"
-              @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+              disabled
+              aria-disabled="true"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
@@ -186,7 +195,8 @@
               id="acceso-persist-session"
               type="checkbox"
               checked
-              @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+              disabled
+              aria-disabled="true"
             >
             <span>Mantener sesión solo en esta pestaña</span>
           </label>
@@ -194,7 +204,8 @@
             type="button"
             class="auth-text-link"
             data-toggle-reset
-            @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+            disabled
+            aria-disabled="true"
           >
             ¿Olvidaste tu contraseña?
           </button>
@@ -204,7 +215,8 @@
           type="submit"
           class="button auth-submit"
           data-auth-submit
-          @if(! $firebaseConfigurado) disabled aria-disabled="true" @endif
+          disabled
+          aria-disabled="true"
         >
           Iniciar sesión
         </button>
