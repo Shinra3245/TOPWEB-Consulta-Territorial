@@ -1,0 +1,694 @@
+/* Cliente modular de administración (catálogos, observaciones e importación CSV).
+   - Reutiliza el proveedor único ./firebase-sesion.js (sin duplicar Firebase ni exponer tokens).
+   - Verifica rol `administrador` desde GET /api/v1/perfil en servidor; nunca confía en cliente.
+   - Cancela todas las solicitudes en curso y borra estado/DOM al cerrar o cambiar de cuenta.
+   - Renderizado estricto vía textContent (cero innerHTML, anti-XSS). */
+
+import {
+  apiFetchJson,
+  apiRequestJson,
+  apiUploadMultipart,
+  initFirebaseSession,
+  parseFirebaseConfig,
+} from "./firebase-sesion.js";
+
+const CVEGEO_RE = /^[0-9]{9}$/;
+
+const root = document.getElementById("main-content");
+if (root) {
+  const apiBase = (root.dataset.apiBase || "/api/v1").replace(/\/$/, "");
+  const perfilUrl = root.dataset.perfilUrl || `${apiBase}/perfil`;
+  const firebaseConfig = parseFirebaseConfig(root.dataset.firebaseConfig || "");
+
+  const sessionBar = root.querySelector("[data-admin-session]");
+  const sessionNombre = root.querySelector("[data-admin-nombre]");
+  const sessionRol = root.querySelector("[data-admin-rol]");
+  const signoutBtn = root.querySelector("[data-admin-signout]");
+  const signoutForbiddenBtn = root.querySelector("[data-admin-signout-forbidden]");
+
+  const authRequiredBox = root.querySelector("[data-admin-auth-required]");
+  const forbiddenBox = root.querySelector("[data-admin-forbidden]");
+  const statusEl = root.querySelector("[data-admin-status]");
+  const errorEl = root.querySelector("[data-admin-error]");
+  const errorDetailsBox = root.querySelector("[data-admin-error-details]");
+
+  const confirmBox = root.querySelector("[data-admin-confirm]");
+  const confirmText = root.querySelector("[data-admin-confirm-text]");
+  const confirmYes = root.querySelector("[data-admin-confirm-yes]");
+  const confirmNo = root.querySelector("[data-admin-confirm-no]");
+
+  const tabs = Array.from(root.querySelectorAll("[data-admin-tab]"));
+  const panels = Array.from(root.querySelectorAll("[data-admin-panel]"));
+  const controls = Array.from(root.querySelectorAll("[data-admin-control]"));
+
+  const obsForm = root.querySelector("[data-form-observacion]");
+  const obsLocalidad = document.getElementById("obs-localidad");
+  const obsIndicador = document.getElementById("obs-indicador");
+  const obsPeriodo = document.getElementById("obs-periodo");
+  const obsEstado = document.getElementById("obs-estado");
+  const obsValor = document.getElementById("obs-valor");
+  const obsFuente = document.getElementById("obs-fuente");
+  const obsNota = document.getElementById("obs-nota");
+  const obsPatchBtn = root.querySelector("[data-btn-obs-patch]");
+  const obsDeleteBtn = root.querySelector("[data-btn-obs-delete]");
+
+  const csvForm = root.querySelector("[data-form-csv]");
+  const csvArchivo = document.getElementById("csv-archivo");
+
+  const locForm = root.querySelector("[data-form-localidad]");
+  const locCvegeo = document.getElementById("loc-cvegeo");
+  const locNombre = document.getElementById("loc-nombre");
+  const locMunicipio = document.getElementById("loc-municipio");
+  const locLat = document.getElementById("loc-lat");
+  const locLon = document.getElementById("loc-lon");
+  const locPatchBtn = root.querySelector("[data-btn-loc-patch]");
+
+  const locTbody = root.querySelector("[data-admin-localidades-tbody]");
+  const indTbody = root.querySelector("[data-admin-indicadores-tbody]");
+  const fueTbody = root.querySelector("[data-admin-fuentes-tbody]");
+
+  let authInstance = null;
+  let authMod = null;
+  let currentUser = null;
+  let currentUid = null;
+  let isAdmin = false;
+
+  let activeCtrl = null;
+  let opSeq = 0;
+  let pendingDeleteAction = null;
+
+  function clearChildren(el) {
+    if (!el) return;
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function setStatus(msg) {
+    if (!statusEl) return;
+    statusEl.textContent = msg || "";
+    statusEl.hidden = !msg;
+  }
+
+  function setError(msg, details = null) {
+    if (errorEl) {
+      errorEl.textContent = msg || "";
+      errorEl.hidden = !msg;
+    }
+    if (!errorDetailsBox) return;
+    clearChildren(errorDetailsBox);
+    if (!Array.isArray(details) || details.length === 0) {
+      errorDetailsBox.hidden = true;
+      return;
+    }
+    const ul = document.createElement("ul");
+    for (const item of details) {
+      const li = document.createElement("li");
+      if (item && typeof item === "object") {
+        if ("fila" in item) {
+          li.textContent = `Fila ${item.fila} · ${item.columna || "campo"} (${item.codigo || "ERROR"}): ${item.mensaje || item.msg || ""}`;
+        } else {
+          const loc = Array.isArray(item.loc) ? item.loc.join(".") : (item.loc || "campo");
+          li.textContent = `${loc}: ${item.msg || item.mensaje || JSON.stringify(item)}`;
+        }
+      } else {
+        li.textContent = String(item);
+      }
+      ul.appendChild(li);
+    }
+    errorDetailsBox.appendChild(ul);
+    errorDetailsBox.hidden = false;
+  }
+
+  function setControlsEnabled(enabled) {
+    for (const el of controls) {
+      el.disabled = !enabled;
+      if (enabled) el.removeAttribute("aria-disabled");
+      else el.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  function hideConfirm() {
+    pendingDeleteAction = null;
+    if (confirmBox) confirmBox.hidden = true;
+    if (confirmText) confirmText.textContent = "—";
+  }
+
+  function askConfirm(message, onConfirm) {
+    pendingDeleteAction = onConfirm;
+    if (confirmText) confirmText.textContent = message;
+    if (confirmBox) confirmBox.hidden = false;
+    confirmYes?.focus();
+  }
+
+  function abortInFlight() {
+    if (activeCtrl) {
+      activeCtrl.abort();
+      activeCtrl = null;
+    }
+    opSeq += 1;
+  }
+
+  function renderEmptyRow(tbody, cols, msg) {
+    if (!tbody) return;
+    clearChildren(tbody);
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = cols;
+    td.textContent = msg;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  function resetAllState() {
+    abortInFlight();
+    hideConfirm();
+    isAdmin = false;
+    setControlsEnabled(false);
+
+    if (sessionBar) sessionBar.hidden = true;
+    if (sessionNombre) sessionNombre.textContent = "—";
+    if (sessionRol) sessionRol.textContent = "—";
+
+    for (const sel of [obsLocalidad, obsIndicador, obsFuente]) {
+      if (!sel) continue;
+      clearChildren(sel);
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Sin catálogo cargado";
+      sel.appendChild(opt);
+    }
+    if (obsValor) obsValor.value = "";
+    if (obsNota) obsNota.value = "";
+    if (csvArchivo) csvArchivo.value = "";
+
+    renderEmptyRow(locTbody, 5, "Sin datos cargados.");
+    renderEmptyRow(indTbody, 4, "Sin datos cargados.");
+    renderEmptyRow(fueTbody, 5, "Sin datos cargados.");
+  }
+
+  function populateSelect(sel, items, valueKey, labelFn) {
+    if (!sel) return;
+    clearChildren(sel);
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = items.length ? "Selecciona…" : "Sin registros";
+    sel.appendChild(empty);
+    for (const it of items) {
+      const opt = document.createElement("option");
+      opt.value = String(it[valueKey]);
+      opt.textContent = labelFn(it);
+      sel.appendChild(opt);
+    }
+  }
+
+  function renderLocalidadesTable(localidades) {
+    if (!locTbody) return;
+    clearChildren(locTbody);
+    if (localidades.length === 0) {
+      renderEmptyRow(locTbody, 5, "No hay localidades registradas.");
+      return;
+    }
+    for (const l of localidades) {
+      const tr = document.createElement("tr");
+      const tdCode = document.createElement("td");
+      const code = document.createElement("code");
+      code.textContent = l.clave_oficial;
+      tdCode.appendChild(code);
+
+      const tdName = document.createElement("td");
+      tdName.textContent = l.nombre;
+
+      const tdMun = document.createElement("td");
+      tdMun.textContent = l.municipio;
+
+      const tdCoord = document.createElement("td");
+      tdCoord.textContent =
+        typeof l.latitud === "number" && typeof l.longitud === "number"
+          ? `${l.latitud}, ${l.longitud}`
+          : "Sin coordenadas";
+
+      const tdAct = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "button button-outline button-sm";
+      delBtn.textContent = "Eliminar";
+      delBtn.addEventListener("click", () => {
+        askConfirm(`¿Eliminar la localidad ${l.nombre} (${l.clave_oficial})? Si tiene observaciones asociadas el servidor devolverá 409.`, () => {
+          runAdminMutation({
+            url: `${apiBase}/admin/localidades/${encodeURIComponent(l.clave_oficial)}`,
+            method: "DELETE",
+            successMsg: `Localidad ${l.clave_oficial} eliminada.`,
+            reloadCatalogs: true,
+          });
+        });
+      });
+      tdAct.appendChild(delBtn);
+
+      tr.append(tdCode, tdName, tdMun, tdCoord, tdAct);
+      locTbody.appendChild(tr);
+    }
+  }
+
+  function renderIndicadoresTable(indicadores) {
+    if (!indTbody) return;
+    clearChildren(indTbody);
+    if (indicadores.length === 0) {
+      renderEmptyRow(indTbody, 4, "No hay indicadores registrados.");
+      return;
+    }
+    for (const i of indicadores) {
+      const tr = document.createElement("tr");
+      for (const val of [i.clave, i.descripcion, i.unidad, i.universo]) {
+        const td = document.createElement("td");
+        td.textContent = val || "—";
+        tr.appendChild(td);
+      }
+      indTbody.appendChild(tr);
+    }
+  }
+
+  function renderFuentesTable(fuentes) {
+    if (!fueTbody) return;
+    clearChildren(fueTbody);
+    if (fuentes.length === 0) {
+      renderEmptyRow(fueTbody, 5, "No hay fuentes registradas.");
+      return;
+    }
+    for (const f of fuentes) {
+      const tr = document.createElement("tr");
+      for (const val of [f.codigo, f.institucion, f.titulo, f.edicion, f.fecha_consulta || "—"]) {
+        const td = document.createElement("td");
+        td.textContent = val || "—";
+        tr.appendChild(td);
+      }
+      fueTbody.appendChild(tr);
+    }
+  }
+
+  function handleApiError(status, payload) {
+    if (status === 401) {
+      resetAllState();
+      if (authRequiredBox) authRequiredBox.hidden = false;
+      setError("Tu sesión expiró o no es válida (401).");
+      return;
+    }
+    if (status === 403) {
+      resetAllState();
+      if (forbiddenBox) forbiddenBox.hidden = false;
+      setError("Operación denegada por el servidor (403): se requiere rol administrador.");
+      return;
+    }
+    if (status === 404) {
+      setError(
+        payload?.message ||
+        "Endpoint o recurso no encontrado (404). Si los endpoints administrativos aún no están integrados en el servidor, esta operación permanecerá pendiente."
+      );
+      return;
+    }
+    if (status === 409) {
+      setError(payload?.message || "Conflicto de integridad o duplicado (409).");
+      return;
+    }
+    if (status === 413 || status === 415) {
+      setError(payload?.message || `Archivo o cuerpo no admitido (HTTP ${status}).`);
+      return;
+    }
+    if (status === 422) {
+      setError(payload?.message || "Los datos enviados no superaron la validación (422).", payload?.details || null);
+      return;
+    }
+    if (status === 503) {
+      setError("Servicio de identidad o base de datos temporalmente no disponible (503).");
+      return;
+    }
+    setError(payload?.message || `Error inesperado del servidor (HTTP ${status}).`);
+  }
+
+  async function loadCatalogs(afterMsg = "") {
+    if (!currentUser || !isAdmin) return;
+    abortInFlight();
+    const seq = opSeq;
+    const ctrl = new AbortController();
+    activeCtrl = ctrl;
+    setError("");
+    setStatus("Cargando catálogos desde el servidor…");
+
+    try {
+      const [rLoc, rInd, rFue] = await Promise.all([
+        apiFetchJson(`${apiBase}/localidades`, currentUser, ctrl.signal),
+        apiFetchJson(`${apiBase}/indicadores`, currentUser, ctrl.signal),
+        apiFetchJson(`${apiBase}/fuentes`, currentUser, ctrl.signal),
+      ]);
+      if (seq !== opSeq || ctrl.signal.aborted) return;
+
+      for (const r of [rLoc, rInd, rFue]) {
+        if (!r.ok) {
+          setStatus("");
+          handleApiError(r.status, r.payload);
+          return;
+        }
+      }
+
+      const localidades = Array.isArray(rLoc.payload?.localidades) ? rLoc.payload.localidades : [];
+      const indicadores = Array.isArray(rInd.payload?.indicadores) ? rInd.payload.indicadores : [];
+      const fuentes = Array.isArray(rFue.payload?.fuentes) ? rFue.payload.fuentes : [];
+
+      populateSelect(obsLocalidad, localidades, "clave_oficial", (l) => `${l.nombre} (${l.clave_oficial})`);
+      populateSelect(obsIndicador, indicadores, "clave", (i) => `${i.clave} — ${i.unidad}`);
+      populateSelect(obsFuente, fuentes, "codigo", (f) => `${f.codigo} — ${f.institucion}`);
+
+      renderLocalidadesTable(localidades);
+      renderIndicadoresTable(indicadores);
+      renderFuentesTable(fuentes);
+      setStatus(afterMsg);
+    } catch {
+      if (seq !== opSeq || ctrl.signal.aborted) return;
+      setStatus("");
+      setError("No se pudieron cargar los catálogos del servidor.");
+    } finally {
+      if (activeCtrl === ctrl) activeCtrl = null;
+    }
+  }
+
+  async function runAdminMutation({ url, method, body = null, formData = null, successMsg, reloadCatalogs = false }) {
+    if (!currentUser || !isAdmin) return;
+    hideConfirm();
+    abortInFlight();
+    const seq = opSeq;
+    const expectedUid = currentUid;
+    const ctrl = new AbortController();
+    activeCtrl = ctrl;
+
+    setError("");
+    setStatus("Enviando solicitud al servidor…");
+
+    try {
+      const res = formData
+        ? await apiUploadMultipart(url, currentUser, formData, ctrl.signal)
+        : await apiRequestJson(url, currentUser, { method, body, signal: ctrl.signal });
+
+      if (seq !== opSeq || ctrl.signal.aborted || !currentUser || currentUid !== expectedUid) return;
+
+      if (!res.ok) {
+        setStatus("");
+        handleApiError(res.status, res.payload);
+        return;
+      }
+
+      const finalMsg = typeof successMsg === "function" ? successMsg(res.payload) : successMsg;
+      if (reloadCatalogs) {
+        await loadCatalogs(finalMsg);
+      } else {
+        setStatus(finalMsg);
+      }
+    } catch {
+      if (seq !== opSeq || ctrl.signal.aborted) return;
+      setStatus("");
+      setError("Error de red al comunicarse con el servidor.");
+    } finally {
+      if (activeCtrl === ctrl) activeCtrl = null;
+    }
+  }
+
+  function buildObservacionPayload() {
+    const cvegeo = obsLocalidad?.value || "";
+    const indicador = obsIndicador?.value || "";
+    const periodo = Number.parseInt(obsPeriodo?.value || "", 10);
+    const estado = obsEstado?.value || "DISPONIBLE";
+    const fuente = obsFuente?.value || "";
+    const notaRaw = (obsNota?.value || "").trim();
+    const valorRaw = (obsValor?.value || "").trim();
+
+    if (!CVEGEO_RE.test(cvegeo) || !indicador || !fuente || !Number.isInteger(periodo)) {
+      setError("Completa localidad (CVEGEO), indicador, periodo y fuente antes de enviar.");
+      return null;
+    }
+
+    let valor = null;
+    if (estado === "DISPONIBLE") {
+      if (valorRaw === "" || !/^[0-9]+$/.test(valorRaw)) {
+        setError("El estado DISPONIBLE exige un valor entero no negativo (0 es válido).");
+        return null;
+      }
+      valor = Number.parseInt(valorRaw, 10);
+    } else if (valorRaw !== "") {
+      setError("Los estados no disponibles (SIN_DATO, RESERVADO, NO_APLICA) exigen valor vacío (null).");
+      return null;
+    }
+
+    return {
+      cvegeo,
+      indicador,
+      periodo,
+      body: {
+        clave_localidad: cvegeo,
+        indicador,
+        periodo,
+        valor,
+        estado,
+        fuente,
+        nota: notaRaw === "" ? null : notaRaw,
+      },
+    };
+  }
+
+  // Tabs accesibles
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.adminTab;
+      for (const t of tabs) {
+        const active = t.dataset.adminTab === target;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      }
+      for (const p of panels) {
+        p.hidden = p.dataset.adminPanel !== target;
+      }
+    });
+  }
+
+  if (confirmYes) {
+    confirmYes.addEventListener("click", () => {
+      const fn = pendingDeleteAction;
+      hideConfirm();
+      if (typeof fn === "function") fn();
+    });
+  }
+  if (confirmNo) {
+    confirmNo.addEventListener("click", hideConfirm);
+  }
+
+  // Formularios
+  if (obsForm) {
+    obsForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const built = buildObservacionPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/observaciones`,
+        method: "POST",
+        body: built.body,
+        successMsg: `Observación creada para ${built.cvegeo} (${built.indicador}, ${built.periodo}).`,
+      });
+    });
+  }
+
+  if (obsPatchBtn) {
+    obsPatchBtn.addEventListener("click", () => {
+      const built = buildObservacionPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/observaciones/${encodeURIComponent(built.cvegeo)}/${encodeURIComponent(built.indicador)}/${encodeURIComponent(String(built.periodo))}`,
+        method: "PATCH",
+        body: { valor: built.body.valor, estado: built.body.estado, fuente: built.body.fuente, nota: built.body.nota },
+        successMsg: `Observación actualizada para ${built.cvegeo} (${built.indicador}, ${built.periodo}).`,
+      });
+    });
+  }
+
+  if (obsDeleteBtn) {
+    obsDeleteBtn.addEventListener("click", () => {
+      const cvegeo = obsLocalidad?.value || "";
+      const indicador = obsIndicador?.value || "";
+      const periodo = Number.parseInt(obsPeriodo?.value || "", 10);
+      if (!CVEGEO_RE.test(cvegeo) || !indicador || !Number.isInteger(periodo)) {
+        setError("Selecciona localidad, indicador y periodo para eliminar una observación.");
+        return;
+      }
+      askConfirm(`¿Eliminar la observación ${indicador} (${periodo}) de la localidad ${cvegeo}?`, () => {
+        runAdminMutation({
+          url: `${apiBase}/admin/observaciones/${encodeURIComponent(cvegeo)}/${encodeURIComponent(indicador)}/${encodeURIComponent(String(periodo))}`,
+          method: "DELETE",
+          successMsg: `Observación eliminada (${cvegeo}, ${indicador}, ${periodo}).`,
+        });
+      });
+    });
+  }
+
+  if (csvForm) {
+    csvForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const file = csvArchivo?.files?.[0];
+      if (!file) {
+        setError("Selecciona un archivo CSV antes de importar.");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("archivo", file);
+      runAdminMutation({
+        url: `${apiBase}/admin/importaciones/observaciones`,
+        method: "POST",
+        formData: fd,
+        successMsg: (payload) => `Importación completada: ${payload?.insertadas ?? 0} observaciones insertadas.`,
+      });
+    });
+  }
+
+  function buildLocalidadPayload() {
+    const cvegeo = (locCvegeo?.value || "").trim();
+    const nombre = (locNombre?.value || "").trim();
+    const municipio = (locMunicipio?.value || "").trim();
+    const latRaw = (locLat?.value || "").trim();
+    const lonRaw = (locLon?.value || "").trim();
+    if (!CVEGEO_RE.test(cvegeo) || !nombre || !municipio) {
+      setError("Completa CVEGEO (9 dígitos), nombre y municipio.");
+      return null;
+    }
+    if ((latRaw === "") !== (lonRaw === "")) {
+      setError("Latitud y longitud deben proporcionarse juntas o ambas vacías.");
+      return null;
+    }
+    const latitud = latRaw === "" ? null : Number(latRaw);
+    const longitud = lonRaw === "" ? null : Number(lonRaw);
+    if ((latitud !== null && Number.isNaN(latitud)) || (longitud !== null && Number.isNaN(longitud))) {
+      setError("Las coordenadas deben ser números decimales válidos.");
+      return null;
+    }
+    return { cvegeo, body: { clave_oficial: cvegeo, nombre, municipio, latitud, longitud } };
+  }
+
+  if (locForm) {
+    locForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const built = buildLocalidadPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/localidades`,
+        method: "POST",
+        body: built.body,
+        successMsg: `Localidad ${built.cvegeo} creada.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  if (locPatchBtn) {
+    locPatchBtn.addEventListener("click", () => {
+      const built = buildLocalidadPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/localidades/${encodeURIComponent(built.cvegeo)}`,
+        method: "PATCH",
+        body: { nombre: built.body.nombre, municipio: built.body.municipio, latitud: built.body.latitud, longitud: built.body.longitud },
+        successMsg: `Localidad ${built.cvegeo} actualizada.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  async function verifyAdminSession(user) {
+    resetAllState();
+    currentUser = user;
+    currentUid = user.uid || user.email || "";
+
+    const seq = opSeq;
+    const ctrl = new AbortController();
+    activeCtrl = ctrl;
+
+    if (authRequiredBox) authRequiredBox.hidden = true;
+    if (forbiddenBox) forbiddenBox.hidden = true;
+    setError("");
+    setStatus("Verificando permisos de administrador en el servidor…");
+
+    try {
+      const { ok, status, payload } = await apiFetchJson(perfilUrl, user, ctrl.signal);
+      if (seq !== opSeq || ctrl.signal.aborted) return;
+
+      if (!ok) {
+        setStatus("");
+        handleApiError(status, payload);
+        return;
+      }
+
+      if (payload?.rol !== "administrador") {
+        setStatus("");
+        isAdmin = false;
+        if (forbiddenBox) forbiddenBox.hidden = false;
+        setControlsEnabled(false);
+        return;
+      }
+
+      isAdmin = true;
+      if (sessionBar) sessionBar.hidden = false;
+      if (sessionNombre) sessionNombre.textContent = payload.nombre || payload.correo || "Administrador";
+      if (sessionRol) sessionRol.textContent = payload.rol;
+      setControlsEnabled(true);
+      await loadCatalogs();
+    } catch {
+      if (seq !== opSeq || ctrl.signal.aborted) return;
+      setStatus("");
+      setError("No se pudo verificar el perfil de administrador con el servidor.");
+    } finally {
+      if (activeCtrl === ctrl) activeCtrl = null;
+    }
+  }
+
+  async function handleSignOut() {
+    resetAllState();
+    currentUser = null;
+    currentUid = null;
+    if (forbiddenBox) forbiddenBox.hidden = true;
+    if (authRequiredBox) authRequiredBox.hidden = false;
+    setError("");
+    setStatus("");
+    try {
+      if (authMod && authInstance) {
+        await authMod.signOut(authInstance);
+      }
+    } catch {
+      setError("Estado local limpiado, pero no se confirmó el cierre con el proveedor.");
+    }
+  }
+
+  if (signoutBtn) signoutBtn.addEventListener("click", handleSignOut);
+  if (signoutForbiddenBtn) signoutForbiddenBtn.addEventListener("click", handleSignOut);
+
+  setControlsEnabled(false);
+
+  if (firebaseConfig) {
+    setStatus("Inicializando sesión…");
+    (async () => {
+      try {
+        const session = await initFirebaseSession(firebaseConfig);
+        authInstance = session.auth;
+        authMod = session.authMod;
+
+        authMod.onAuthStateChanged(authInstance, (user) => {
+          if (!user) {
+            currentUser = null;
+            currentUid = null;
+            resetAllState();
+            if (forbiddenBox) forbiddenBox.hidden = true;
+            if (authRequiredBox) authRequiredBox.hidden = false;
+            setStatus("");
+            return;
+          }
+          verifyAdminSession(user);
+        });
+      } catch {
+        resetAllState();
+        setStatus("");
+        setError("No se pudo inicializar el proveedor de identidad.");
+      }
+    })();
+  }
+}

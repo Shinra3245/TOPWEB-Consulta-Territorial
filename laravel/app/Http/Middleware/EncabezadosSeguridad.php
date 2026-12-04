@@ -23,7 +23,7 @@ class EncabezadosSeguridad
         // - Resto de rutas: default-src 'self' puro.
         if ($request->is('consulta')) {
             $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self' https://tile.openstreetmap.org data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
-        } elseif ($request->is('acceso')) {
+        } elseif ($request->is('acceso') || $request->is('administracion')) {
             $csp = "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         } else {
             $csp = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";

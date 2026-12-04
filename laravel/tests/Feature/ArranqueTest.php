@@ -88,6 +88,7 @@ class ArranqueTest extends TestCase
         $this->assertSame([
             '/',
             'acceso',
+            'administracion',
             'api/v1/comparaciones',
             'api/v1/fichas/comparacion/pdf',
             'api/v1/fichas/localidades/{cvegeo}/pdf',

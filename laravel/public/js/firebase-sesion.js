@@ -190,3 +190,83 @@ export async function apiFetchPdf(url, user, signal) {
     blob: new Blob([buffer], { type: "application/pdf" }),
   };
 }
+
+export async function apiRequestJson(url, user, { method = "POST", body = null, signal = undefined } = {}) {
+  const idToken = await user.getIdToken();
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  const headers = {
+    Accept: "application/json",
+    Authorization: `Bearer ${idToken}`,
+  };
+  const init = {
+    method,
+    headers,
+    cache: "no-store",
+    credentials: "omit",
+    signal,
+  };
+
+  if (body !== null && method !== "GET" && method !== "DELETE") {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(url, init);
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  let payload = null;
+  if (response.status !== 204) {
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+  }
+
+  return {
+    ok: response.ok,
+    status: response.status,
+    payload,
+  };
+}
+
+export async function apiUploadMultipart(url, user, formData, signal) {
+  const idToken = await user.getIdToken();
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: formData,
+    cache: "no-store",
+    credentials: "omit",
+    signal,
+  });
+
+  if (signal && signal.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  return {
+    ok: response.ok,
+    status: response.status,
+    payload,
+  };
+}
