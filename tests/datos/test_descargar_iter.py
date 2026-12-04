@@ -6,6 +6,7 @@ import io
 import json
 import sys
 import tempfile
+import urllib.error
 import unittest
 import warnings
 import zipfile
@@ -220,9 +221,10 @@ class DescargarIterTests(unittest.TestCase):
             return "fixture validators OK"
 
         destination = Path(self.temp.name) / "iter-lote"
+        response_url = command.URL_OFICIAL + "?token=secreto-temporal#fragmento"
         result = command.preparar_lote(
             destination,
-            opener=lambda *_args, **_kwargs: FakeResponse(archive),
+            opener=lambda *_args, **_kwargs: FakeResponse(archive, url=response_url),
             expected_sha256=hashlib.sha256(archive).hexdigest(),
             validator=validator,
             catalogo=catalog_path,
@@ -240,6 +242,33 @@ class DescargarIterTests(unittest.TestCase):
         self.assertEqual("copied_from_versioned_t02", manifest["outputs"][0]["origin"])
         self.assertEqual("derived_from_iter_zip", manifest["outputs"][1]["origin"])
         self.assertIsInstance(manifest["git_dirty"], bool)
+        self.assertEqual(command.URL_OFICIAL, manifest["official_url"])
+        self.assertNotIn("secreto-temporal", json.dumps(manifest))
+
+    def test_download_error_does_not_expose_query_parameters(self):
+        secret_url = "https://www.inegi.org.mx/datos.zip?token=secreto-temporal"
+
+        def failing_opener(*_args, **_kwargs):
+            raise urllib.error.URLError(secret_url)
+
+        with self.assertRaises(command.LoteInvalido) as caught:
+            command.descargar(failing_opener)
+        self.assertNotIn("secreto-temporal", str(caught.exception))
+
+    def test_atomic_publish_never_replaces_destination_that_appeared(self):
+        source = Path(self.temp.name) / "stage"
+        destination = Path(self.temp.name) / "iter-lote"
+        source.mkdir()
+        (source / "new.txt").write_text("nuevo", encoding="utf-8")
+        destination.mkdir()
+        marker = destination / "keep.txt"
+        marker.write_text("conservar", encoding="utf-8")
+
+        with self.assertRaisesRegex(command.LoteInvalido, "no se sobrescribe"):
+            command._publicar_directorio_sin_reemplazo(source, destination)
+
+        self.assertTrue(source.is_dir())
+        self.assertEqual("conservar", marker.read_text(encoding="utf-8"))
 
     def test_validator_failure_leaves_no_partial_output(self):
         archive = zip_fixture()

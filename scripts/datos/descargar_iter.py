@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import ctypes
+import errno
 import hashlib
 import io
 import json
@@ -105,7 +107,10 @@ def descargar(opener: Callable | None = None) -> tuple[bytes, str, str]:
                 raise LoteInvalido(f"Tipo de contenido inesperado: {media_type or 'ausente'}.")
             return _leer_respuesta(response), final_url, media_type
     except (urllib.error.URLError, TimeoutError, OSError) as error:
-        raise LoteInvalido(f"No se pudo descargar ITER desde INEGI: {error}.") from error
+        # Las excepciones de urllib pueden incluir la URL completa, con query temporal.
+        raise LoteInvalido(
+            f"No se pudo completar la descarga desde INEGI ({type(error).__name__})."
+        ) from error
 
 
 def _leer_respuesta(response) -> bytes:
@@ -250,7 +255,7 @@ def preparar_lote(
         raise LoteInvalido("La carpeta padre del destino debe existir.")
     destino = requested_path.parent.resolve() / requested_path.name
 
-    data, final_url, media_type = descargar(opener)
+    data, _, media_type = descargar(opener)
     zip_info = validar_zip(data, expected_sha256)
     stage = Path(tempfile.mkdtemp(prefix=f".{destino.name}.partial-", dir=destino.parent))
     try:
@@ -270,7 +275,7 @@ def preparar_lote(
             raise LoteInvalido("El lote no contiene las 60 observaciones y las 20 localidades esperadas.")
 
         manifest = _crear_manifiesto(
-            zip_info, final_url, media_type, data, catalog_copy, coords_generated,
+            zip_info, media_type, data, catalog_copy, coords_generated,
             observations, locality_count, coordinate_count,
         )
         (stage / "manifest.json").write_text(
@@ -278,7 +283,7 @@ def preparar_lote(
         )
         if destino.exists() or destino.is_symlink():
             raise LoteInvalido(f"El destino apareció durante el proceso; no se sobrescribe: {destino}.")
-        os.rename(stage, destino)
+        _publicar_directorio_sin_reemplazo(stage, destino)
     except Exception:
         shutil.rmtree(stage, ignore_errors=True)
         raise
@@ -286,14 +291,14 @@ def preparar_lote(
 
 
 def _crear_manifiesto(
-    zip_info: dict[str, str], final_url: str, media_type: str, archive: bytes,
+    zip_info: dict[str, str], media_type: str, archive: bytes,
     catalogo: Path, coordenadas: Path, observations: int, localities: int, coordinates: int,
 ) -> dict:
     revision, git_dirty = _estado_git()
     return {
         "source_id": "INEGI_CENSO_2020",
         "publisher": "Instituto Nacional de Estadística y Geografía (INEGI)",
-        "official_url": final_url,
+        "official_url": URL_OFICIAL,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "source_file": f"source/{ARCHIVO_ZIP}",
         "media_type": media_type,
@@ -341,6 +346,30 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _publicar_directorio_sin_reemplazo(origen: Path, destino: Path) -> None:
+    """Publica el lote atómicamente en Linux y nunca reemplaza una ruta existente."""
+    if not sys.platform.startswith("linux"):
+        raise LoteInvalido("La publicación atómica sin sobrescritura requiere Linux.")
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    renameat2 = getattr(libc, "renameat2", None)
+    if renameat2 is None:
+        raise LoteInvalido("El sistema no ofrece publicación atómica sin sobrescritura.")
+    renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    renameat2.restype = ctypes.c_int
+
+    # AT_FDCWD y RENAME_NOREPLACE: el kernel comprueba el destino en la misma
+    # operación que renombra, cerrando la carrera entre exists() y rename().
+    resultado = renameat2(-100, os.fsencode(origen), -100, os.fsencode(destino), 1)
+    if resultado == 0:
+        return
+
+    codigo = ctypes.get_errno()
+    if codigo == errno.EEXIST:
+        raise LoteInvalido("El destino apareció durante el proceso; no se sobrescribe.")
+    raise OSError(codigo, os.strerror(codigo), str(destino))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destino", type=Path, help="carpeta nueva para ZIP, CSV validados y manifest.json")
@@ -352,7 +381,7 @@ def main() -> int:
         return 1
     manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
     print(f"Lote validado: {target}")
-    print(f"Fuente: {manifest['official_url']}")
+    print(f"Fuente oficial: {manifest['official_url']}")
     print(f"SHA-256 ITER: {manifest['source_sha256']}")
     print(f"Observaciones/localidades/coordenadas: {manifest['outputs'][0]['rows']}/{manifest['locality_count']}/{manifest['outputs'][1]['rows']}")
     print("Validadores ITER y diccionario: OK; sin importación a base de datos.")
