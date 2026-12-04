@@ -61,6 +61,10 @@ services:
       DB_PORT: 5432
       DB_DATABASE: consulta_pruebas
       DB_USERNAME: pruebas
+      TOPWEB_DATASET_DIR: /datos-t02
+    volumes:
+      - ../docs/semana-1:/datos-t02:ro            # dataset T02 versionado, solo lectura
+      - ../backend/app/services:/backend/app/services:ro   # referencia para comparar metadatos con el cargador previo
     depends_on:
       db-pruebas: {condition: service_healthy}
 
