@@ -5,6 +5,7 @@
    - Limpia todos los datos, marcadores de mapa y DOM al salir o cambiar de cuenta. */
 
 import {
+  syncHeaderSession,
   apiFetchJson,
   apiFetchPdf,
   initFirebaseSession,
@@ -190,7 +191,7 @@ if (root) {
     if (markersLayer) markersLayer.clearLayers();
   }
 
-  function renderMapMarkers(localidades) {
+  function renderMapMarkers(localidades, focusCvegeo = "") {
     ensureMap();
     clearMapMarkers();
     if (!leafletMap || !markersLayer) return;
@@ -211,7 +212,8 @@ if (root) {
       });
       const tipNode = document.createElement("span");
       tipNode.textContent = `${loc.nombre} · ${loc.clave_oficial}`;
-      marker.bindTooltip(tipNode, { direction: "top" });
+      // La localidad A conserva su etiqueta visible aunque el puntero salga del punto.
+      marker.bindTooltip(tipNode, { direction: "top", permanent: isA });
       marker.on("click", () => {
         selectLocality(loc.clave_oficial);
       });
@@ -226,8 +228,14 @@ if (root) {
       mapCountEl.textContent = `${localidades.length} localidades en lista · ${withCoords} con coordenadas válidas`;
     }
 
-    if (bounds.length > 0) {
-      leafletMap.invalidateSize();
+    if (bounds.length === 0) return;
+    leafletMap.invalidateSize();
+    const focusMarker = focusCvegeo ? markerByCvegeo.get(focusCvegeo) : null;
+    if (focusMarker) {
+      // Centrar la localidad elegida sin alejar más de lo necesario.
+      leafletMap.setView(focusMarker.getLatLng(), Math.max(leafletMap.getZoom(), 13));
+      focusMarker.bringToFront();
+    } else {
       leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
     }
   }
@@ -779,7 +787,7 @@ if (root) {
           )
         : allLocalidades
     );
-    renderMapMarkers(allLocalidades);
+    renderMapMarkers(allLocalidades, cvegeo);
     loadDetail(cvegeo);
   }
 
@@ -873,6 +881,7 @@ if (root) {
     selectorA.addEventListener("change", () => {
       cancelPdfDownload();
       selectedA = selectorA.value || null;
+      setError("");
       populateCompareSelectors(allLocalidades);
       syncPdfButtons();
     });
@@ -881,6 +890,7 @@ if (root) {
     selectorB.addEventListener("change", () => {
       cancelPdfDownload();
       selectedB = selectorB.value || null;
+      setError("");
       populateCompareSelectors(allLocalidades);
       syncPdfButtons();
     });
@@ -906,6 +916,7 @@ if (root) {
         authMod = session.authMod;
 
         authMod.onAuthStateChanged(authInstance, (user) => {
+          syncHeaderSession(Boolean(user));
           if (!user) {
             currentUser = null;
             currentUid = null;

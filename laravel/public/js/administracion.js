@@ -5,6 +5,7 @@
    - Renderizado estricto vía textContent (cero innerHTML, anti-XSS). */
 
 import {
+  syncHeaderSession,
   apiFetchJson,
   apiRequestJson,
   apiUploadMultipart,
@@ -825,6 +826,7 @@ if (root) {
         authMod = session.authMod;
 
         authMod.onAuthStateChanged(authInstance, (user) => {
+          syncHeaderSession(Boolean(user));
           if (!user) {
             currentUser = null;
             currentUid = null;

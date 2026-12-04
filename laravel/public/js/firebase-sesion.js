@@ -286,3 +286,14 @@ export async function apiUploadMultipart(url, user, formData, signal) {
     payload,
   };
 }
+
+/**
+ * La cabecera se renderiza en servidor sin conocer la sesión (vive en el
+ * navegador). Ocultar "Iniciar sesión" mientras hay usuario evita mostrar un
+ * estado contradictorio; el cierre de sesión sigue en el panel de la vista.
+ */
+export function syncHeaderSession(active) {
+  for (const link of document.querySelectorAll(".header-signin")) {
+    link.hidden = Boolean(active);
+  }
+}
