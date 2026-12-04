@@ -1,6 +1,6 @@
 # Informe M2: Experimento reproducible y validación (inundación histórica 2014)
 
-> **Revisión independiente:** Las cifras y hashes siguientes son los reportados por el autor original; el cruce y las métricas aún no han sido reproducidos en esta revisión. Se descargó el ZIP ITER oficial y su SHA-256 coincide con la tabla; no se comprobó el ZIP CLEU ni el CSV cruzado. Falta el código de construcción del CSV y la revisión A1 de fuentes y condiciones de uso. No se han validado conclusiones con datos oficiales.
+> **Revisión independiente:** El 4 de diciembre de 2026 (UTC) se descargó CLEU desde SCITEL e ITER desde INEGI, se generó un cruce reproducible y se reprodujeron los conteos y las matrices de este informe. El CSV generado tiene un SHA distinto del reportado originalmente; no se dispone del CSV original para comparar sus bytes. La revisión humana A1 de pertinencia, continuidad de claves y condiciones de uso sigue pendiente.
 
 - **Alcance:** Ampliación experimental de investigación ML (fuera de los requisitos obligatorios de la primera versión de la propuesta académica).
 - **Responsable:** Jesús Elguera Tovar
@@ -13,27 +13,41 @@
 
 ## 1. Fuentes oficiales y trazabilidad
 
-Los archivos oficiales se descargaron localmente desde INEGI (política de Datos Abiertos / Libre Uso citando la fuente) y **no se versionan en este repositorio**:
+Los archivos oficiales se consultaron sin incluirlos en el repositorio:
 
-| Fuente oficial | URL oficial | Archivo ZIP local | Tamaño (bytes) | SHA-256 | Cobertura / rol |
-|---|---|---|---:|---|---|
-| INEGI — Características de las Localidades y del Entorno Urbano 2014 (CLEU 2014) | https://www.inegi.org.mx/programas/cleu/2014/#microdatos | `localidades_11_csv.zip` (`resloc_11csv14.csv`) | 752 516 | `100893cc29d1c01a6132c0ef9eed2559a07dffd2fa59d4302ac4e3466ed69e88` | Etiqueta histórica `INUNDACION` (`Con daño` → `1`, `Sin daño` → `0`) y `ALTITUD` para Guanajuato (entidad `11`). |
-| INEGI — Censo de Población y Vivienda 2020 (ITER Guanajuato) | https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip | `iter_11_cpv2020_csv.zip` (`conjunto_de_datos_iter_11CSV20.csv`) | 1 946 527 | `d8e060db9a11d7cdf78a761bfd7732c8b7643d592b0a885919baef7a7de2179c` | Variables `ALTITUD`, `POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC` por localidad (`CVEGEO` de 9 dígitos). |
+| Fuente | Recurso y miembro | SHA-256 verificado | Rol |
+|---|---|---|---|
+| INEGI CLEU 2014, [SCITEL evento 8](https://www.inegi.org.mx/app/scitel/Default?ev=8) | [CSV Guanajuato](https://www.inegi.org.mx/contenidos/programas/ccpv/iter/zip/resloc2014/resloc_11csv14.csv), 11 683 422 bytes, codificación Windows-1252 | `24fcec7b2491de21b388114135a0cc2d0648f1fb9d54462f848f9b3be0684eb1` | Etiqueta `INUNDACION` |
+| INEGI ITER 2020 | [ZIP Guanajuato](https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/iter/iter_11_cpv2020_csv.zip), miembro `iter_11_cpv2020/conjunto_de_datos/conjunto_de_datos_iter_11CSV20.csv`, UTF-8 con o sin BOM | `d8e060db9a11d7cdf78a761bfd7732c8b7643d592b0a885919baef7a7de2179c` | Altitud y tres conteos |
 
-- **Cruce realizado:** unión exacta por `CVEGEO` (9 dígitos) filtrando Celaya (`11007`) e Irapuato (`11017`), excluyendo totales municipales (`LOC = 0000`) y localidades no especificadas (`9998`, `9999`).
-- **SHA-256 del CSV cruzado (`celaya_irapuato_real.csv`):** `6cdee8bed34ad9c7fce86d869dd2ec6af6681ab525f49952f3c335f567f8977d`.
-- **Observaciones resultantes:** **610 localidades etiquetadas** (`0` sin dato en el cruce): **36 con daño (`5.9 %`)** —18 en Celaya y 18 en Irapuato— y **574 sin daño** —210 en Celaya y 364 en Irapuato—. Coincide exactamente con los conteos reportados en [AUDITORIA-ML-M1.md](AUDITORIA-ML-M1.md).
+El SHA-256 del miembro CSV ITER extraído es `083193a3b0b680fbfc596ee2b86a5e1225d39bb5e864dd9dc0c93e8fd9d60342`.
+
+El ZIP CLEU `localidades_11_csv.zip`, su supuesto miembro y hash `100893cc29d1c01a6132c0ef9eed2559a07dffd2fa59d4302ac4e3466ed69e88` fueron reportados originalmente por Jesús, pero no se encontró ese ZIP en SCITEL ni se verificó su hash. El recurso directo oficial sí fue comprobado; no se afirma que ambos archivos sean idénticos.
+
+Según el [descriptor oficial CLEU](https://www.inegi.org.mx/contenidos/programas/cleu/2014/doc/fd_resloc_2014.pdf), `INUNDACION` refiere afectaciones en la localidad por lluvias o desbordamiento de ríos en los últimos cuatro años; es información histórica declarada, no riesgo futuro ni afectación predial. El archivo observado contiene `Con daño` y `Sin daño`; se transforman respectivamente a `1` y `0`, el vacío queda vacío y cualquier otro valor se rechaza. El universo CLEU de localidades no representa todas las localidades de ITER: ver [cobertura y diseño del INEGI](https://www.inegi.org.mx/programas/cleu/2014/).
+
+**Cruce verificado:** se concatenan las columnas oficiales de entidad (2), municipio (3) y localidad (4), conservando ceros; en CLEU además se contrasta con `CVEGEO`. Se filtran Celaya `11007` e Irapuato `11017`, se excluyen `0000`, `9998`, `9999`, se rechazan duplicados y se aplica intersección exacta. La igualdad de clave no demuestra continuidad territorial 2014–2020. Valores `*`, `N/D` o vacío de ITER se normalizan a vacío; números enteros no negativos y cero se conservan, el resto se rechaza. Las cuatro variables, **incluida altitud**, proceden de ITER 2020; en 25 coincidencias la altitud CLEU difiere de ITER, por lo que no son intercambiables.
+
+| Contabilidad | CLEU | ITER |
+|---|---:|---:|
+| Filas totales | 9091 | 8945 |
+| Fuera de municipios | 8328 | 8184 |
+| Totales o localidades no especificadas excluidas | 0 | 6 |
+| Localidades seleccionadas | 763 | 755 |
+| Sin contraparte | 153 | 145 |
+
+El cruce contiene 610 filas: Celaya 18 positivas y 210 negativas; Irapuato 18 positivas y 364 negativas; sin etiquetas vacías. Hay 232 valores suprimidos en cada variable de vivienda, y ninguno faltante en las otras dos columnas del cruce. El CSV reproducido ordenado por clave, UTF-8 y salto LF tiene SHA-256 `fcbcfcf4d1e394e03f1df3b9af489d79b10be890bd1dfda85dcc21891ddfe5e8`; difiere del hash original `6cdee8bed34ad9c7fce86d869dd2ec6af6681ab525f49952f3c335f567f8977d`, cuyas diferencias no se pueden atribuir sin el archivo original.
 
 ---
 
-## 2. Metodología sin fuga de información
+## 2. Partición y preprocesamiento por municipio
 
 Para corregir la fuga de información detectada en ATLAS (`agreeing_features` sobre ambos municipios en [AUDITORIA-ML-M1.md](AUDITORIA-ML-M1.md)):
 
 1. **Partición espacial por grupos (leave-one-municipality-out):** se entrena exclusivamente en un municipio (p. ej. Irapuato, `n = 382`) y se evalúa en el otro (Celaya, `n = 228`), y viceversa.
 2. **Preprocesamiento encapsulado en `train`:** descarte de variables sin varianza, imputación por mediana de faltantes numéricos (vacíos en el CSV preparado; los códigos oficiales deben transformarse explícitamente antes) y estandarización (`z-score`) se calculan **únicamente sobre `train`** en cada fold. Nunca se imputan etiquetas objetivo.
 3. **Línea base:** clasificador de clase mayoritaria observado en `train` (predice siempre `0`, sin daño).
-4. **Modelo evaluado:** regresión logística con regularización L2 (`l2 = 1.0`) y pesos inversamente proporcionales a la frecuencia de clase (`n / (2 * pos)` y `n / (2 * neg)`). No se añadieron modelos más complejos porque las variables disponibles no muestran señal separable sin fuga.
+4. **Modelo evaluado:** regresión logística con regularización L2 (`l2 = 1.0`) y pesos inversamente proporcionales a la frecuencia de clase (`n / (2 * pos)` y `n / (2 * neg)`). No se añadieron modelos más complejos porque las variables disponibles no justifican añadir complejidad con esta evaluación.
 
 ---
 
@@ -51,32 +65,29 @@ Variables evaluadas: `altitud_m`, `pobtot`, `vivpar_hab`, `vph_c_elec`.
 ### Lectura de falsos positivos y falsos negativos
 
 - **En Celaya:** el modelo entrenado en Irapuato falla en detectar cualquiera de los 18 casos con daño (`FN = 18`, `TP = 0`) y además marca 4 localidades sin daño (`FP = 4`). No aporta ninguna mejora sobre el baseline.
-- **En Irapuato:** el modelo entrenado en Celaya detecta 14 de 18 casos con daño (`TP = 14`, `FN = 4`), pero a costa de **270 falsos positivos** sobre 364 localidades sin daño (precisión de `4.93 %`, prácticamente equivalente a alertar a más del 74 % del municipio).
+- **En Irapuato:** el modelo entrenado en Celaya detecta 14 de 18 casos con daño (`TP = 14`, `FN = 4`), pero a costa de **270 falsos positivos** sobre 364 localidades sin daño (precisión de `4.93 %`, 270/364 = 74.18 % de los negativos observados; se marcaron 284/382 = 74.35 % de las localidades evaluadas de ese municipio).
 
 ---
 
 ## 4. Limitaciones y conclusión
 
-1. **Desfase temporal:** las variables censales usadas (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`) corresponden a ITER **2020**, mientras que la etiqueta de CLEU **2014** reporta daños ocurridos entre **2010 y 2014**.
+1. **Desfase temporal:** las variables censales usadas (`POBTOT`, `VIVPAR_HAB`, `VPH_C_ELEC`) corresponden a ITER **2020**, mientras que la etiqueta de CLEU **2014** se refiere a los **cuatro años previos** al levantamiento de 2014.
 2. **Ausencia de variables físicas validadas:** sin capas hidrográficas y topográficas oficiales validadas (pendiente/CEM, distancia a cauces/canales con geometría y CRS verificados), las variables censales y la altitud puntual no separan el fenómeno de inundación entre municipios.
 3. **Desbalance severo:** solo existen 36 casos positivos en ambos municipios (18 por municipio).
-4. **Conclusión operativa:** el módulo queda clasificado como **`experimental_no_apto_para_decisiones`**. No debe conectarse a la interfaz pública ni presentarse como riesgo actual, susceptibilidad o dictamen de construcción. El sistema académico de Consulta Territorial funciona por completo sin este módulo.
+4. **Conclusión operativa:** el módulo queda clasificado como **`experimental_no_apto_para_decisiones`**. No debe conectarse a la interfaz pública ni presentarse como riesgo actual, susceptibilidad o dictamen de construcción. La primera versión académica no requiere este módulo.
 
 ---
 
 ## 5. Comando de reproducción
 
-Con un CSV local validado que siga el contrato de [AUDITORIA-ML-M1.md](AUDITORIA-ML-M1.md) (sin dependencias externas, Python ≥ 3.11):
+Se requieren Python ≥ 3.11 y los dos recursos descargados arriba, fuera del repositorio. La salida se crea exclusivamente: un archivo existente, un enlace simbólico existente o la entrada no se sobrescriben.
 
 ```bash
-python3 ml/experimento_inundacion.py \
-  --csv /ruta/local/celaya_irapuato_real.csv \
-  --col-municipio cve_mun \
-  --col-objetivo riesgo_inundacion_2014 \
-  --features altitud_m pobtot vivpar_hab vph_c_elec \
-  --salida informe_m2.json
+python3 ml/cruce_cleu_iter.py --cleu /ruta/resloc_11csv14.csv --iter /ruta/iter_11_cpv2020_csv.zip --salida /ruta/cruce.csv
+python3 ml/experimento_inundacion.py --csv /ruta/cruce.csv --features altitud_m pobtot vivpar_hab vph_c_elec --salida /ruta/informe.json
+python3 -m unittest discover -s tests/ml -v
 ```
 
-La evaluación es retrospectiva: ITER 2020 ocurre después del periodo de la etiqueta y no permite predicción prospectiva de 2014. La coincidencia de claves entre periodos no demuestra por sí sola continuidad territorial; A1 debe revisar cobertura, definición de la etiqueta, procedencia y condiciones de uso antes de aceptar el cruce. La salida usa creación exclusiva y rechaza una ruta existente, incluida la entrada.
+El primer comando imprime las contabilidades y hashes en JSON. La imputación, selección de variables y escalado se ajustan exclusivamente con los datos de entrenamiento de cada municipio; el clasificador mayoritario también se ajusta solo con train. Las métricas sin denominador se expresan como cero por convención, no indican que exista precisión medible. La regresión rechaza un sistema singular o no convergente; no se verificó independientemente con otra biblioteca de optimización. Las pruebas usan fixtures, mientras que las cifras de la tabla se ejecutaron con los archivos oficiales cuyos hashes se indican arriba.
 
-Los [términos generales de INEGI](https://www.inegi.org.mx/inegi/terminos.html) permiten adaptar información con atribución y conservación de metadatos, y prohíben aparentar respaldo oficial; A1 debe verificar su aplicación a los archivos concretos. El [INEGI describe el levantamiento CLEU en 2014](https://www.inegi.org.mx/programas/cleu/2014/). No se localizó en esta revisión el enlace directo al ZIP CLEU mencionado por el autor; no se descargó ni se comprobó su hash.
+La evaluación es retrospectiva: ITER 2020 ocurre después del periodo de la etiqueta y no permite predicción prospectiva de 2014. Los [términos generales de INEGI](https://www.inegi.org.mx/inegi/terminos.html) permiten adaptar información con atribución y conservación de metadatos, y prohíben aparentar respaldo oficial; A1 debe revisar su aplicación y la pertinencia de los archivos y del cruce. El experimento es una ampliación adicional, no requisito docente ni funcionalidad Laravel.

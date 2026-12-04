@@ -6,7 +6,7 @@ publica predicciones y no convierte scores en probabilidad real de riesgo.
 
 Principios metodológicos (derivados de docs/ml/AUDITORIA-ML-M1.md):
 1. Partición estricta por municipio (leave-one-municipality-out).
-2. Cero fuga de información: selección de variables, imputación de features
+2. Selección de variables, imputación de features
    (mediana) y estandarización se ajustan EXCLUSIVAMENTE sobre el conjunto de
    entrenamiento de cada partición.
 3. Nunca se imputan etiquetas objetivo faltantes (solo se usan filas con 0 o 1).
@@ -185,7 +185,7 @@ def _resolver_sistema(matriz: list[list[float]], vector: list[float]) -> list[fl
         aug[col], aug[pivote] = aug[pivote], aug[col]
         divisor = aug[col][col]
         if abs(divisor) < 1e-12:
-            divisor = 1e-12
+            raise ValueError("Sistema singular en regresión logística")
         for j in range(col, n + 1):
             aug[col][j] /= divisor
         for r in range(n):
@@ -229,11 +229,13 @@ def _entrenar_logistica_l2(
         paso = _resolver_sistema(hess, grad)
         beta = [b - delta for b, delta in zip(beta, paso)]
         if max(abs(delta) for delta in paso) < 1e-9:
-            break
-    return beta
+            return beta
+    raise ValueError("Regresión logística no convergió")
 
 
 def _metricas_binarias(y_real: list[int], y_pred: list[int]) -> dict[str, Any]:
+    if len(y_real) != len(y_pred) or any(v not in (0, 1) for v in [*y_real, *y_pred]):
+        raise ValueError("Etiquetas y predicciones binarias deben tener igual longitud")
     tp = sum(1 for r, p in zip(y_real, y_pred) if r == 1 and p == 1)
     fp = sum(1 for r, p in zip(y_real, y_pred) if r == 0 and p == 1)
     tn = sum(1 for r, p in zip(y_real, y_pred) if r == 0 and p == 0)
@@ -329,7 +331,7 @@ def ejecutar_experimento(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Ejecuta validación leave-one-municipality-out sin fuga de información (M2)."
+        description="Ejecuta validación leave-one-municipality-out por municipio (M2)."
     )
     parser.add_argument("--csv", required=True, type=Path, help="Ruta al CSV real validado (UTF-8).")
     parser.add_argument("--col-municipio", default="cve_mun", help="Columna de municipio.")
