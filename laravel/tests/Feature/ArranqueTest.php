@@ -89,6 +89,8 @@ class ArranqueTest extends TestCase
             '/',
             'acceso',
             'api/v1/comparaciones',
+            'api/v1/fichas/comparacion/pdf',
+            'api/v1/fichas/localidades/{cvegeo}/pdf',
             'api/v1/fuentes',
             'api/v1/indicadores',
             'api/v1/localidades',

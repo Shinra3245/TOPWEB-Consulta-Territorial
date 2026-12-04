@@ -51,21 +51,33 @@ final class ConsultaController extends Controller
 
     public function detalle(Request $request, string $cvegeo): JsonResponse
     {
+        return response()->json($this->datosDetalle($request, $cvegeo));
+    }
+
+    public function comparacion(Request $request): JsonResponse
+    {
+        return response()->json($this->datosComparacion($request));
+    }
+
+    /** Datos del detalle (también los usa la ficha PDF): mismas validaciones y errores que la lectura. */
+    public function datosDetalle(Request $request, string $cvegeo): array
+    {
         $p = $this->validar(['cvegeo' => $cvegeo] + $request->query(), ['cvegeo' => self::CVEGEO, 'periodo' => self::PERIODO]);
         $periodo = (int) $p['periodo'];
         $loc = $this->localidad($cvegeo);
         $this->periodoExiste($periodo);
         $obs = $this->observaciones($loc, $periodo);
 
-        return response()->json([
+        return [
             'periodo' => $periodo,
             'localidad' => P::localidad($loc),
             'observaciones' => $obs->map(P::observacion(...))->values()->all(),
             'fuentes' => $this->fuentesCitadas($obs),
-        ]);
+        ];
     }
 
-    public function comparacion(Request $request): JsonResponse
+    /** Datos de la comparación (también los usa la ficha PDF comparativa). */
+    public function datosComparacion(Request $request): array
     {
         $p = $this->validar($request->query(), ['localidad_a' => self::CVEGEO, 'localidad_b' => self::CVEGEO, 'periodo' => self::PERIODO]);
         if ($p['localidad_a'] === $p['localidad_b']) {
@@ -84,13 +96,13 @@ final class ConsultaController extends Controller
             'b' => isset($obsB[$i->id]) ? P::observacion($obsB[$i->id]) : null,
         ])->all();
 
-        return response()->json([
+        return [
             'periodo' => $periodo,
             'localidad_a' => P::localidad($a),
             'localidad_b' => P::localidad($b),
             'indicadores' => $indicadores,
             'fuentes' => $this->fuentesCitadas($obsA->values()->concat($obsB->values())),
-        ]);
+        ];
     }
 
     private function validar(array $datos, array $reglas): array

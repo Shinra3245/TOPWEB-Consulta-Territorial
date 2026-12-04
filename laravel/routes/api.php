@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ConsultaController;
+use App\Http\Controllers\Api\FichasController;
 use App\Http\Controllers\PerfilController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,6 @@ Route::middleware(['firebase', 'rol:consulta,administrador'])->group(function ()
     Route::get('/fuentes', [ConsultaController::class, 'fuentes']);
     Route::get('/indicadores', [ConsultaController::class, 'indicadores']);
     Route::get('/comparaciones', [ConsultaController::class, 'comparacion']);
+    Route::get('/fichas/localidades/{cvegeo}/pdf', [FichasController::class, 'localidad']);
+    Route::get('/fichas/comparacion/pdf', [FichasController::class, 'comparacion']);
 });

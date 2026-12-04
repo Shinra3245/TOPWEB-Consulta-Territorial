@@ -15,6 +15,7 @@ Base técnica del proyecto conforme a la propuesta académica entregada (Laravel
 | Middleware `firebase` y `rol:…` (verificación de ID token y rol desde PostgreSQL) — ver [docs/AUTENTICACION.md](docs/AUTENTICACION.md) | Probado solo con tokens simulados; aún no protege rutas productivas |
 | Comando `php artisan datos:cargar-t02` (carga explícita, validada, idempotente y transaccional del dataset T02) — ver [docs/CARGA-T02.md](docs/CARGA-T02.md) | Probado en PostgreSQL desechable; no ejecutado en bases reales |
 | API de lectura `/api/v1` (localidades, detalle, fuentes, indicadores, comparación) con Firebase/rol — ver [docs/API-LECTURA.md](docs/API-LECTURA.md) | Probada en PostgreSQL desechable con tokens simulados |
+| Fichas PDF individual y comparativa (`/api/v1/fichas/...`) — ver [docs/FICHAS-PDF.md](docs/FICHAS-PDF.md) | Probadas con PDF reales en PostgreSQL desechable y tokens simulados |
 | Imagen Docker PHP 8.4 + Apache + `pdo_pgsql`, usuario sin privilegios | Construida y verificada localmente |
 
 ## Qué NO incluye (fases futuras, no terminadas)
