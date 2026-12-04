@@ -1,8 +1,10 @@
 # Informe M2: Experimento reproducible y validación (inundación histórica 2014)
 
+> **Revisión independiente:** Las cifras y hashes siguientes son los reportados por el autor original; el cruce y las métricas aún no han sido reproducidos en esta revisión. Se descargó el ZIP ITER oficial y su SHA-256 coincide con la tabla; no se comprobó el ZIP CLEU ni el CSV cruzado. Falta el código de construcción del CSV y la revisión A1 de fuentes y condiciones de uso. No se han validado conclusiones con datos oficiales.
+
 - **Alcance:** Ampliación experimental de investigación ML (fuera de los requisitos obligatorios de la primera versión de la propuesta académica).
 - **Responsable:** Jesús Elguera Tovar
-- **Versión del código:** `m2-historical-flood-v1-noleak` ([ml/experimento_inundacion.py](../../ml/experimento_inundacion.py))
+- **Versión del código:** `m2-historical-flood-v1-noleak (versión original, modificada en revisión)` ([ml/experimento_inundacion.py](../../ml/experimento_inundacion.py))
 - **Fecha de ejecución (UTC):** `2026-12-03T23:33:44+00:00`
 - **Semilla aleatoria:** No aplica (el algoritmo de regresión logística L2 por Newton-Raphson y la partición determinista por municipio no usan aleatoriedad).
 - **Veredicto:** **`experimental_no_apto_para_decisiones`** — El módulo no mejora de forma útil la línea base y no debe integrarse en decisiones ni publicarse como riesgo actual.
@@ -29,7 +31,7 @@ Los archivos oficiales se descargaron localmente desde INEGI (política de Datos
 Para corregir la fuga de información detectada en ATLAS (`agreeing_features` sobre ambos municipios en [AUDITORIA-ML-M1.md](AUDITORIA-ML-M1.md)):
 
 1. **Partición espacial por grupos (leave-one-municipality-out):** se entrena exclusivamente en un municipio (p. ej. Irapuato, `n = 382`) y se evalúa en el otro (Celaya, `n = 228`), y viceversa.
-2. **Preprocesamiento encapsulado en `train`:** descarte de variables sin varianza, imputación por mediana de faltantes numéricos (`*` o vacíos en ITER) y estandarización (`z-score`) se calculan **únicamente sobre `train`** en cada fold. Nunca se imputan etiquetas objetivo.
+2. **Preprocesamiento encapsulado en `train`:** descarte de variables sin varianza, imputación por mediana de faltantes numéricos (vacíos en el CSV preparado; los códigos oficiales deben transformarse explícitamente antes) y estandarización (`z-score`) se calculan **únicamente sobre `train`** en cada fold. Nunca se imputan etiquetas objetivo.
 3. **Línea base:** clasificador de clase mayoritaria observado en `train` (predice siempre `0`, sin daño).
 4. **Modelo evaluado:** regresión logística con regularización L2 (`l2 = 1.0`) y pesos inversamente proporcionales a la frecuencia de clase (`n / (2 * pos)` y `n / (2 * neg)`). No se añadieron modelos más complejos porque las variables disponibles no muestran señal separable sin fuga.
 
@@ -69,8 +71,12 @@ Con un CSV local validado que siga el contrato de [AUDITORIA-ML-M1.md](AUDITORIA
 ```bash
 python3 ml/experimento_inundacion.py \
   --csv /ruta/local/celaya_irapuato_real.csv \
-  --col-municipio mun_nom \
+  --col-municipio cve_mun \
   --col-objetivo riesgo_inundacion_2014 \
   --features altitud_m pobtot vivpar_hab vph_c_elec \
   --salida informe_m2.json
 ```
+
+La evaluación es retrospectiva: ITER 2020 ocurre después del periodo de la etiqueta y no permite predicción prospectiva de 2014. La coincidencia de claves entre periodos no demuestra por sí sola continuidad territorial; A1 debe revisar cobertura, definición de la etiqueta, procedencia y condiciones de uso antes de aceptar el cruce. La salida usa creación exclusiva y rechaza una ruta existente, incluida la entrada.
+
+Los [términos generales de INEGI](https://www.inegi.org.mx/inegi/terminos.html) permiten adaptar información con atribución y conservación de metadatos, y prohíben aparentar respaldo oficial; A1 debe verificar su aplicación a los archivos concretos. El [INEGI describe el levantamiento CLEU en 2014](https://www.inegi.org.mx/programas/cleu/2014/). No se localizó en esta revisión el enlace directo al ZIP CLEU mencionado por el autor; no se descargó ni se comprobó su hash.

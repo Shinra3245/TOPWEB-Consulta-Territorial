@@ -104,5 +104,35 @@ class TestExperimentoInundacionM2(unittest.TestCase):
             self.assertNotIn("solo_varia_en_11017", fold_11017["features_usadas_en_fold"])
 
 
+    def test_rechaza_entradas_adversas(self) -> None:
+        for campo, valor in [("cvegeo", "11007000x"), ("cve_mun", "11017"), ("riesgo_inundacion_2014", "2"), ("altitud_m", "NaN"), ("altitud_m", "texto")]:
+            with self.subTest(campo=campo, valor=valor), tempfile.TemporaryDirectory() as tmp:
+                filas = _fixture_dos_municipios()
+                filas[0][campo] = valor
+                ruta = _escribir_csv(Path(tmp) / "entrada.csv", filas)
+                with self.assertRaises(ValueError):
+                    ejecutar_experimento(ruta, "cve_mun", "riesgo_inundacion_2014", ["altitud_m"])
+
+    def test_rechaza_clave_duplicada_y_columna_ausente(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            filas = _fixture_dos_municipios()
+            filas.append(filas[0].copy())
+            ruta = _escribir_csv(Path(tmp) / "entrada.csv", filas)
+            with self.assertRaises(ValueError):
+                ejecutar_experimento(ruta, "cve_mun", "riesgo_inundacion_2014", ["altitud_m"])
+            with self.assertRaises(ValueError):
+                ejecutar_experimento(ruta, "cve_mun", "riesgo_inundacion_2014", ["no_existe"])
+
+    def test_no_sobrescribe_entrada_ni_salida_existente(self) -> None:
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = _escribir_csv(Path(tmp) / "entrada.csv", _fixture_dos_municipios())
+            original = ruta.read_bytes()
+            resultado = subprocess.run([sys.executable, "ml/experimento_inundacion.py", "--csv", str(ruta), "--features", "altitud_m", "--salida", str(ruta)], capture_output=True)
+            self.assertNotEqual(resultado.returncode, 0)
+            self.assertEqual(ruta.read_bytes(), original)
+
+
 if __name__ == "__main__":
     unittest.main()

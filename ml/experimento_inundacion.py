@@ -22,6 +22,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -41,22 +42,44 @@ def cargar_filas_etiquetadas(
     ruta: Path,
     col_municipio: str,
     col_objetivo: str,
+    columnas_features: list[str] | None = None,
 ) -> tuple[list[dict[str, str]], dict[str, int]]:
     """Lee el CSV y separa filas etiquetadas (0/1) de faltantes sin rellenar."""
+    features = columnas_features or []
+    requeridas = ["cvegeo", col_municipio, col_objetivo, *features]
+    if len(set(requeridas)) != len(requeridas):
+        raise ValueError("Las columnas de clave, municipio, objetivo y variables deben ser distintas")
     with ruta.open(encoding="utf-8-sig", newline="") as f:
-        filas = list(csv.DictReader(f))
+        lector = csv.DictReader(f, strict=True)
+        cabecera = lector.fieldnames or []
+        if len(cabecera) != len(set(cabecera)) or not set(requeridas).issubset(cabecera):
+            raise ValueError("Cabecera duplicada o columnas obligatorias ausentes")
+        filas = list(lector)
 
     etiquetadas: list[dict[str, str]] = []
     sin_dato = 0
-    for fila in filas:
-        val = (fila.get(col_objetivo) or "").strip()
-        mun = (fila.get(col_municipio) or "").strip()
-        if not mun:
-            continue
+    claves: set[str] = set()
+    for numero, fila in enumerate(filas, 2):
+        if None in fila or any(v is None for v in fila.values()):
+            raise ValueError(f"Fila {numero}: número de columnas incorrecto")
+        clave = fila["cvegeo"].strip()
+        mun = fila[col_municipio].strip()
+        if not re.fullmatch(r"[0-9]{9}", clave) or not re.fullmatch(r"[0-9]{5}", mun) or clave[:5] != mun or clave[5:] in ("0000", "9998", "9999"):
+            raise ValueError(f"Fila {numero}: clave o municipio inválido")
+        if clave in claves:
+            raise ValueError(f"Fila {numero}: clave duplicada")
+        claves.add(clave)
+        for col in features:
+            valor = fila[col].strip()
+            if valor and _parse_float(valor) is None:
+                raise ValueError(f"Fila {numero}: valor numérico inválido en {col}")
+        val = fila[col_objetivo].strip()
         if val in ("0", "1"):
             etiquetadas.append(fila)
-        else:
+        elif val == "":
             sin_dato += 1
+        else:
+            raise ValueError(f"Fila {numero}: etiqueta inválida")
 
     resumen = {
         "total_filas": len(filas),
@@ -235,7 +258,9 @@ def ejecutar_experimento(
     columnas_features: list[str],
     l2: float = 1.0,
 ) -> dict[str, Any]:
-    etiquetadas, resumen = cargar_filas_etiquetadas(ruta_csv, col_municipio, col_objetivo)
+    if not columnas_features or not math.isfinite(l2) or l2 <= 0:
+        raise ValueError("Se requieren variables y L2 positivo finito")
+    etiquetadas, resumen = cargar_filas_etiquetadas(ruta_csv, col_municipio, col_objetivo, columnas_features)
     municipios = sorted({r[col_municipio].strip() for r in etiquetadas})
     if len(municipios) < 2:
         raise ValueError(
@@ -246,6 +271,9 @@ def ejecutar_experimento(
     for mun_prueba in municipios:
         train = [r for r in etiquetadas if r[col_municipio].strip() != mun_prueba]
         test = [r for r in etiquetadas if r[col_municipio].strip() == mun_prueba]
+
+        if len({r[col_objetivo].strip() for r in train}) != 2:
+            raise ValueError(f"Entrenamiento sin ambas clases para fold {mun_prueba}")
 
         cols_usadas, medianas, medias, desviaciones = _ajustar_preprocesamiento(
             train, columnas_features
@@ -325,7 +353,8 @@ def main() -> None:
     )
     texto = json.dumps(informe, ensure_ascii=False, indent=2)
     if args.salida:
-        args.salida.write_text(texto + "\n", encoding="utf-8")
+        with args.salida.open("x", encoding="utf-8") as salida:
+            salida.write(texto + "\n")
     print(texto)
 
 
