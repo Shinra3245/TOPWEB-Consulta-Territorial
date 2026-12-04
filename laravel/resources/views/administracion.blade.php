@@ -49,7 +49,7 @@
 
     @include('partials.notice', [
       'tone' => 'info',
-      'message' => '<strong>Estado de integración:</strong> esta vista prepara los formularios y el cliente del contrato administrativo. Las escrituras (altas, cambios, bajas e importación CSV) solo operan cuando el servidor expone y autoriza los endpoints administrativos.'
+      'message' => '<strong>Alcance operativo:</strong> esta interfaz se conecta con los endpoints administrativos <code>/api/v1/admin/*</code> e importación CSV atómica <code>/api/v1/admin/importaciones/observaciones</code>, sujetos a verificación de rol <code>administrador</code> en servidor.'
     ])
 
     <div class="notice notice-warning" data-admin-auth-required role="status" hidden>
@@ -226,6 +226,33 @@
     {{-- PANEL 4: INDICADORES --}}
     <section id="panel-indicadores" role="tabpanel" aria-labelledby="tab-indicadores" class="admin-panel" data-admin-panel="indicadores" hidden>
       <h2 class="workspace-subhead">Catálogo de indicadores</h2>
+      <form method="post" class="admin-form-grid" data-form-indicador novalidate>
+        <div class="panel-pair">
+          <div class="panel-field">
+            <label for="ind-clave">Clave</label>
+            <input id="ind-clave" type="text" maxlength="50" placeholder="Ej. POBTOT" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="ind-unidad">Unidad</label>
+            <input id="ind-unidad" type="text" maxlength="100" placeholder="Ej. personas" data-admin-control disabled aria-disabled="true">
+          </div>
+        </div>
+        <div class="panel-pair">
+          <div class="panel-field">
+            <label for="ind-descripcion">Descripción</label>
+            <input id="ind-descripcion" type="text" maxlength="1000" placeholder="Descripción oficial del indicador" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="ind-universo">Universo</label>
+            <input id="ind-universo" type="text" maxlength="1000" placeholder="Ej. Población total" data-admin-control disabled aria-disabled="true">
+          </div>
+        </div>
+        <div class="consulta-compare-actions">
+          <button type="submit" class="button button-primary button-sm" data-admin-control disabled aria-disabled="true">Crear indicador (POST)</button>
+          <button type="button" class="button button-outline button-sm" data-btn-ind-patch data-admin-control disabled aria-disabled="true">Actualizar (PATCH)</button>
+        </div>
+      </form>
+
       <div class="table-wrap">
         <table class="indicator-table">
           <thead>
@@ -234,10 +261,11 @@
               <th scope="col">Descripción</th>
               <th scope="col">Unidad</th>
               <th scope="col">Universo</th>
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody data-admin-indicadores-tbody>
-            <tr><td colspan="4">Sin datos cargados.</td></tr>
+            <tr><td colspan="5">Sin datos cargados.</td></tr>
           </tbody>
         </table>
       </div>
@@ -246,6 +274,41 @@
     {{-- PANEL 5: FUENTES --}}
     <section id="panel-fuentes" role="tabpanel" aria-labelledby="tab-fuentes" class="admin-panel" data-admin-panel="fuentes" hidden>
       <h2 class="workspace-subhead">Catálogo de fuentes</h2>
+      <form method="post" class="admin-form-grid" data-form-fuente novalidate>
+        <div class="admin-triple">
+          <div class="panel-field">
+            <label for="fue-codigo">Código</label>
+            <input id="fue-codigo" type="text" maxlength="50" placeholder="Ej. INEGI-ITER-2020" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="fue-institucion">Institución</label>
+            <input id="fue-institucion" type="text" maxlength="200" placeholder="Ej. INEGI" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="fue-fecha">Fecha de consulta</label>
+            <input id="fue-fecha" type="date" data-admin-control disabled aria-disabled="true">
+          </div>
+        </div>
+        <div class="admin-triple">
+          <div class="panel-field">
+            <label for="fue-titulo">Título</label>
+            <input id="fue-titulo" type="text" maxlength="255" placeholder="Título de la fuente" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="fue-edicion">Edición (opcional)</label>
+            <input id="fue-edicion" type="text" maxlength="100" placeholder="Ej. 2020" data-admin-control disabled aria-disabled="true">
+          </div>
+          <div class="panel-field">
+            <label for="fue-enlace">Enlace (opcional)</label>
+            <input id="fue-enlace" type="url" maxlength="2000" placeholder="https://..." data-admin-control disabled aria-disabled="true">
+          </div>
+        </div>
+        <div class="consulta-compare-actions">
+          <button type="submit" class="button button-primary button-sm" data-admin-control disabled aria-disabled="true">Crear fuente (POST)</button>
+          <button type="button" class="button button-outline button-sm" data-btn-fue-patch data-admin-control disabled aria-disabled="true">Actualizar (PATCH)</button>
+        </div>
+      </form>
+
       <div class="table-wrap">
         <table class="indicator-table">
           <thead>
@@ -255,10 +318,11 @@
               <th scope="col">Título</th>
               <th scope="col">Edición</th>
               <th scope="col">Fecha consulta</th>
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody data-admin-fuentes-tbody>
-            <tr><td colspan="5">Sin datos cargados.</td></tr>
+            <tr><td colspan="6">Sin datos cargados.</td></tr>
           </tbody>
         </table>
       </div>

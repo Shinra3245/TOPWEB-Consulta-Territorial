@@ -63,6 +63,22 @@ if (root) {
   const locLon = document.getElementById("loc-lon");
   const locPatchBtn = root.querySelector("[data-btn-loc-patch]");
 
+  const indForm = root.querySelector("[data-form-indicador]");
+  const indClave = document.getElementById("ind-clave");
+  const indDescripcion = document.getElementById("ind-descripcion");
+  const indUnidad = document.getElementById("ind-unidad");
+  const indUniverso = document.getElementById("ind-universo");
+  const indPatchBtn = root.querySelector("[data-btn-ind-patch]");
+
+  const fueForm = root.querySelector("[data-form-fuente]");
+  const fueCodigo = document.getElementById("fue-codigo");
+  const fueInstitucion = document.getElementById("fue-institucion");
+  const fueTitulo = document.getElementById("fue-titulo");
+  const fueEnlace = document.getElementById("fue-enlace");
+  const fueEdicion = document.getElementById("fue-edicion");
+  const fueFecha = document.getElementById("fue-fecha");
+  const fuePatchBtn = root.querySelector("[data-btn-fue-patch]");
+
   const locTbody = root.querySelector("[data-admin-localidades-tbody]");
   const indTbody = root.querySelector("[data-admin-indicadores-tbody]");
   const fueTbody = root.querySelector("[data-admin-fuentes-tbody]");
@@ -179,10 +195,12 @@ if (root) {
     if (obsValor) obsValor.value = "";
     if (obsNota) obsNota.value = "";
     if (csvArchivo) csvArchivo.value = "";
+    if (indForm) indForm.reset();
+    if (fueForm) fueForm.reset();
 
     renderEmptyRow(locTbody, 5, "Sin datos cargados.");
-    renderEmptyRow(indTbody, 4, "Sin datos cargados.");
-    renderEmptyRow(fueTbody, 5, "Sin datos cargados.");
+    renderEmptyRow(indTbody, 5, "Sin datos cargados.");
+    renderEmptyRow(fueTbody, 6, "Sin datos cargados.");
   }
 
   function populateSelect(sel, items, valueKey, labelFn) {
@@ -252,7 +270,7 @@ if (root) {
     if (!indTbody) return;
     clearChildren(indTbody);
     if (indicadores.length === 0) {
-      renderEmptyRow(indTbody, 4, "No hay indicadores registrados.");
+      renderEmptyRow(indTbody, 5, "No hay indicadores registrados.");
       return;
     }
     for (const i of indicadores) {
@@ -262,6 +280,23 @@ if (root) {
         td.textContent = val || "—";
         tr.appendChild(td);
       }
+      const tdAct = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "button button-outline button-sm";
+      delBtn.textContent = "Eliminar";
+      delBtn.addEventListener("click", () => {
+        askConfirm(`¿Eliminar el indicador ${i.clave}? Si tiene observaciones asociadas el servidor devolverá 409.`, () => {
+          runAdminMutation({
+            url: `${apiBase}/admin/indicadores/${encodeURIComponent(i.clave)}`,
+            method: "DELETE",
+            successMsg: `Indicador ${i.clave} eliminado.`,
+            reloadCatalogs: true,
+          });
+        });
+      });
+      tdAct.appendChild(delBtn);
+      tr.appendChild(tdAct);
       indTbody.appendChild(tr);
     }
   }
@@ -270,7 +305,7 @@ if (root) {
     if (!fueTbody) return;
     clearChildren(fueTbody);
     if (fuentes.length === 0) {
-      renderEmptyRow(fueTbody, 5, "No hay fuentes registradas.");
+      renderEmptyRow(fueTbody, 6, "No hay fuentes registradas.");
       return;
     }
     for (const f of fuentes) {
@@ -280,6 +315,23 @@ if (root) {
         td.textContent = val || "—";
         tr.appendChild(td);
       }
+      const tdAct = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "button button-outline button-sm";
+      delBtn.textContent = "Eliminar";
+      delBtn.addEventListener("click", () => {
+        askConfirm(`¿Eliminar la fuente ${f.codigo}? Si tiene observaciones asociadas el servidor devolverá 409.`, () => {
+          runAdminMutation({
+            url: `${apiBase}/admin/fuentes/${encodeURIComponent(f.codigo)}`,
+            method: "DELETE",
+            successMsg: `Fuente ${f.codigo} eliminada.`,
+            reloadCatalogs: true,
+          });
+        });
+      });
+      tdAct.appendChild(delBtn);
+      tr.appendChild(tdAct);
       fueTbody.appendChild(tr);
     }
   }
@@ -440,7 +492,7 @@ if (root) {
       indicador,
       periodo,
       body: {
-        clave_localidad: cvegeo,
+        localidad: cvegeo,
         indicador,
         periodo,
         valor,
@@ -590,6 +642,106 @@ if (root) {
         method: "PATCH",
         body: { nombre: built.body.nombre, municipio: built.body.municipio, latitud: built.body.latitud, longitud: built.body.longitud },
         successMsg: `Localidad ${built.cvegeo} actualizada.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  function buildIndicadorPayload() {
+    const clave = (indClave?.value || "").trim();
+    const descripcion = (indDescripcion?.value || "").trim();
+    const unidad = (indUnidad?.value || "").trim();
+    const universo = (indUniverso?.value || "").trim();
+    if (!clave || !descripcion || !unidad || !universo) {
+      setError("Completa clave, descripción, unidad y universo del indicador.");
+      return null;
+    }
+    return { clave, body: { clave, descripcion, unidad, universo } };
+  }
+
+  if (indForm) {
+    indForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const built = buildIndicadorPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/indicadores`,
+        method: "POST",
+        body: built.body,
+        successMsg: `Indicador ${built.clave} creado.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  if (indPatchBtn) {
+    indPatchBtn.addEventListener("click", () => {
+      const built = buildIndicadorPayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/indicadores/${encodeURIComponent(built.clave)}`,
+        method: "PATCH",
+        body: { descripcion: built.body.descripcion, unidad: built.body.unidad, universo: built.body.universo },
+        successMsg: `Indicador ${built.clave} actualizado.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  function buildFuentePayload() {
+    const codigo = (fueCodigo?.value || "").trim();
+    const institucion = (fueInstitucion?.value || "").trim();
+    const titulo = (fueTitulo?.value || "").trim();
+    const enlaceRaw = (fueEnlace?.value || "").trim();
+    const edicionRaw = (fueEdicion?.value || "").trim();
+    const fecha_consulta = (fueFecha?.value || "").trim();
+    if (!codigo || !institucion || !titulo || !fecha_consulta) {
+      setError("Completa código, institución, título y fecha de consulta de la fuente.");
+      return null;
+    }
+    return {
+      codigo,
+      body: {
+        codigo,
+        institucion,
+        titulo,
+        enlace: enlaceRaw === "" ? null : enlaceRaw,
+        edicion: edicionRaw === "" ? null : edicionRaw,
+        fecha_consulta,
+      },
+    };
+  }
+
+  if (fueForm) {
+    fueForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const built = buildFuentePayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/fuentes`,
+        method: "POST",
+        body: built.body,
+        successMsg: `Fuente ${built.codigo} creada.`,
+        reloadCatalogs: true,
+      });
+    });
+  }
+
+  if (fuePatchBtn) {
+    fuePatchBtn.addEventListener("click", () => {
+      const built = buildFuentePayload();
+      if (!built) return;
+      runAdminMutation({
+        url: `${apiBase}/admin/fuentes/${encodeURIComponent(built.codigo)}`,
+        method: "PATCH",
+        body: {
+          institucion: built.body.institucion,
+          titulo: built.body.titulo,
+          enlace: built.body.enlace,
+          edicion: built.body.edicion,
+          fecha_consulta: built.body.fecha_consulta,
+        },
+        successMsg: `Fuente ${built.codigo} actualizada.`,
         reloadCatalogs: true,
       });
     });

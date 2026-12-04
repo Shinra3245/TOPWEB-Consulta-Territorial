@@ -2347,6 +2347,11 @@ details > summary::-webkit-details-marker {
     padding: 18px 14px;
   }
 
+  .admin-shell code,
+  .notice code {
+    overflow-wrap: anywhere;
+  }
+
   .workspace-map-stage {
     min-height: 300px;
   }
