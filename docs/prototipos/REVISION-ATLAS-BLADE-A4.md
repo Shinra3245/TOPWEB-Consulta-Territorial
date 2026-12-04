@@ -50,7 +50,7 @@ Las capturas cubren 390 px; no acreditan el requisito móvil de 360 px. La porta
 
 ## Revisión del PR #27
 
-La referencia Git de solo lectura `refs/pull/27/head` está disponible localmente en `57470b31f4f1b2245d39bd7f2af478f66a765f13`, rama `feat/T21-diseno-atlas`, sobre la base antigua `34b736b1d3fb40d554c651259ddd49c60a9ede01`. El diff contra el `main` revisado contiene 13 archivos y se limita a React/Vite y documentación del frontend; no modifica Laravel/Blade. La referencia `refs/pull/27/merge` también existe, pero esas referencias no bastan para determinar si el PR sigue abierto, cerrado o integrado. Ese estado queda sin verificar.
+La referencia Git de solo lectura `refs/pull/27/head` está disponible localmente en `57470b31f4f1b2245d39bd7f2af478f66a765f13`, rama `shinra3245/topweb-t21-diseno-atlas`, sobre la base antigua `34b736b1d3fb40d554c651259ddd49c60a9ede01`. El diff contra el `main` revisado contiene 13 archivos y se limita a React/Vite y documentación del frontend; no modifica Laravel/Blade. Estado consultado con `gh pr view 27` el 4 de diciembre de 2026 (UTC): **OPEN**, sin fusionar, cabeza `57470b31f4f1b2245d39bd7f2af478f66a765f13` (última actualización 2026-12-03T20:33:57Z). Esta revisión no lo cierra ni lo integra.
 
 Material visual que sí puede orientar el siguiente ajuste de Blade: jerarquía del encabezado, variables de color y espaciado, retícula adaptable, foco visible, iconos SVG decorativos con `aria-hidden`, y el orden de contenido en móvil. No conviene copiar el árbol React, `atlas.css` completo, SDKs o lógica de Firebase del PR: sus selectores y ciclo de vida no pertenecen a las plantillas Laravel actuales y podrían duplicar estilos o proveedores.
 
@@ -64,5 +64,5 @@ Material visual que sí puede orientar el siguiente ajuste de Blade: jerarquía 
 
 ## Límite de esta revisión
 
-**Verificado:** lectura estática de rutas, vistas, scripts, pruebas, inventario previo y revisión visual de capturas PNG; diff Git local de PR #27.  
-**No verificado:** comportamiento en navegador durante esta revisión, prueba a 360 px, Firebase real, permisos hospedados, teselas, PDFs descargados, estado actual del PR #27 y revisión directa del repositorio ATLAS en el commit documentado.
+**Verificado:** lectura estática de rutas, vistas, scripts, pruebas, inventario previo y revisión visual de capturas PNG; diff Git local de PR #27 y su estado (OPEN) vía GitHub el 4 de diciembre de 2026.  
+**No verificado:** comportamiento en navegador durante esta revisión, prueba a 360 px, Firebase real, permisos hospedados, teselas, PDFs descargados, revisión directa del repositorio ATLAS en el commit documentado.
